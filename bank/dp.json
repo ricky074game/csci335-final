@@ -1,0 +1,747 @@
+{
+  "topic": "dp",
+  "title": "Dynamic programming and greedy algorithms (10.1, 10.3, 10.3.1)",
+  "questions": [
+    {
+      "id": "dp-001",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "textbook-10.3",
+      "tags": [
+        "fibonacci",
+        "1d-table",
+        "10.3.1",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "Using the textbook's definition F(0) = F(1) = 1, F(n) = F(n-1) + F(n-2), write `fib` **with a 1D table** instead of recursion. Then write a second version that uses **O(1) extra space**. Write complete C++ (not pseudo-code). Use a DP table (`vector`). State the time and space complexity with justification.\n\n```cpp\nlong long fib( int n )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\nusing namespace std;\n\n// Textbook definition (Fig 10.40): F(0) = F(1) = 1, F(n) = F(n-1) + F(n-2)\nlong long fib( int n )\n{\n    if( n <= 1 )\n        return 1;\n    vector<long long> f( n + 1 );        // f[i] will hold F(i)\n    f[ 0 ] = 1;                           // base cases\n    f[ 1 ] = 1;\n    for( int i = 2; i <= n; ++i )         // fill in increasing i: f[i-1], f[i-2] are ready\n        f[ i ] = f[ i - 1 ] + f[ i - 2 ];\n    return f[ n ];\n}\n\n// Space-optimized (textbook Fig 10.41): keep only the last two values\nlong long fibonacci( int n )\n{\n    if( n <= 1 )\n        return 1;\n    long long last = 1, nextToLast = 1, answer = 1;\n    for( int i = 2; i <= n; ++i )\n    {\n        answer = last + nextToLast;\n        nextToLast = last;\n        last = answer;\n    }\n    return answer;\n}\n```\n\n**Table version:** n - 1 iterations of O(1) work: **O(n) time**, **O(n) space** for the table. **Two-variable version (textbook Fig 10.41):** F(i) only needs the previous two values, so keep `last` and `nextToLast`: **O(n) time, O(1) space**. (The plain recursion is exponential, about 1.6^n calls, because it recomputes F(n-2), F(n-3), ... many times.)",
+      "rubric": [
+        "Correct base cases F(0) = F(1) = 1 (handles n <= 1 without out-of-range access)",
+        "Table filled in increasing i with f[i] = f[i-1] + f[i-2]",
+        "O(1)-space version with two variables updated correctly",
+        "Uses long long / compiles",
+        "Complexities: O(n) time; O(n) vs O(1) space"
+      ]
+    },
+    {
+      "id": "dp-002",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "climbing-stairs",
+        "1d-table",
+        "fibonacci",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "(Slides Example 1, LeetCode Climbing Stairs) You climb a staircase of n steps, taking 1 or 2 steps at a time. Return the number of distinct ways to reach the top (n >= 0; 1 way for n = 0). Write complete C++ (not pseudo-code). Use a DP table (`vector`). State the time and space complexity with justification.\n\n```cpp\nint climbStairs( int n )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\nusing namespace std;\n\nint climbStairs( int n )\n{\n    // ways[i] = number of distinct ways to reach step i\n    vector<int> ways( n + 1 );\n    ways[ 0 ] = 1;                        // one way to stand at the bottom: do nothing\n    if( n >= 1 )\n        ways[ 1 ] = 1;                    // a single 1-step\n    for( int i = 2; i <= n; ++i )\n        ways[ i ] = ways[ i - 1 ] + ways[ i - 2 ];   // last move was a 1-step or a 2-step\n    return ways[ n ];\n}\n```\n\n**Recurrence:** the last move onto step i was a 1-step (from i-1) or a 2-step (from i-2), so ways(i) = ways(i-1) + ways(i-2): Fibonacci. Base ways(0) = ways(1) = 1. n = 5 gives 1, 1, 2, 3, 5, **8**.\n\n**O(n) time** (one addition per step), **O(n) space** (O(1) with two variables). The slides' version stores ways(1) = 1 and ways(2) = 2 in `fib[0]`, `fib[1]` and returns `fib[n-1]`; any consistent indexing is fine.",
+      "rubric": [
+        "Recurrence ways(i) = ways(i-1) + ways(i-2) with a reason (last move)",
+        "Correct base cases; no out-of-range access for small n",
+        "Correct loop bounds and returned entry",
+        "O(n) time / space stated"
+      ]
+    },
+    {
+      "id": "dp-003",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "unique-paths",
+        "2d-table",
+        "obstacles",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "(LeetCode Unique Paths II, like slides Example 2) A robot starts at the top-left cell of an m x n grid and moves only **right or down** to the bottom-right cell. `grid[i][j] == 1` is an obstacle (the robot can't enter it). Return the number of distinct paths (0 if the start or end is blocked). Write complete C++ (not pseudo-code). Use a DP table (`vector`). State the time and space complexity with justification.\n\n```cpp\nlong long uniquePathsWithObstacles( const vector<vector<int>> & grid )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\nusing namespace std;\n\n// grid[i][j] == 1 means an obstacle; moves: right or down only\nlong long uniquePathsWithObstacles( const vector<vector<int>> & grid )\n{\n    int m = grid.size( ), n = grid[ 0 ].size( );\n    // paths[i][j] = number of paths from (0,0) to (i,j)\n    vector<vector<long long>> paths( m, vector<long long>( n, 0 ) );\n    for( int i = 0; i < m; ++i )\n        for( int j = 0; j < n; ++j )\n        {\n            if( grid[ i ][ j ] == 1 )\n                paths[ i ][ j ] = 0;                       // nobody can stand on an obstacle\n            else if( i == 0 && j == 0 )\n                paths[ i ][ j ] = 1;                       // start cell (if it is free)\n            else\n            {\n                long long fromUp   = ( i > 0 ) ? paths[ i - 1 ][ j ] : 0;\n                long long fromLeft = ( j > 0 ) ? paths[ i ][ j - 1 ] : 0;\n                paths[ i ][ j ] = fromUp + fromLeft;\n            }\n        }\n    return paths[ m - 1 ][ n - 1 ];\n}\n```\n\n**State:** paths[i][j] = number of paths from (0,0) to (i,j). **Recurrence:** the last move came from above or from the left: paths[i][j] = paths[i-1][j] + paths[i][j-1], or **0 on an obstacle**. **Base:** paths[0][0] = 1 if free. Out-of-range neighbors count 0, so the first row/column become 1 only until the first obstacle (a common bug is to set the whole first row/column to 1). **Order:** row by row, left to right (both dependencies are already filled). **Answer:** paths[m-1][n-1].\n\n**O(mn) time** (each of the mn cells is O(1)) and **O(mn) space** (O(n) with one row).",
+      "rubric": [
+        "Obstacle cells get 0 paths",
+        "Start cell 1 (if free); first row/column handled so obstacles block everything after them",
+        "Interior recurrence up + left",
+        "Fill order row by row; returns the bottom-right cell",
+        "Compiles; O(mn) time and space"
+      ]
+    },
+    {
+      "id": "dp-004",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "coin-change",
+        "1d-table",
+        "min-coins",
+        "greedy-fails",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "(Coin change, minimum coins) Given coin values (unlimited supply of each, all positive) and an amount, return the **fewest coins** that add up to exactly `amount`, or -1 if impossible. A greedy \"largest coin first\" answer is **not** acceptable (it fails for coins {1, 5, 12} and amount 15). Write complete C++ (not pseudo-code). Use a DP table (`vector`). State the time and space complexity with justification.\n\n```cpp\nint minCoins( const vector<int> & coins, int amount )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\n#include <climits>\nusing namespace std;\n\n// Returns the minimum number of coins that add up to amount, or -1 if impossible.\n// Unlimited supply of each coin value; all coin values are positive.\nint minCoins( const vector<int> & coins, int amount )\n{\n    const int INF = INT_MAX;\n    // best[a] = fewest coins that make exactly a (INF = cannot be made)\n    vector<int> best( amount + 1, INF );\n    best[ 0 ] = 0;                                    // zero coins make 0\n    for( int a = 1; a <= amount; ++a )\n        for( int c : coins )                          // try every coin as the LAST coin used\n            if( c <= a && best[ a - c ] != INF && best[ a - c ] + 1 < best[ a ] )\n                best[ a ] = best[ a - c ] + 1;\n    return best[ amount ] == INF ? -1 : best[ amount ];\n}\n```\n\n**State:** best[a] = fewest coins making exactly a. **Recurrence (last coin c):** best[a] = 1 + min over coins c <= a with best[a - c] reachable of best[a - c]. **Base:** best[0] = 0; everything else starts at infinity (unreachable). **Order:** a = 1..amount (a - c < a is ready). **Answer:** best[amount], or -1 if still infinity. The `!= INF` test prevents `INF + 1` overflow.\n\n**O(amount x k) time** for k coin values (amount entries, k candidates each), **O(amount) space**. Coins {1, 5, 12}, 15: 3 (5 + 5 + 5), while greedy gives 4 (12 + 1 + 1 + 1).",
+      "rubric": [
+        "Table of size amount + 1 with best[0] = 0 and an 'impossible' marker",
+        "Recurrence tries every coin as the last coin",
+        "Guards against overflow / unreachable subamounts",
+        "Returns -1 when impossible",
+        "O(amount x #coins) time, O(amount) space"
+      ]
+    },
+    {
+      "id": "dp-005",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "coin-change",
+        "1d-table",
+        "counting",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "(Coin change, number of ways) Return the number of different **combinations** of coins (unlimited supply) that add up to `amount`. Order does not matter: 1+2 and 2+1 are the same combination. (Example: coins {1, 2, 5}, amount 5 -> 4.) Write complete C++ (not pseudo-code). Use a DP table (`vector`). State the time and space complexity with justification.\n\n```cpp\nlong long countWays( const vector<int> & coins, int amount )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\nusing namespace std;\n\n// Number of different combinations (order does not matter) of coins that sum to amount.\nlong long countWays( const vector<int> & coins, int amount )\n{\n    // ways[a] = number of combinations making a using only the coins processed so far\n    vector<long long> ways( amount + 1, 0 );\n    ways[ 0 ] = 1;                                    // one way to make 0: use no coins\n    for( int c : coins )                              // coins in the OUTER loop -> combinations, not orderings\n        for( int a = c; a <= amount; ++a )\n            ways[ a ] += ways[ a - c ];                // combinations that use coin c at least once more\n    return ways[ amount ];\n}\n```\n\n**State:** after processing the first t coin values, ways[a] = number of combinations of those coins that make a. Adding coin c: combinations that use c at least once = combinations for a - c (still allowed to use c again, hence the upward loop). **Base:** ways[0] = 1 (the empty combination). **Why coins are the outer loop:** each combination is then built in coin order, so it is counted once; with amounts outside and coins inside you would count ordered sequences (1+2 and 2+1 separately: 9 for the example instead of 4).\n\n**O(amount x k) time, O(amount) space.**",
+      "rubric": [
+        "ways[0] = 1 base case",
+        "Coins in the outer loop (combinations, not permutations), with the reason",
+        "Inner loop upward from c (unlimited reuse) with ways[a] += ways[a - c]",
+        "Uses long long or argues no overflow; compiles",
+        "O(amount x #coins) time"
+      ]
+    },
+    {
+      "id": "dp-006",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "lcs",
+        "2d-table",
+        "strings",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "Return the length of the **longest common subsequence** of strings `a` and `b` (characters in the same order, not necessarily contiguous; e.g. \"BACDB\" and \"BDCB\" -> 3). Write complete C++ (not pseudo-code). Use a DP table (`vector`). State the time and space complexity with justification.\n\n```cpp\nint lcsLength( const string & a, const string & b )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\n#include <string>\n#include <algorithm>\nusing namespace std;\n\nint lcsLength( const string & a, const string & b )\n{\n    int m = a.size( ), n = b.size( );\n    // L[i][j] = length of an LCS of the prefixes a[0..i-1] and b[0..j-1]\n    // row 0 and column 0 (an empty prefix) stay 0\n    vector<vector<int>> L( m + 1, vector<int>( n + 1, 0 ) );\n    for( int i = 1; i <= m; ++i )\n        for( int j = 1; j <= n; ++j )\n            if( a[ i - 1 ] == b[ j - 1 ] )\n                L[ i ][ j ] = L[ i - 1 ][ j - 1 ] + 1;           // extend the LCS of both shorter prefixes\n            else\n                L[ i ][ j ] = max( L[ i - 1 ][ j ], L[ i ][ j - 1 ] );   // drop the last char of a or of b\n    return L[ m ][ n ];\n}\n```\n\n**State:** L[i][j] = LCS length of the first i chars of a and the first j chars of b (extra row/column 0 = empty prefix = 0). **Recurrence:** if the last characters match, L[i-1][j-1] + 1; otherwise one of them is not in the LCS: max(L[i-1][j], L[i][j-1]). **Order:** row by row. **Answer:** L[m][n].\n\n**O(mn) time** ((m+1)(n+1) entries, O(1) each), **O(mn) space** (O(n) keeping two rows, if only the length is needed). The plain recursion is exponential (up to 2^(m+n) calls) because the same (i, j) pairs repeat; there are only (m+1)(n+1) distinct ones.",
+      "rubric": [
+        "Table (m+1) x (n+1) with row/column 0 equal to 0",
+        "Match case: diagonal + 1 (with the i-1/j-1 string index offset)",
+        "Mismatch case: max(up, left)",
+        "Returns L[m][n]; compiles",
+        "O(mn) time and space"
+      ]
+    },
+    {
+      "id": "dp-007",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "lis",
+        "1d-table",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "Return the length of the **longest strictly increasing subsequence** of `a` in O(n^2) time (e.g. 5 2 8 6 3 6 9 7 -> 4, for 2 3 6 9). Write complete C++ (not pseudo-code). Use a DP table (`vector`). State the time and space complexity with justification.\n\n```cpp\nint lisLength( const vector<int> & a )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\n// Length of the longest STRICTLY increasing subsequence, O(n^2)\nint lisLength( const vector<int> & a )\n{\n    int n = a.size( );\n    if( n == 0 )\n        return 0;\n    // len[i] = length of the longest increasing subsequence that ENDS at a[i]\n    vector<int> len( n, 1 );                          // a[i] by itself\n    int best = 1;\n    for( int i = 1; i < n; ++i )\n    {\n        for( int j = 0; j < i; ++j )\n            if( a[ j ] < a[ i ] && len[ j ] + 1 > len[ i ] )\n                len[ i ] = len[ j ] + 1;              // append a[i] to the best sequence ending at a[j]\n        best = max( best, len[ i ] );\n    }\n    return best;                                      // the answer can end anywhere\n}\n```\n\n**State:** len[i] = length of the longest increasing subsequence **ending at a[i]** (this choice of state is the key: it tells us the last value, so we know what can be appended). **Recurrence:** len[i] = 1 + max{ len[j] : j < i and a[j] < a[i] } (or 1 if no such j). **Order:** i increasing. **Answer:** max over all i (the best subsequence can end anywhere), 0 for an empty array.\n\n**O(n^2) time** (n states, O(i) work each: 0 + 1 + ... + (n-1)), **O(n) space**.",
+      "rubric": [
+        "State: longest subsequence ending at i",
+        "Recurrence over j < i with a[j] < a[i] (strict)",
+        "Answer is the maximum over all i (not len[n-1]); empty input handled",
+        "Compiles",
+        "O(n^2) time, O(n) space with justification"
+      ]
+    },
+    {
+      "id": "dp-008",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "generated",
+      "tags": [
+        "knapsack",
+        "2d-table",
+        "0-1",
+        "final"
+      ],
+      "points": 12,
+      "prompt": "**0/1 knapsack.** Item i has weight `w[i]` and value `v[i]`; each item may be taken at most once. Return the maximum total value with total weight <= W. Use a 2D table. Write complete C++ (not pseudo-code). Use a DP table (`vector`). State the time and space complexity with justification. Also explain why O(nW) does not contradict the fact (textbook 9.7) that knapsack is NP-complete.\n\n```cpp\nint knapsack( const vector<int> & w, const vector<int> & v, int W )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\n// 0/1 knapsack: item i has weight w[i] and value v[i]; each item used at most once.\nint knapsack( const vector<int> & w, const vector<int> & v, int W )\n{\n    int n = w.size( );\n    // K[i][c] = best value using only the first i items with capacity c\n    vector<vector<int>> K( n + 1, vector<int>( W + 1, 0 ) );   // row 0: no items -> value 0\n    for( int i = 1; i <= n; ++i )\n        for( int c = 0; c <= W; ++c )\n        {\n            K[ i ][ c ] = K[ i - 1 ][ c ];                       // skip item i-1\n            if( w[ i - 1 ] <= c )                                // or take it (if it fits)\n                K[ i ][ c ] = max( K[ i ][ c ], K[ i - 1 ][ c - w[ i - 1 ] ] + v[ i - 1 ] );\n        }\n    return K[ n ][ W ];\n}\n```\n\n**State:** K[i][c] = best value using only the first i items with capacity c. **Recurrence (last item i-1):** skip it, K[i-1][c], or take it if w[i-1] <= c, K[i-1][c - w[i-1]] + v[i-1]; take the max. Using row i-1 on the right side is what makes each item usable at most once. **Base:** row 0 (no items) = 0. **Order:** i increasing. **Answer:** K[n][W].\n\n**O(nW) time** ((n+1)(W+1) entries, O(1) each) and **O(nW) space** (O(W) with one row filled with c going **downward**).\n\n**Not a contradiction:** O(nW) is **pseudo-polynomial**. W is a number written with about log W bits, so nW = n x 2^(bits of W) is exponential in the input *size*. With huge capacities (say W ~ 2^60) the table is useless.",
+      "rubric": [
+        "Table (n+1) x (W+1) with row 0 = 0",
+        "Skip/take recurrence using the previous row (0/1 property)",
+        "Weight check before taking; correct index offsets",
+        "Returns K[n][W]; compiles",
+        "O(nW) time and space",
+        "Pseudo-polynomial explanation (W is exponential in its number of bits)"
+      ]
+    },
+    {
+      "id": "dp-009",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "house-robber",
+        "1d-table",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "(LeetCode House Robber) `nums[i]` is the money in house i along a street. You cannot rob two **adjacent** houses. Return the maximum total you can rob (0 for no houses). Write complete C++ (not pseudo-code). Use a DP table (`vector`). State the time and space complexity with justification.\n\n```cpp\nint rob( const vector<int> & nums )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\n// Max total money from houses in a row without robbing two adjacent houses.\nint rob( const vector<int> & nums )\n{\n    int n = nums.size( );\n    if( n == 0 )\n        return 0;\n    // best[i] = most money obtainable from houses 0..i\n    vector<int> best( n );\n    best[ 0 ] = nums[ 0 ];\n    if( n > 1 )\n        best[ 1 ] = max( nums[ 0 ], nums[ 1 ] );\n    for( int i = 2; i < n; ++i )\n        best[ i ] = max( best[ i - 1 ],                 // skip house i\n                         best[ i - 2 ] + nums[ i ] );   // rob house i (then i-1 is skipped)\n    return best[ n - 1 ];\n}\n```\n\n**State:** best[i] = most money from houses 0..i. **Recurrence (house i robbed or not):** best[i] = max(best[i-1], best[i-2] + nums[i]). **Base:** best[0] = nums[0], best[1] = max(nums[0], nums[1]). **Answer:** best[n-1]. Example 2 7 9 3 1: best = 2 7 11 11 12 -> **12**.\n\n**O(n) time, O(n) space** (O(1) keeping the last two values). (Greedy 'take the largest house first' fails: 2 3 2 -> greedy takes 3, optimal 2 + 2 = 4.)",
+      "rubric": [
+        "Correct recurrence max(skip, rob + best[i-2])",
+        "Base cases for n = 0, 1, 2 without out-of-range access",
+        "Returns best[n-1]; compiles",
+        "O(n) time stated"
+      ]
+    },
+    {
+      "id": "dp-010",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "slides",
+      "tags": [
+        "edit-distance",
+        "2d-table",
+        "strings",
+        "final"
+      ],
+      "points": 12,
+      "prompt": "(Slides Example 4, LeetCode Edit Distance) Return the minimum number of operations (insert a character, delete a character, replace a character) to convert `word1` into `word2`. Give the recurrence first. Write complete C++ (not pseudo-code). Use a DP table (`vector`). State the time and space complexity with justification.\n\n```cpp\nint minDistance( const string & word1, const string & word2 )\n{\n    // write code here\n}\n```",
+      "answer": "**Recurrence (slides):** d(i, j) = edit distance between the first i chars of word1 and the first j chars of word2. d(i, 0) = i, d(0, j) = j (all deletions / insertions). Otherwise, if word1[i-1] == word2[j-1], d(i, j) = d(i-1, j-1); else d(i, j) = 1 + min(d(i-1, j-1) [replace], d(i-1, j) [delete], d(i, j-1) [insert]).\n\n```cpp\n#include <vector>\n#include <string>\n#include <algorithm>\nusing namespace std;\n\nint minDistance( const string & word1, const string & word2 )\n{\n    int m = word1.size( ), n = word2.size( );\n    // d[i][j] = edit distance between the first i chars of word1 and the first j chars of word2\n    vector<vector<int>> d( m + 1, vector<int>( n + 1 ) );\n    for( int j = 0; j <= n; ++j )\n        d[ 0 ][ j ] = j;                              // \"\" -> j chars: j insertions\n    for( int i = 1; i <= m; ++i )\n    {\n        d[ i ][ 0 ] = i;                              // i chars -> \"\": i deletions\n        for( int j = 1; j <= n; ++j )\n        {\n            if( word1[ i - 1 ] == word2[ j - 1 ] )\n                d[ i ][ j ] = d[ i - 1 ][ j - 1 ];    // last chars match: no cost\n            else\n                d[ i ][ j ] = 1 + min( { d[ i - 1 ][ j - 1 ],     // replace\n                                         d[ i - 1 ][ j ],         // delete from word1\n                                         d[ i ][ j - 1 ] } );     // insert into word1\n        }\n    }\n    return d[ m ][ n ];\n}\n```\n\nThe extra row and column are for the empty prefix (the slide's `matrix[501][501]`). **Order:** row by row, left to right: the three dependencies (diagonal, up, left) are filled. **Answer:** d[m][n] (\"horse\" -> \"ros\" = 3; \"intention\" -> \"execution\" = 5 as on the slide).\n\n**O(mn) time, O(mn) space** ((m+1)(n+1) cells, O(1) each; O(n) space with two rows).",
+      "rubric": [
+        "Base row/column: d[0][j] = j, d[i][0] = i (extra row/column for the empty string)",
+        "Match case copies the diagonal",
+        "Mismatch case: 1 + min of diagonal (replace), up (delete), left (insert)",
+        "Correct index offsets (word[i-1]); returns d[m][n]; compiles",
+        "O(mn) time and space"
+      ]
+    },
+    {
+      "id": "dp-011",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "max-subarray",
+        "kadane",
+        "1d-table",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "Return the largest sum of a **non-empty contiguous** subarray of `a` (a.size() >= 1; values may be negative). Define the DP state and recurrence (this is Kadane's algorithm), then code it in O(n) time and O(1) extra space. Give the complexity.\n\n```cpp\nint maxSubArray( const vector<int> & a )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\n// Largest sum of a non-empty contiguous subarray (a.size() >= 1)\nint maxSubArray( const vector<int> & a )\n{\n    // bestEndingHere = E(i) = best sum of a subarray that ENDS at index i\n    // E(0) = a[0];  E(i) = max( a[i], E(i-1) + a[i] )\n    int bestEndingHere = a[ 0 ];\n    int best = a[ 0 ];\n    for( size_t i = 1; i < a.size( ); ++i )\n    {\n        bestEndingHere = max( a[ i ], bestEndingHere + a[ i ] );  // start fresh or extend\n        best = max( best, bestEndingHere );                       // answer = max over all E(i)\n    }\n    return best;\n}\n```\n\n**State:** E(i) = best sum of a subarray that **ends exactly at i**. **Recurrence:** the best subarray ending at i either is a[i] alone or extends the best one ending at i-1: E(i) = max(a[i], E(i-1) + a[i]). **Base:** E(0) = a[0]. **Answer:** max over all i of E(i). Only E(i-1) is needed, so one variable replaces the table.\n\nExample -2 1 -3 4 -1 2 1 -5 4: E = -2 1 -2 4 3 5 6 1 5 -> **6**.\n\n**O(n) time** (one pass, O(1) per element), **O(1) space**. (Initializing `best = 0` would be wrong for all-negative arrays.)",
+      "rubric": [
+        "State 'best sum ending at i' and recurrence max(a[i], E(i-1) + a[i])",
+        "Answer = max over all i (tracked in best)",
+        "Correct initialization with a[0] (works for all-negative input)",
+        "O(n) time, O(1) space"
+      ]
+    },
+    {
+      "id": "dp-012",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "binomial",
+        "2d-table",
+        "pascal",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "Compute the binomial coefficient C(n, k) with a 2D DP table using Pascal's rule C(i, j) = C(i-1, j-1) + C(i-1, j), C(i, 0) = C(i, i) = 1. Return 0 if k < 0 or k > n. Write complete C++ (not pseudo-code). Use a DP table (`vector`). State the time and space complexity with justification. Why is the direct recursion slow?\n\n```cpp\nlong long binomial( int n, int k )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\n// C(n, k) using C(i, j) = C(i-1, j-1) + C(i-1, j), with C(i, 0) = C(i, i) = 1\nlong long binomial( int n, int k )\n{\n    if( k < 0 || k > n )\n        return 0;\n    vector<vector<long long>> C( n + 1, vector<long long>( k + 1, 0 ) );\n    for( int i = 0; i <= n; ++i )\n        for( int j = 0; j <= min( i, k ); ++j )\n        {\n            if( j == 0 || j == i )\n                C[ i ][ j ] = 1;                                  // edges of Pascal's triangle\n            else\n                C[ i ][ j ] = C[ i - 1 ][ j - 1 ] + C[ i - 1 ][ j ];   // previous row only\n        }\n    return C[ n ][ k ];\n}\n```\n\n**Order:** row i only uses row i-1, so fill rows i = 0..n; only columns j <= min(i, k) are needed. **Answer:** C[n][k].\n\n**O(nk) time** ((n+1)(k+1) entries, O(1) each), **O(nk) space** (O(k) with one row filled right to left).\n\n**Direct recursion:** C(n, k) = C(n-1, k-1) + C(n-1, k) makes as many leaf calls as the value C(n, k) itself (every leaf returns 1), e.g. C(30, 15) ~ 1.5 x 10^8 calls, exponential, because the same (i, j) pairs are recomputed; the table computes each of the O(nk) pairs once.",
+      "rubric": [
+        "Base cases C(i,0) = C(i,i) = 1 and invalid k",
+        "Pascal recurrence from the previous row",
+        "Loop bounds j <= min(i, k) (no out-of-range)",
+        "O(nk) time/space; explains the exponential recursion (overlapping subproblems)"
+      ]
+    },
+    {
+      "id": "dp-013",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "partition",
+        "subset-sum",
+        "1d-table",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "(LeetCode Partition Equal Subset Sum) Given positive integers `nums`, return true if they can be split into two subsets with **equal sums**. Write complete C++ (not pseudo-code). Use a DP table (`vector`). State the time and space complexity with justification.\n\n```cpp\nbool canPartition( const vector<int> & nums )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\nusing namespace std;\n\n// Can nums (positive integers) be split into two subsets with equal sums?\nbool canPartition( const vector<int> & nums )\n{\n    int total = 0;\n    for( int x : nums )\n        total += x;\n    if( total % 2 != 0 )\n        return false;                                  // an odd total cannot be split evenly\n    int target = total / 2;\n    // can[s] = true if some subset of the numbers processed so far sums to exactly s\n    vector<bool> can( target + 1, false );\n    can[ 0 ] = true;                                   // the empty subset\n    for( int x : nums )\n        for( int s = target; s >= x; --s )             // go DOWN so each number is used at most once\n            if( can[ s - x ] )\n                can[ s ] = true;\n    return can[ target ];\n}\n```\n\n**Reduction to subset sum:** possible iff the total is even and some subset sums to total/2 (the rest sums to the other half). **State:** can[s] = some subset of the numbers processed so far sums to s. **Recurrence:** adding x, can[s] becomes true if can[s - x] was true. **Base:** can[0] = true. **Order:** numbers one at a time; s goes **downward** so can[s - x] is still the value from before x was added (each number used at most once; an upward loop would reuse x). **Answer:** can[target].\n\nExample {1, 5, 11, 5}: total 22, target 11; reachable sums {0, 1, 5, 6, 10, 11}: **true**.\n\n**O(n x S) time** (S = total/2; n numbers x S sums), **O(S) space**: pseudo-polynomial, like knapsack.",
+      "rubric": [
+        "Odd total -> false; target = total/2",
+        "Boolean table with can[0] = true",
+        "Downward inner loop (each number once), with the reason",
+        "Returns can[target]; compiles",
+        "O(n x sum) time, O(sum) space"
+      ]
+    },
+    {
+      "id": "dp-014",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "textbook-10.1",
+      "tags": [
+        "greedy",
+        "change-making",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "(Textbook 10.1) Write the **greedy** change-making algorithm for U.S. coins (25, 10, 5, 1 cents): return the number of quarters, dimes, nickels and pennies, in that order, for `cents >= 0`. What is its running time? Why does it give the minimum number of coins here, and give a coin system where the same greedy method is **not** optimal.\n\n```cpp\nvector<int> makeChange( int cents )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\nusing namespace std;\n\n// Greedy change-making for U.S. coins. Returns {quarters, dimes, nickels, pennies}.\nvector<int> makeChange( int cents )\n{\n    const int coins[ 4 ] = { 25, 10, 5, 1 };          // largest denomination first\n    vector<int> count( 4, 0 );\n    for( int i = 0; i < 4; ++i )\n    {\n        count[ i ] = cents / coins[ i ];              // take as many of this coin as fit\n        cents %= coins[ i ];                          // the rest is made with smaller coins\n    }\n    return count;\n}\n```\n\n**Greedy choice:** always take as many of the largest coin that fits as possible, never reconsider. **O(d)** for d denominations (here O(1)): one division and one modulo per coin (a loop subtracting one coin at a time would be O(cents)).\n\nFor U.S. coins it is provably optimal (textbook: it works even with $2 bills and 50-cent pieces); e.g. 2 dimes + 1 nickel can never beat a quarter. **Counterexample system:** coins {1, 5, 12}, amount 15: greedy 12 + 1 + 1 + 1 = 4 coins, optimal 5 + 5 + 5 = 3. For arbitrary coin systems use the DP (min coins) instead.",
+      "rubric": [
+        "Processes coins from largest to smallest, count = cents / coin, cents %= coin",
+        "Returns the four counts in order; compiles",
+        "Running time O(number of denominations)",
+        "Counterexample coin system with both answers"
+      ]
+    },
+    {
+      "id": "dp-015",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "triangle",
+        "2d-table",
+        "non-rectangular",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "(Slides Example 3, LeetCode Triangle) Given a triangle (row i has i + 1 numbers), find the minimum path sum from top to bottom; from (i, j) you may move to (i+1, j) or (i+1, j+1). Do **not** modify the input: build your own table. Write complete C++ (not pseudo-code). Use a DP table (`vector`). State the time and space complexity with justification.\n\n```cpp\nint minimumTotal( const vector<vector<int>> & triangle )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\n// Minimum path sum from top to bottom; from (i, j) you may go to (i+1, j) or (i+1, j+1).\nint minimumTotal( const vector<vector<int>> & triangle )\n{\n    int rows = triangle.size( );\n    // best[i][j] = minimum sum of a path from the top to (i, j)\n    vector<vector<int>> best( rows );\n    best[ 0 ].push_back( triangle[ 0 ][ 0 ] );\n    for( int i = 1; i < rows; ++i )\n    {\n        best[ i ].resize( i + 1 );\n        best[ i ][ 0 ] = best[ i - 1 ][ 0 ] + triangle[ i ][ 0 ];          // left edge: one parent\n        for( int j = 1; j < i; ++j )\n            best[ i ][ j ] = triangle[ i ][ j ] + min( best[ i - 1 ][ j - 1 ], best[ i - 1 ][ j ] );\n        best[ i ][ i ] = best[ i - 1 ][ i - 1 ] + triangle[ i ][ i ];      // right edge: one parent\n    }\n    return *min_element( best[ rows - 1 ].begin( ), best[ rows - 1 ].end( ) );\n}\n```\n\n**State:** best[i][j] = minimum sum of a path from the top to (i, j). **Recurrence:** (i, j) is reached from (i-1, j-1) or (i-1, j): best[i][j] = triangle[i][j] + min of those that exist. The **edges** are the special cases: j = 0 has only parent (i-1, 0); j = i has only parent (i-1, i-1) (the slides handle them before/after the inner loop). **Answer:** the minimum of the last row (a path may end anywhere on the bottom).\n\n**O(N) time and space** where N = total number of entries (O(r^2) for r rows): each entry is O(1), plus O(r) for the final min. (The slide overwrites `triangle` itself to avoid allocating, O(1) extra space.)",
+      "rubric": [
+        "Two-parent recurrence with min",
+        "Edges j = 0 and j = i handled with their single parent (no out-of-range access)",
+        "Answer is the min of the last row",
+        "Allocates rows of the right sizes; compiles",
+        "Complexity O(entries) = O(r^2)"
+      ]
+    },
+    {
+      "id": "dp-016",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "textbook-10.3",
+      "tags": [
+        "fibonacci",
+        "recursion-tree",
+        "10.3.1",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "(Textbook 10.3.1, Fig 10.40/10.42) The recursive `fib` returns 1 for n <= 1 and fib(n-1) + fib(n-2) otherwise. For the call fib(6): (a) how many times is fib(k) called for each k = 6, 5, ..., 0, and how many calls in total? (b) Fill in the table f[0..6] of the DP version. (c) Explain from (a) why the recursion is exponential and give the time and space of the table and of the two-variable version.",
+      "answer": "**(a)** Each call fib(k) with k >= 2 calls fib(k-1) and fib(k-2), so count(k) = count(k+1) + count(k+2) from the top:\n\n| k | 6 | 5 | 4 | 3 | 2 | 1 | 0 | total |\n|---|---|---|---|---|---|---|---|---|\n| calls | 1 | 1 | 2 | 3 | 5 | 8 | 5 | 25 |\n\n(fib(4) twice, fib(3) three times, fib(2) five times, fib(1) eight times: the Fibonacci numbers again. Total = 2 F(6) - 1 = 25.)\n\n**(b)**\n\n| i | 0 | 1 | 2 | 3 | 4 | 5 | 6 |\n|---|---|---|---|---|---|---|---|\n| f[i] | 1 | 1 | 2 | 3 | 5 | 8 | 13 |\n\n**(c)** T(N) >= T(N-1) + T(N-2), the same recurrence as the Fibonacci numbers, so the number of calls grows like F(N) ~ 1.618^N: **exponential**. The waste is the **overlapping subproblems**: only 7 distinct values exist but 25 calls are made (177 calls for fib(10)). Table: **O(N) time, O(N) space**. Two variables (`last`, `nextToLast`, Fig 10.41): **O(N) time, O(1) space**.",
+      "rubric": [
+        "Correct call counts 1,1,2,3,5,8,5 and total 25",
+        "Correct table 1,1,2,3,5,8,13",
+        "Explains exponential growth via the recurrence / repeated subproblems",
+        "Table O(N)/O(N), two variables O(N)/O(1)"
+      ]
+    },
+    {
+      "id": "dp-017",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "textbook-10.3",
+      "tags": [
+        "recurrence",
+        "1d-table",
+        "10.3.1",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "(Textbook 10.3.1, Fig 10.45) Fill in the DP table for C(N) = (2/N) * (C(0) + C(1) + ... + C(N-1)) + N with C(0) = 1, for N = 0..5 (exact fractions). Then show how to change the table program so it runs in O(N) instead of O(N^2).",
+      "answer": "Each entry: c[i] = 2 x (sum of the previous entries) / i + i.\n\n| N | 0 | 1 | 2 | 3 | 4 | 5 |\n|---|---|---|---|---|---|---|\n| sum C(0..N-1) | - | 1 | 4 | 10 | 59/3 | 67/2 |\n| C(N) | 1 | 3 | 6 | 29/3 ~ 9.67 | 83/6 ~ 13.83 | 92/5 = 18.4 |\n\nC(1) = 2(1)/1 + 1 = 3; C(2) = 2(1+3)/2 + 2 = 6; C(3) = 2(10)/3 + 3 = 29/3; C(4) = 2(59/3)/4 + 4 = 59/6 + 4 = 83/6; C(5) = 2(67/2)/5 + 5 = 67/5 + 5 = 92/5.\n\n**O(N^2) -> O(N):** Fig 10.45 re-adds c[0..i-1] for every i (1 + 2 + ... + N = O(N^2)). Keep a running sum instead: before computing c[i], `sum += c[i-1]`, then `c[i] = 2.0 * sum / i + i`. O(1) per entry, **O(N)** total.\n\n```cpp\n#include <vector>\nusing namespace std;\n\n// C(N) = (2/N) * (C(0) + ... + C(N-1)) + N, C(0) = 1, in O(N) time\ndouble evalLinear( int n )\n{\n    vector<double> c( n + 1 );\n    c[ 0 ] = 1.0;\n    double sum = 0.0;                   // invariant: sum = c[0] + ... + c[i-1]\n    for( int i = 1; i <= n; ++i )\n    {\n        sum += c[ i - 1 ];              // add only the newest entry: O(1)\n        c[ i ] = 2.0 * sum / i + i;\n    }\n    return c[ n ];\n}\n```",
+      "rubric": [
+        "Correct values 1, 3, 6, 29/3, 83/6, 92/5",
+        "Shows the running sums / work",
+        "Running-sum change for O(N)",
+        "Explains why the original is O(N^2)"
+      ]
+    },
+    {
+      "id": "dp-018",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "coin-change",
+        "min-coins",
+        "greedy-fails",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "Coins {1, 5, 12} (unlimited), amount 15. (a) What does the greedy \"largest coin first\" algorithm give? (b) Fill in the DP table best[a] = fewest coins making a, for a = 0..15, with best[a] = 1 + min(best[a-c]) over coins c <= a. (c) Which coins does the optimal answer use?",
+      "answer": "**(a) Greedy:** 12, then 1 + 1 + 1: **4 coins**.\n\n**(b)**\n\n| a | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| best | 0 | 1 | 2 | 3 | 4 | 1 | 2 | 3 | 4 | 5 | 2 | 3 | 1 | 2 | 3 | 3 |\n\ne.g. best[10] = 1 + min(best[9], best[5]) = 1 + min(5, 1) = 2; best[12] = 1 + min(best[11], best[7], best[0]) = 1; best[15] = 1 + min(best[14], best[10], best[3]) = 1 + min(3, 2, 3) = **3**.\n\n**(c)** best[15] came from best[10] (coin 5), best[10] from best[5] (coin 5), best[5] from best[0] (coin 5): **5 + 5 + 5**. Greedy's locally best choice (12) is not part of any optimal solution.",
+      "rubric": [
+        "Greedy result 12+1+1+1 = 4 coins",
+        "Table values correct (at least 14 of 16 entries)",
+        "best[15] = 3",
+        "Recovers 5+5+5"
+      ]
+    },
+    {
+      "id": "dp-019",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "lcs",
+        "2d-table",
+        "strings",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "Fill in the LCS table L[i][j] for a = \"BACDB\" (rows) and b = \"BDCB\" (columns), including row and column 0. Give the LCS length and one LCS.",
+      "answer": "|  | \"\" | B | D | C | B |\n|---|---|---|---|---|---|\n| \"\" | 0 | 0 | 0 | 0 | 0 |\n| B | 0 | 1 | 1 | 1 | 1 |\n| A | 0 | 1 | 1 | 1 | 1 |\n| C | 0 | 1 | 1 | 2 | 2 |\n| D | 0 | 1 | 2 | 2 | 2 |\n| B | 0 | 1 | 2 | 2 | 3 |\n\nRule: match -> diagonal + 1; mismatch -> max(up, left). **Length 3**; walking back from the corner gives **BCB** (BDB is another LCS).",
+      "rubric": [
+        "Row/column 0 all zeros",
+        "Interior entries correct (at most one slip)",
+        "Length 3",
+        "A valid LCS (BCB or BDB)"
+      ]
+    },
+    {
+      "id": "dp-020",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "edit-distance",
+        "2d-table",
+        "strings",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "Fill in the edit-distance table (slides Example 4 recurrence) for converting word1 = \"horse\" (rows) into word2 = \"ros\" (columns), including the empty-prefix row and column. What is the edit distance, and which operations achieve it?",
+      "answer": "|  | \"\" | r | o | s |\n|---|---|---|---|---|\n| \"\" | 0 | 1 | 2 | 3 |\n| h | 1 | 1 | 2 | 3 |\n| o | 2 | 2 | 1 | 2 |\n| r | 3 | 2 | 2 | 2 |\n| s | 4 | 3 | 3 | 2 |\n| e | 5 | 4 | 4 | 3 |\n\nRule: equal characters copy the diagonal; otherwise 1 + min(diagonal, up, left). **Distance 3**: replace h -> r (rorse), delete r (rose), delete e (ros).",
+      "rubric": [
+        "Row 0 = 0..3 and column 0 = 0..5",
+        "Interior entries correct (at most one slip)",
+        "Answer 3",
+        "A valid sequence of 3 operations"
+      ]
+    },
+    {
+      "id": "dp-021",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "knapsack",
+        "2d-table",
+        "0-1",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "0/1 knapsack, capacity W = 7, items (weight, value): (1, 1), (3, 4), (4, 5), (5, 7). Fill in K[i][c] = best value using the first i items with capacity c (rows i = 0..4, columns c = 0..7). Which items are taken?",
+      "answer": "| items \\ c | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n|---|---|---|---|---|---|---|---|---|\n| none | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n| (1,1) | 0 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |\n| (3,4) | 0 | 1 | 1 | 4 | 5 | 5 | 5 | 5 |\n| (4,5) | 0 | 1 | 1 | 4 | 5 | 6 | 6 | 9 |\n| (5,7) | 0 | 1 | 1 | 4 | 5 | 7 | 8 | 9 |\n\nK[i][c] = max(K[i-1][c], K[i-1][c - w] + v if w <= c). **Answer K[4][7] = 9.** Trace back: K[4][7] = K[3][7] (item (5,7) not taken: 7 + K[3][2] = 8 < 9); K[3][7] = 9 != K[2][7] = 5, so (4,5) taken, go to K[2][3] = 4 != K[1][3] = 1, so (3,4) taken: **items (3,4) and (4,5)**, weight 7, value 9. (Greedy by value/weight ratio would take (5,7) and (1,1) = 8: not optimal.)",
+      "rubric": [
+        "Row 0 zeros; recurrence applied correctly",
+        "Table entries correct (at most two slips)",
+        "Answer 9",
+        "Identifies items (3,4) and (4,5)"
+      ]
+    },
+    {
+      "id": "dp-022",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "unique-paths",
+        "obstacles",
+        "2d-table",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "Moving only right or down from the top-left to the bottom-right cell, fill in the table of the number of paths to each cell for this grid (1 = obstacle):\n\n```\n0 0 0 0\n0 1 0 0\n0 0 0 1\n1 0 0 0\n```",
+      "answer": "paths[i][j] = paths[i-1][j] + paths[i][j-1] (0 outside the grid), obstacle cells 0, start 1:\n\n```\n1 1 1 1\n1 0 1 2\n1 1 2 0\n0 1 3 3\n```\n\n**Answer: 3 paths.** (Check: the bottom-left obstacle makes (3,0) = 0, so (3,1) = 1 comes only from above; (3,3) = (2,3) + (3,2) = 0 + 3.)",
+      "rubric": [
+        "Obstacles 0, first row and column correct",
+        "Interior entries correct",
+        "Answer 3"
+      ]
+    },
+    {
+      "id": "dp-023",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "lis",
+        "1d-table",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "Fill in len[i] = length of the longest strictly increasing subsequence ending at a[i] for a = 5 2 8 6 3 6 9 7. What is the LIS length? Give one LIS.",
+      "answer": "| i | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n|---|---|---|---|---|---|---|---|---|\n| a[i] | 5 | 2 | 8 | 6 | 3 | 6 | 9 | 7 |\n| len[i] | 1 | 1 | 2 | 2 | 2 | 3 | 4 | 4 |\n\nlen[i] = 1 + max{len[j] : j < i, a[j] < a[i]}. E.g. len[5] (a = 6): smaller earlier values 5, 2, 3 with len 1, 1, 2, so 3. **Answer max = 4**, e.g. 2, 3, 6, 9 (or 2, 3, 6, 7).",
+      "rubric": [
+        "Correct len values",
+        "Answer is the max (4), not len[7] by accident without reason",
+        "A valid increasing subsequence of length 4"
+      ]
+    },
+    {
+      "id": "dp-024",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "triangle",
+        "2d-table",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "(Slides Example 3) Apply the Triangle DP (each entry becomes its value plus the smaller of its parents; edge entries have one parent) to\n\n```\n   2\n  3 4\n 6 5 7\n4 1 8 3\n```\nShow every row of the table and the answer.",
+      "answer": "```\n   2\n  5  6\n11 10 13\n15 11 18 16\n```\n\nRow 2: 6 + 5 = 11, 5 + min(5, 6) = 10, 7 + 6 = 13. Row 3: 4 + 11 = 15, 1 + min(11, 10) = 11, 8 + min(10, 13) = 18, 3 + 13 = 16. **Answer: min of the last row = 11** (path 2 -> 3 -> 5 -> 1).",
+      "rubric": [
+        "Edge entries use their single parent",
+        "Interior entries use the min of two parents",
+        "Answer 11 (min of the last row)"
+      ]
+    },
+    {
+      "id": "dp-025",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "coin-change",
+        "counting",
+        "1d-table",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "Count the combinations of coins {2, 3, 5} (unlimited) that make 10 using the 1D table ways[0..10] (ways[0] = 1; for each coin c in the order 2, 3, 5: for a = c..10, ways[a] += ways[a - c]). Show the table after each coin and list the combinations.",
+      "answer": "|  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n| start | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n| after coin 2 | 1 | 0 | 1 | 0 | 1 | 0 | 1 | 0 | 1 | 0 | 1 |\n| after coin 3 | 1 | 0 | 1 | 1 | 1 | 1 | 2 | 1 | 2 | 2 | 2 |\n| after coin 5 | 1 | 0 | 1 | 1 | 1 | 2 | 2 | 2 | 3 | 3 | 4 |\n\n**Answer ways[10] = 4:** 2+2+2+2+2, 2+2+3+3, 2+3+5, 5+5.",
+      "rubric": [
+        "Row after coin 2 correct (1 at even amounts)",
+        "Row after coin 3 correct",
+        "Final row correct, answer 4",
+        "Lists the 4 combinations"
+      ]
+    },
+    {
+      "id": "dp-026",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "min-path-sum",
+        "2d-table",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "Minimum path sum (moves right or down only) for the grid below. Fill in best[i][j] = minimum sum of a path from (0,0) to (i,j), and give the answer.\n\n```\n3 1 4 2\n2 8 1 5\n6 2 3 1\n```",
+      "answer": "```\n 3  4  8 10\n 5 12  9 14\n11 13 12 13\n```\n\nFirst row/column are prefix sums; interior best[i][j] = grid[i][j] + min(up, left), e.g. best[1][2] = 1 + min(8, 12) = 9, best[2][3] = 1 + min(14, 12) = 13. **Answer 13** (3 -> 1 -> 4 -> 1 -> 3 -> 1).",
+      "rubric": [
+        "First row and column as prefix sums",
+        "Interior entries with min(up, left)",
+        "Answer 13"
+      ]
+    },
+    {
+      "id": "dp-027",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "house-robber",
+        "kadane",
+        "1d-table",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "(a) House robber: fill in best[i] = max(best[i-1], best[i-2] + nums[i]) for nums = 6 1 2 7 3 1 8. (b) Kadane: fill in E(i) = max(a[i], E(i-1) + a[i]) for a = 3 -4 5 -1 2 -6 4 and give the maximum subarray sum.",
+      "answer": "**(a)**\n\n| i | 0 | 1 | 2 | 3 | 4 | 5 | 6 |\n|---|---|---|---|---|---|---|---|\n| nums | 6 | 1 | 2 | 7 | 3 | 1 | 8 |\n| best | 6 | 6 | 8 | 13 | 13 | 14 | 21 |\n\nAnswer **21** (6 + 7 + 8).\n\n**(b)**\n\n| i | 0 | 1 | 2 | 3 | 4 | 5 | 6 |\n|---|---|---|---|---|---|---|---|\n| a | 3 | -4 | 5 | -1 | 2 | -6 | 4 |\n| E(i) | 3 | -1 | 5 | 4 | 6 | 0 | 4 |\n\nAnswer max E = **6** (5, -1, 2).",
+      "rubric": [
+        "Robber table correct, answer 21",
+        "Kadane E values correct",
+        "Kadane answer 6 (max over all i)"
+      ]
+    },
+    {
+      "id": "dp-028",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-10.3",
+      "tags": [
+        "recurrence",
+        "exponential",
+        "10.3.1",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "(Textbook 10.3.1, Fig 10.43) This function evaluates C(N) = (2/N) * sum_{i=0}^{N-1} C(i) + N directly:\n\n```cpp\ndouble eval( int n )\n{\n    if( n == 0 )\n        return 1.0;\n    double sum = 0.0;\n    for( int i = 0; i < n; ++i )\n        sum += eval( i );\n    return 2.0 * sum / n + n;\n}\n```\n(a) Write the recurrence for its running time T(N) and solve it. (b) What is the running time of the table version (Fig 10.45), and why? (c) How can it be made O(N)?",
+      "answer": "**(a)** eval(N) makes one recursive call of **each** size 0..N-1 plus O(N) loop work: T(N) = T(0) + T(1) + ... + T(N-1) + N (T(0) = 1). Write it for N-1 and subtract: T(N) - T(N-1) = T(N-1) + 1, so **T(N) = 2 T(N-1) + 1**, which gives T(N) = Theta(2^N): **exponential**. (eval(N) makes exactly 2^N calls.) Cause: overlapping subproblems; eval(0) alone is called 2^(N-1) times.\n\n**(b)** The table version computes c[0], c[1], ..., c[N] in order; computing c[i] re-sums c[0..i-1], O(i). Total 1 + 2 + ... + N = **O(N^2)** time, O(N) space.\n\n**(c)** Keep a running sum: `sum += c[i-1]` before computing c[i], so each entry is O(1): **O(N)** time (O(1) space if only `sum` and the last value are kept).",
+      "rubric": [
+        "T(N) = sum T(i) + N",
+        "Solves to 2T(N-1) + 1 = Theta(2^N) (subtraction trick or call counting)",
+        "Table O(N^2) with the arithmetic-series reason",
+        "Running sum -> O(N)"
+      ]
+    },
+    {
+      "id": "dp-029",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "design",
+        "rod-cutting",
+        "1d-table",
+        "recipe",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "A rod of length n can be cut into integer-length pieces; a piece of length i sells for price[i]. We want the maximum revenue. A student writes the recursion r(n) = max over i = 1..n of (price[i] + r(n - i)), r(0) = 0.\n\n(a) Why is the plain recursion exponential? (b) Design the DP: state, recurrence, base case, fill order, answer location. (c) Give its time and space complexity. (d) For price[1..8] = 1, 5, 8, 9, 10, 17, 17, 20 fill in r[0..8]. (e) Write the function `int cutRod( const vector<int> & price, int n )`.",
+      "answer": "**(a)** r(n) calls r(n-1), r(n-2), ..., r(0); T(n) = T(0) + ... + T(n-1) + n = 2T(n-1) + 1: **Theta(2^n)** calls (the same recurrence as the textbook's eval). There are only n + 1 distinct subproblems; they are recomputed again and again (overlapping subproblems). Optimal substructure holds: after the first piece, the rest must be cut optimally.\n\n**(b)** State r[len] = best revenue for a rod of length len. Recurrence (length i of the first piece): r[len] = max_{1<=i<=len} (price[i] + r[len - i]). Base r[0] = 0. Order: len = 1, 2, ..., n (every r[len - i] has a smaller index). Answer r[n].\n\n**(c)** n + 1 states, state len does len work: 1 + 2 + ... + n = **O(n^2) time**, **O(n) space**.\n\n**(d)**\n\n| len | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |\n|---|---|---|---|---|---|---|---|---|---|\n| r | 0 | 1 | 5 | 8 | 10 | 13 | 17 | 18 | 22 |\n\nr[8] = 22 (2 + 6: 5 + 17).\n\n**(e)**\n\n```cpp\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\n// price[i] = price of a piece of length i (price[0] unused); returns the best revenue for a rod of length n\nint cutRod( const vector<int> & price, int n )\n{\n    vector<int> r( n + 1, 0 );                  // r[len] = best revenue for length len; r[0] = 0\n    for( int len = 1; len <= n; ++len )         // increasing length: r[len - i] is ready\n        for( int i = 1; i <= len; ++i )         // i = length of the FIRST piece\n            r[ len ] = max( r[ len ], price[ i ] + r[ len - i ] );\n    return r[ n ];\n}\n```",
+      "rubric": [
+        "(a) exponential recurrence + repeated subproblems",
+        "(b) state, recurrence, base, order and answer all stated",
+        "(c) O(n^2) time, O(n) space with justification (#states x work)",
+        "(d) table correct, r[8] = 22",
+        "(e) correct code"
+      ]
+    },
+    {
+      "id": "dp-030",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "generated",
+      "tags": [
+        "knapsack",
+        "pseudo-polynomial",
+        "NP-complete",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "The 0/1 knapsack DP runs in O(nW) time (n items, capacity W). The textbook (9.7.3) lists knapsack as **NP-complete**. Did we just prove P = NP? Explain carefully, and say when the DP is practical.",
+      "answer": "No. Running time is measured as a function of the **input size** (textbook 9.7.1: the gcd example). The n weights and values take about n numbers, but the capacity W is a single number written with only b = log2 W bits. O(nW) = O(n 2^b) is **exponential in the size of the input** (pseudo-polynomial): doubling the number of bits of W squares the work. A polynomial algorithm would need time polynomial in n and log W.\n\nSo the DP is only practical when W is small (e.g. W up to millions): then the table of (n+1)(W+1) entries fits and each entry is O(1). For W around 2^60 the table is impossible, and no polynomial algorithm is known (none exists unless P = NP).",
+      "rubric": [
+        "Says no / not polynomial",
+        "Input size: W takes O(log W) bits",
+        "O(nW) is exponential in the bit length (pseudo-polynomial)",
+        "Practical when W is small"
+      ]
+    },
+    {
+      "id": "dp-031",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "memoization",
+        "tabulation",
+        "unique-paths",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "Unique Paths: f(i, j) = f(i-1, j) + f(i, j-1), f(0, j) = f(i, 0) = 1 (slides Example 2). (a) What is the running time of the plain recursion for an m x n grid, roughly? (b) Write a **top-down memoized** version. (c) Compare it with the slides' bottom-up table: time, space, order of evaluation, and one advantage of each.",
+      "answer": "**(a)** Every recursive path ends at a base case returning 1, so the number of calls is about 2 x f(m-1, n-1) = 2 x C(m+n-2, m-1): **exponential** in m + n (e.g. about 3.1 x 10^8 calls for a 16 x 16 grid). Overlapping subproblems: only mn distinct (i, j).\n\n**(b)**\n\n```cpp\n#include <vector>\nusing namespace std;\n\n// Top-down (memoized) Unique Paths; memo[i][j] == -1 means \"not computed yet\"\nlong long pathsMemo( int i, int j, vector<vector<long long>> & memo )\n{\n    if( i == 0 || j == 0 )\n        return 1;                                   // top row / left column: one path\n    if( memo[ i ][ j ] != -1 )\n        return memo[ i ][ j ];                      // already solved: O(1)\n    memo[ i ][ j ] = pathsMemo( i - 1, j, memo ) + pathsMemo( i, j - 1, memo );\n    return memo[ i ][ j ];\n}\n\nlong long uniquePaths( int m, int n )\n{\n    vector<vector<long long>> memo( m, vector<long long>( n, -1 ) );\n    return pathsMemo( m - 1, n - 1, memo );\n}\n```\n\n**(c)** Both compute each of the mn states once with O(1) work: **O(mn) time, O(mn) space**.\n- Top-down: keeps the recursive formula as written, finds the evaluation order automatically, and computes only the states actually needed; but pays function-call overhead, needs a 'not computed' marker, and its recursion depth is up to m + n (stack).\n- Bottom-up (slides): plain loops in a fill order you choose (row by row: up and left are ready), no recursion, and easy to cut space to one row (O(n)); but it fills every entry and you must find a valid order yourself.",
+      "rubric": [
+        "(a) exponential with a reason (calls ~ number of paths / repeated subproblems)",
+        "(b) memo table checked before recursing and stored after",
+        "(c) both O(mn) time/space",
+        "(c) correct pros/cons (order automatic vs chosen; recursion overhead/stack; space reduction)"
+      ]
+    },
+    {
+      "id": "dp-032",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "space-optimization",
+        "lcs",
+        "knapsack",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "(a) The LCS table L[i][j] only reads row i-1 and row i. Rewrite `lcsLength` to use O(n) extra space (n = b.size()). (b) What do you lose by doing this? (c) In a one-row 0/1 knapsack table `best[c]`, why must the capacity loop run **downward** (c = W down to w[i]), while the one-row coin-change table loops upward?",
+      "answer": "**(a)**\n\n```cpp\n#include <vector>\n#include <string>\n#include <algorithm>\nusing namespace std;\n\n// LCS length in O(n) extra space: row i only needs row i-1\nint lcsLength2( const string & a, const string & b )\n{\n    int m = a.size( ), n = b.size( );\n    vector<int> prev( n + 1, 0 ), cur( n + 1, 0 );   // prev = row i-1, cur = row i\n    for( int i = 1; i <= m; ++i )\n    {\n        cur[ 0 ] = 0;\n        for( int j = 1; j <= n; ++j )\n            if( a[ i - 1 ] == b[ j - 1 ] )\n                cur[ j ] = prev[ j - 1 ] + 1;\n            else\n                cur[ j ] = max( prev[ j ], cur[ j - 1 ] );\n        swap( prev, cur );                              // O(1): swaps the buffers\n    }\n    return prev[ n ];                                   // after the last swap, prev holds row m\n}\n```\n\nStill O(mn) time; space O(n) instead of O(mn).\n\n**(b)** The earlier rows are gone, so you cannot **trace back** to reconstruct an actual LCS (or which items/coins were used); you only get the length/value.\n\n**(c)** best[c] = max(best[c], best[c - w] + v) must read the value of best[c - w] **from the previous item's row** (item i not yet used). Going downward, best[c - w] (a smaller index) has not been updated yet for item i, so each item is used at most once. Going upward, best[c - w] may already include item i, so it could be taken again: that is exactly the **unbounded** case, which is what coin change (unlimited coins) wants.",
+      "rubric": [
+        "(a) correct two-row (or one-row) LCS, O(n) space",
+        "(b) loses the ability to reconstruct the solution",
+        "(c) downward keeps previous-row values: each item once",
+        "(c) upward = unlimited reuse (coin change)"
+      ]
+    },
+    {
+      "id": "dp-033",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-10.1",
+      "tags": [
+        "greedy",
+        "dijkstra",
+        "prim",
+        "kruskal",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "(Textbook 10.1) What is a **greedy algorithm**? For Dijkstra's, Prim's and Kruskal's algorithms, state the greedy choice made in each phase and whether it is guaranteed optimal (and under what condition).",
+      "answer": "A greedy algorithm works in **phases**; in each phase it makes the choice that looks **best right now** (a local optimum) without regard for future consequences and **never undoes it**. If the local optima always add up to the global optimum the algorithm is correct; otherwise it gives a suboptimal (but often fast, approximate) answer.\n\n- **Dijkstra:** declare known the unknown vertex with the **smallest tentative distance d_v**, then update its neighbors. Optimal for **non-negative** edge weights (a negative edge could later shorten the path to a vertex already declared known).\n- **Prim:** grow one tree; add the **cheapest edge from the tree to a vertex not in it**. Always gives an MST.\n- **Kruskal:** consider edges in increasing weight; add the **cheapest edge that does not create a cycle** (union/find). Always gives an MST.\n\nThe MST optimality is proved by contradiction (assuming a lighter MST exists contradicts the algorithm's choices).",
+      "rubric": [
+        "Definition: locally best choice per phase, never reconsidered, hope for global optimum",
+        "Dijkstra: smallest d_v; optimal with non-negative weights",
+        "Prim: cheapest edge leaving the tree; optimal",
+        "Kruskal: cheapest edge without a cycle; optimal"
+      ]
+    },
+    {
+      "id": "dp-034",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-10.1",
+      "tags": [
+        "greedy",
+        "change-making",
+        "counterexample",
+        "final"
+      ],
+      "points": 5,
+      "prompt": "(Textbook 10.1) Greedy change-making repeatedly gives the largest coin that fits. (a) Show that it is not optimal for coins {1, 5, 12} and amount 15, and for coins {1, 7, 10} and amount 14. (b) What property of the problem does greedy ignore, and what technique always finds the minimum? Give its complexity.",
+      "answer": "**(a)** {1, 5, 12}, 15: greedy 12 + 1 + 1 + 1 = **4** coins; optimal 5 + 5 + 5 = **3**. {1, 7, 10}, 14: greedy 10 + 1 + 1 + 1 + 1 = **5**; optimal 7 + 7 = **2**.\n\n**(b)** Greedy commits to the largest coin without considering what that forces later (the remainder 3 or 4 needs many pennies): the locally best choice is not part of any optimal solution. The problem does have **optimal substructure** (an optimal solution for a minus its last coin is optimal for the remainder), but the right last coin is not always the largest, so we must try **all** of them: **dynamic programming**, best[a] = 1 + min over coins c <= a of best[a - c], best[0] = 0, filled for a = 1..amount: **O(amount x #coins)** time, O(amount) space. (For U.S. coins greedy happens to be provably optimal.)",
+      "rubric": [
+        "Both counterexamples with greedy and optimal counts",
+        "Explains the local choice that goes wrong",
+        "Names DP with the recurrence",
+        "Complexity O(amount x #coins)"
+      ]
+    },
+    {
+      "id": "dp-035",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "when-dp",
+        "classification",
+        "cyclic-dependencies",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "For each problem, say which technique fits best (dynamic programming, greedy, divide and conquer, or a shortest-path algorithm such as BFS/Dijkstra) and justify in one or two sentences using optimal substructure, overlapping subproblems, and whether the subproblems can be ordered.\n\na) Number of ways to climb n stairs taking 1 or 2 steps.\nb) Sorting an array by splitting it in halves.\nc) Minimum-cost path from the top-left to the bottom-right of a grid of non-negative cell costs, where you may move **up, down, left or right**.\nd) Minimum spanning tree of a weighted graph.\ne) Edit distance between two strings.\nf) Making change with U.S. coins (25, 10, 5, 1).",
+      "answer": "a) **DP** (1D): ways(n) = ways(n-1) + ways(n-2); the subproblems overlap heavily (naive recursion is exponential) and are ordered by n.\n\nb) **Divide and conquer** (mergesort): optimal substructure in the sense that sorted halves combine into a sorted whole, but **no overlapping subproblems** (each half is solved once), so a table gains nothing (the slides' 'substructure without overlap' case).\n\nc) **Dijkstra**, not DP: with moves in all four directions the best cost of a cell depends on its neighbors, including ones below/right that depend on it: the dependencies are **cyclic**, so there is no fill order for a table (a right/down table would miss detours). Costs are non-negative, so Dijkstra applies, O(V log V) for V cells (E = O(V)). (Same reason as HW9 Q3.)\n\nd) **Greedy** (Prim or Kruskal): the cheapest safe edge can always be taken; provably optimal.\n\ne) **DP** (2D): d[i][j] depends on d[i-1][j-1], d[i-1][j], d[i][j-1]; overlapping subproblems; fill row by row; O(mn).\n\nf) **Greedy**: largest coin first is provably optimal for U.S. coins (O(1) per denomination). (For arbitrary coins it would need DP.)",
+      "rubric": [
+        "a) DP with recurrence/overlap",
+        "b) divide and conquer: no overlapping subproblems",
+        "c) cyclic dependencies -> no fill order -> Dijkstra (non-negative costs)",
+        "d) greedy MST (Prim/Kruskal)",
+        "e) DP 2D",
+        "f) greedy, optimal for U.S. coins"
+      ]
+    }
+  ]
+}

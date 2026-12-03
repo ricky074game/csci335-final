@@ -1,0 +1,1499 @@
+{
+  "topic": "coding",
+  "title": "STL Containers & Iterators (from Exam 1)",
+  "questions": [
+    {
+      "id": "stl-001",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "exam-sample",
+      "tags": [
+        "list",
+        "reverse-iterator",
+        "sample-exam",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Complete the following function that prints out all multiples of `x` from a list, in reverse order (last element first, separated by spaces, followed by a newline). Assume `x != 0`.\n\n```cpp\nvoid ReversePrintMultiples (std::list<int> &nums, const int x){\n    // write code here\n}\n```",
+      "answer": "```cpp\nvoid ReversePrintMultiples (std::list<int> &nums, const int x){\n    // using reverse iterators\n    for (auto it = nums.rbegin(); it != nums.rend(); ++it){\n        if (*it % x == 0)\n            std::cout << *it << \" \";\n    }\n    std::cout << std::endl;\n}\n```\n`rbegin()` refers to the last element and `rend()` to the position before the first, and `++` on a reverse iterator moves backward, so a single pass visits the list from back to front. A `std::list` has no `operator[]`, so index loops are not an option; iterators are the natural tool (slide \"When to use iterators\": reverse traversal before C++20). The loop is O(n).",
+      "rubric": [
+        "uses reverse iterators (rbegin/rend) or an equivalent backward traversal using -- from end() that never dereferences end()",
+        "loop condition compares against rend() with != and uses ++it (prefix) on the reverse iterator",
+        "tests multiples with *it % x == 0 and prints only those",
+        "does not use indexing or at() on the list",
+        "prints in reverse order (last multiple first)"
+      ]
+    },
+    {
+      "id": "stl-002",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "exam-sample",
+      "tags": [
+        "list",
+        "vector",
+        "printLots",
+        "complexity",
+        "sample-exam",
+        "hw2",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "(Weiss 3.1; HW2.) You are given a list `L` and another list `P` containing integers sorted in ascending order. The operation `printLots(L, P)` prints the elements in `L` that are in positions specified by `P`. For instance, if `P = 1, 3, 4, 6`, the elements in positions 1, 3, 4 and 6 in `L` are printed. (Positions are 0-based, all positions in `P` are valid, and `P` has no duplicates.)\n\nWrite the procedure `printLots(L, P)`. You may use only the public STL container operations. What is the running time of your procedure? What would the running time of the procedure be if you used a vector instead of a list? Justify your answer for each.",
+      "answer": "**List version.** Since `P` is in ascending order, iterate through `L` once, stopping at each position in `P` to print the element. A list has no `.at()`, so we keep track of which position we are at.\n```cpp\nvoid printLots(const std::list<int>& L, const std::list<int>& P) {\n    auto itL = L.begin();\n    int pos = 0;                                   // index of *itL\n    for (auto itP = P.begin(); itP != P.end(); ++itP) {\n        while (pos < *itP && itL != L.end()) { ++itL; ++pos; }\n        if (itL == L.end()) break;\n        std::cout << *itL << \" \";\n    }\n}\n```\nWe iterate once through `L` and once through `P`, so the running time is O(|L| + |P|) = **O(|L|)**, since `L` is at least as large as `P`.\n\n**Vector version.** Iterate through `P` and print `L[p]` (or `L.at(p)`) for each position. Vectors have random access, so each access is O(1), for a total of **O(|P|)**. With a vector you never have to iterate through `L` at all.\n```cpp\nvoid printLots(const std::vector<int>& L, const std::list<int>& P) {\n    for (int p : P)\n        std::cout << L[p] << \" \";\n}\n```\n(If someone instead restarted from `L.begin()` and advanced `p` steps for each `p` in the list version, it would be O(|P|*|L|) - much worse; the sortedness of `P` is what allows a single pass.)",
+      "rubric": [
+        "list version walks L once with a single iterator and a position counter (does not restart from begin() for each position)",
+        "uses P's ascending order so no backtracking is needed",
+        "states list running time O(|L| + |P|) = O(|L|) and justifies |P| <= |L|",
+        "vector version accesses L[p] / L.at(p) directly for each p in P",
+        "states vector running time O(|P|) and justifies with O(1) random access (no traversal of L)",
+        "uses only public STL operations (no indexing on the list)"
+      ]
+    },
+    {
+      "id": "stl-003",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "exam-sample",
+      "tags": [
+        "vector",
+        "invalidation",
+        "stale-iterator",
+        "sample-exam",
+        "hw2",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "(Exam 1 sample 4a; Weiss 3.9.) According to the C++ standard, for the vector, a call to `push_back`, `pop_back`, `insert`, or `erase` invalidates (potentially makes stale) all iterators viewing the vector. Why?",
+      "answer": "A vector stores its elements in one contiguous array, and a vector iterator is essentially a pointer into that array. There are two cases:\n\n1. **No reallocation.** If an element is inserted or deleted and the vector is not resized, all the elements after the inserted/deleted position are shifted over by one slot. An iterator at or after that position still points to the same slot, but that slot now holds a different element (or is past the new end), so those iterators are invalidated.\n2. **Reallocation** (an insert/`push_back` when `size == capacity`). The vector allocates a new, larger array, moves all elements into it, and frees the old array. Every iterator, pointer and reference into the old array now points to freed memory, so **all** iterators for the entire vector are invalidated.\n\nSince the caller generally cannot know whether a given call will reallocate, the standard says that these operations *potentially* invalidate all iterators. (More precisely, with no reallocation, iterators before the change point stay valid.) A `list` is different: its nodes never move, so only the iterators to an erased element become stale. This is why `insert`/`erase` return an iterator: `it = v.erase(it)` gives you a valid iterator to continue with.",
+      "rubric": [
+        "says a vector iterator refers to a position in a contiguous array (pointer-like)",
+        "explains the shifting case: elements after the insert/erase point move, so iterators at/after it are stale",
+        "explains the reallocation case: new array, old one freed, so ALL iterators are stale",
+        "notes that it is potential/unknown to the caller whether reallocation happens (hence 'all')"
+      ]
+    },
+    {
+      "id": "stl-004",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "hw2",
+      "tags": [
+        "find",
+        "iterator",
+        "template",
+        "textbook-3.3",
+        "exam1"
+      ],
+      "points": 5,
+      "prompt": "(Weiss 3.3.) Implement the STL `find` routine that returns the iterator containing the first occurrence of `x` in the range that begins at `start` and extends up to but not including `end`. If `x` is not found, `end` is returned. This is a non-class (global) function with signature\n\n```cpp\ntemplate <typename Iterator, typename Object>\nIterator find( Iterator start, Iterator end, const Object & x );\n```",
+      "answer": "```cpp\ntemplate <typename Iterator, typename Object>\nIterator find( Iterator start, Iterator end, const Object & x ){\n    for (auto it = start; it != end; ++it){\n        if (*it == x)\n            return it;\n    }\n    return end;\n}\n```\nUses only `!=`, `++`, `*` so it works with every iterator category (even input iterators). O(n) comparisons. Note the loop condition must use `!=` (not `<`), since list/set iterators are not comparable with `<`.",
+      "rubric": [
+        "loops from start while it != end (not < )",
+        "compares *it == x and returns the iterator (not the value)",
+        "returns end (the parameter) when not found",
+        "uses only ++, !=, * so it works for any container"
+      ]
+    },
+    {
+      "id": "stl-005",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "hw2",
+      "tags": [
+        "vector",
+        "erase",
+        "two-pass",
+        "leetcode",
+        "complexity",
+        "exam1"
+      ],
+      "points": 7,
+      "prompt": "(HW2 Q2a; LeetCode \"Remove Element\".) Given `vector<int>& nums` and an int `val`, remove all occurrences of `val` from `nums` and return the number of elements remaining. Solve it with the naive method: iterate through the vector, deleting matching elements one by one with `erase` and fixing the iterator after each deletion. Use iterator methods. State the worst-case running time.",
+      "answer": "```cpp\nint removeElement(vector<int>& nums, int val) {\n    auto it = nums.begin();\n    while(it != nums.end()){\n        if (*it == val)\n            it = nums.erase(it);\n        else\n            ++it;\n    }\n    return nums.size();\n}\n```\n`erase` returns an iterator to the element that followed the erased one, so we reassign `it` and do **not** also increment in that case (the increment is only in the `else`). Each `erase` shifts the elements after it, which is O(n) for a vector, and there can be up to n erasures (e.g. all elements equal `val`), so the worst case is **O(n^2)**.",
+      "rubric": [
+        "reassigns it = nums.erase(it) (does not call erase without using the return value)",
+        "increments the iterator only when nothing was erased (else branch / no double increment)",
+        "re-evaluates nums.end() each iteration (loop condition it != nums.end())",
+        "returns the new size of the vector",
+        "states worst-case O(n^2) because each vector erase is O(n)"
+      ]
+    },
+    {
+      "id": "stl-006",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "hw2",
+      "tags": [
+        "vector",
+        "two-pointer",
+        "overwriter",
+        "leetcode",
+        "complexity",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(HW2 Q2b; LeetCode \"Remove Element\".) Solve the same problem as the previous question (remove all occurrences of `val` from `vector<int>& nums`) efficiently: go through the vector once, moving each element that is kept into its correct position, using two iterators. Read the problem carefully regarding what needs to be returned: the function returns the number `k` of elements not equal to `val`, and the first `k` elements of `nums` must be those elements (the rest do not matter). State the running time.",
+      "answer": "```cpp\nint removeElement(vector<int>& nums, int val) {\n    auto it2 = nums.begin();\n    for (auto it=nums.begin(); it!=nums.end(); ++it){\n        if (*it != val){\n            *it2=*it;\n            ++it2;\n        }\n    }\n    return it2-nums.begin();\n}\n```\nor, simplified with a range-based for since we do not insert or delete at the main iterator, only write through `overwriter`:\n```cpp\nint removeElement(vector<int>& nums, int val) {\n    auto overwriter = nums.begin();\n    for (int x : nums){\n        if (x != val){\n            *overwriter = x;\n            ++overwriter;\n        }\n    }\n    return overwriter - nums.begin();\n}\n```\nOne pass, O(1) work per element: **O(n)**. `overwriter` never gets ahead of the reading iterator, so no unread element is overwritten. The return value is `overwriter - nums.begin()` (valid because vector iterators are random access) = the number of kept elements.",
+      "rubric": [
+        "uses one iterator to read every element and a second (overwriter) that marks the next write position",
+        "copies only elements != val: *overwriter = *it; ++overwriter",
+        "does not call erase/insert (no shifting)",
+        "returns the count of kept elements (overwriter - begin or std::distance), not nums.size()",
+        "states O(n)"
+      ]
+    },
+    {
+      "id": "stl-007",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "hw2",
+      "tags": [
+        "iterator",
+        "random-access",
+        "bidirectional",
+        "vector",
+        "list",
+        "exam1"
+      ],
+      "points": 5,
+      "prompt": "(HW2 Q3.) Looking at the C++ STL, what can a vector iterator do that a list iterator can't? And why?",
+      "answer": "Vectors use **random access** iterators, while lists use **bidirectional** iterators. A random-access iterator can do everything a bidirectional iterator can plus: `it + n`, `n + it`, `it - n`, `it += n`, `it -= n`, `it1 - it2` (distance between two iterators), `it[n]`, and the relational comparisons `<`, `>`, `<=`, `>=` (a bidirectional iterator supports only `==` and `!=`). Each is O(1).\n\n**Why:** a vector's elements are contiguous in memory, so its iterator is essentially a pointer and jumping n positions is a single address computation. A list's nodes are scattered in memory and linked by pointers; to reach the n-th next node you must follow n links, so the STL does not offer `it + n` for lists (you can use `std::next`/`std::advance`, but they take O(n)). Likewise, comparing positions with `<` or subtracting iterators would need a traversal.",
+      "rubric": [
+        "identifies vector = random access, list = bidirectional",
+        "lists at least three of: it+n, it-n, it1-it2, it[n], <, >, <=, >=, +=, -=",
+        "explains why: contiguous memory/pointer arithmetic is O(1) while list nodes must be reached by following links"
+      ]
+    },
+    {
+      "id": "stl-008",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "hw3",
+      "tags": [
+        "vector",
+        "erase",
+        "prev",
+        "leetcode",
+        "iterator-only",
+        "exam1"
+      ],
+      "points": 7,
+      "prompt": "(HW3 Part 3, naive; LeetCode \"Remove Duplicates from Sorted Array\".) `nums` is a non-empty `vector<int>` sorted in non-decreasing order. Remove the duplicates so each unique value appears once, and return the number of unique values. Solve it with the **naive** approach (erase duplicates one by one, fixing the vector after each deletion). **Do not use array indexes, only iterators.** State the worst-case running time.",
+      "answer": "```cpp\nint removeDuplicates(vector<int>& nums) {\n    // declare iterator\n    std::vector<int>::iterator it;\n    // initialize and use iterator in \"for\" loop.\n    // start at 2nd number since we'll be comparing to previous.\n    for(it = nums.begin()+1; it != nums.end();){\n        // vector supports bidirectional iterators, making it possible\n        // to refer to the previous element.\n        if (*it == *std::prev(it)){\n            it = nums.erase(it);\n        }\n        else {\n            ++it;\n        }\n    }\n    return nums.size();\n}\n```\nWorst case O(n^2) (e.g. all elements equal: n-1 erasures, each shifting up to n elements). Note the increment is in the `else` only, because `erase` already returns the next element. The `std::prev(it)` always refers to the last element that was kept, because duplicates are erased as soon as they are found.",
+      "rubric": [
+        "starts at begin()+1 (compares each element with its predecessor) using std::prev or an equivalent previous iterator",
+        "uses it = nums.erase(it) and increments only in the else branch",
+        "uses no [] / index loop variable",
+        "returns nums.size()",
+        "states worst case O(n^2) due to O(n) erase on a vector"
+      ]
+    },
+    {
+      "id": "stl-009",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "hw3",
+      "tags": [
+        "vector",
+        "two-pointer",
+        "overwriter",
+        "leetcode",
+        "iterator-only",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(HW3 Part 3, efficient.) Solve the same problem as the previous question (remove duplicates from a sorted non-empty `vector<int>`; return the number of unique values `k`, with the unique values in the first `k` positions) with the **efficient** approach, using only iterators (no indexes). State the running time.",
+      "answer": "```cpp\nint removeDuplicates(vector<int>& nums) {\n    // efficient solution\n    auto first = nums.begin();\n    for(auto it = nums.begin()+1; it != nums.end(); ++it){\n        if(*it != *first){\n            ++first;\n            *first = *it;\n        }\n    }\n    return std::distance(nums.begin(),first)+1;\n}\n```\n`first` always refers to the last unique value found so far. When the reading iterator `it` finds a value different from `*first` (which, since the vector is sorted, means a new value), advance `first` and write the new value there. One pass, **O(n)**, no erase calls. The number of unique values is the position of `first` plus 1.",
+      "rubric": [
+        "keeps an iterator 'first' at the last unique value and a reading iterator it starting at begin()+1",
+        "compares *it != *first and, if different, ++first then *first = *it",
+        "no erase/insert calls and no indexing",
+        "returns distance(begin, first) + 1 (not distance without the +1)",
+        "states O(n)"
+      ]
+    },
+    {
+      "id": "stl-010",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "hw4",
+      "tags": [
+        "set",
+        "lower_bound",
+        "sliding-window",
+        "leetcode",
+        "complexity",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "(HW4 Q1; LeetCode 220 \"Contains Duplicate III\".) Given `vector<int>& nums` and ints `indexDiff` and `valueDiff`, return `true` if there are two distinct indices `i` and `j` such that `|i - j| <= indexDiff` and `|nums[i] - nums[j]| <= valueDiff`, otherwise `false`.\n\nUse this method: traverse `nums` while maintaining an ordered `std::set` of the last `k = indexDiff` elements using a sliding window (insert each new element, and delete the element that falls out of the window). When a new element is seen, calculate the range of values within `valueDiff` of it and use `lower_bound` to check whether the set already has an element in that range. (Hint: the range is not just greater than the new element; it starts `valueDiff` below it. Also, `upper_bound` is not the symmetric counterpart of `lower_bound` and is not needed.)\n\nWrite the function.",
+      "answer": "```cpp\nbool containsNearbyAlmostDuplicate(vector<int>& nums, int indexDiff, int valueDiff) {\n    std::set<int> last_k;\n\n    for (auto it = nums.begin(); it!=nums.end(); ++it){\n        auto lb = last_k.lower_bound(*it - valueDiff);\n\n        if ( (lb != last_k.end()) && (*lb <= *it + valueDiff) )\n            return true;\n\n        last_k.insert(*it);\n\n        // these two lines implement a fixed-size sliding window by simply\n        // deleting each number that moves out of the window.\n        if ( it-nums.begin() >= indexDiff )\n            last_k.erase( *(it-indexDiff) );\n    }\n\n    return false;\n}\n```\n`lower_bound(x - valueDiff)` returns the smallest element in the set that is >= x - valueDiff. If that element exists and is also <= x + valueDiff, it lies in [x - valueDiff, x + valueDiff], so it is within `valueDiff` of x. If even the smallest element >= x - valueDiff is greater than x + valueDiff, no element is in range. After each step the set holds exactly the last `indexDiff` elements, so each new element is compared only against indices within `indexDiff`.",
+      "rubric": [
+        "set of the last k elements maintained (insert current, erase the one that leaves the window)",
+        "calls lower_bound with *it - valueDiff (not *it)",
+        "checks lb != end() before dereferencing",
+        "checks *lb <= *it + valueDiff to close the range",
+        "does the check BEFORE inserting the current element (or otherwise avoids matching itself)",
+        "window removal uses the element at position it - indexDiff when it - begin >= indexDiff",
+        "returns false after the loop; true as soon as a match is found"
+      ]
+    },
+    {
+      "id": "stl-011",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "hw4",
+      "tags": [
+        "set",
+        "complexity",
+        "sliding-window",
+        "documentation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(HW4 Q2.) (a) The C++ `set` container uses a balanced BST. Using a balanced BST, what should the complexity of the sliding-window algorithm in the previous question be, in terms of `n = nums.size()` and `k = indexDiff`? (b) Looking at the documentation of `std::set` and its methods, confirm that complexity. Mention exactly where in the documentation you would need to look.",
+      "answer": "(a) **O(n log k)**.\n\n(b) We iterate through the input (n values) and for each value we maintain a set of size (at most) k and:\n- call `lower_bound()` for O(log k), as stated in the STL documentation (the \"Complexity\" section of the `std::set::lower_bound` page: logarithmic in the container size);\n- perform some Boolean logic and call `end()`, each of which is O(1);\n- call `insert()`, which is O(log k) (Complexity section of `set::insert`: logarithmic in size);\n- call `begin()`/subtract iterators, O(1);\n- call `erase()` by value, which is O(log k) (Complexity section of `set::erase`: log(size) plus the number of elements erased, which is 1).\n\nA bunch of O(1) and O(log k) operations in sequence is O(log k) per element, done n times: O(n log k). (The set never holds more than k+1 elements, so \"size\" in the documentation is at most k+1.)",
+      "rubric": [
+        "states O(n log k)",
+        "justifies a size-k set gives log k per set operation (balanced BST of k nodes)",
+        "enumerates the per-iteration operations (lower_bound, insert, erase) and says each is O(log k) with the O(1) rest not changing it",
+        "multiplies by n iterations",
+        "names the Complexity section of each member function's documentation page (lower_bound, insert, erase)"
+      ]
+    },
+    {
+      "id": "stl-012",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "hw4",
+      "tags": [
+        "set",
+        "lower_bound",
+        "upper_bound",
+        "exam1"
+      ],
+      "points": 7,
+      "prompt": "(HW4 Q1 note.) The assignment says \"`upper_bound` is not the symmetric counterpart of `lower_bound`\". Let `s = {10, 20, 30, 40}` (a `std::set<int>`).\n\n(a) State precisely what `lower_bound(x)` and `upper_bound(x)` return.\n(b) Give the value each of these returns (or `end()`): `lower_bound(20)`, `upper_bound(20)`, `lower_bound(25)`, `upper_bound(25)`, `lower_bound(5)`, `upper_bound(45)`.\n(c) Explain why `upper_bound` is not the \"mirror image\" of `lower_bound`, and show how to get the largest element that is `<= x` (if any).",
+      "answer": "(a) `lower_bound(x)` returns an iterator to the first element that is **not less than** x (the first element >= x), or `end()` if there is none. `upper_bound(x)` returns an iterator to the first element that is **greater than** x (> x), or `end()`. Both are O(log n) for a set.\n\n(b)\n\n| call | result |\n|---|---|\n| `lower_bound(20)` | 20 |\n| `upper_bound(20)` | 30 |\n| `lower_bound(25)` | 30 |\n| `upper_bound(25)` | 30 |\n| `lower_bound(5)` | 10 |\n| `upper_bound(45)` | `end()` |\n\n(c) Both functions search *upward* from x; they differ only in whether an element equal to x is returned (>=) or skipped (>). A symmetric counterpart of `lower_bound` would search downward (\"last element <= x\"), which neither function does. `upper_bound` therefore cannot give the largest element below x. To get the largest element <= x:\n```cpp\nauto it = s.upper_bound(x);          // first element > x\nif (it != s.begin())\n    floor = *std::prev(it);          // last element <= x\n```\n(and the largest element < x is `*std::prev(s.lower_bound(x))` when `lower_bound(x) != s.begin()`).",
+      "rubric": [
+        "lower_bound = first element >= x; upper_bound = first element > x; both end() if none",
+        "all six table values correct (20, 30, 30, 30, 10, end())",
+        "explains that both search upward so upper_bound is not a downward/mirror search",
+        "gets the floor with prev(upper_bound(x)) guarded by != begin()"
+      ]
+    },
+    {
+      "id": "stl-013",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "list",
+        "reverse-iterator",
+        "iterator",
+        "exam1"
+      ],
+      "points": 5,
+      "prompt": "Write `void printEveryOtherBackward(const std::list<int>& L)` that prints the last element of `L`, then every second element going backward (last, third from last, fifth from last, ...), separated by spaces, then a newline. For `L = {1,2,3,4,5,6,7}` it prints `7 5 3 1`. Use iterators only (a list has no indexing) and make sure the function is correct for an empty list.",
+      "answer": "```cpp\nvoid printEveryOtherBackward(const std::list<int>& L) {\n    bool show = true;\n    for (auto it = L.rbegin(); it != L.rend(); ++it) {\n        if (show)\n            std::cout << *it << \" \";\n        show = !show;\n    }\n    std::cout << std::endl;\n}\n```\nA flag that toggles each step avoids ever moving a reverse iterator past `rend()`. (Writing `it += 2` or `std::advance(it, 2)` inside the loop is a trap: if only one element remains, the iterator goes past `rend()`, which is undefined behaviour; for a list `+=` does not even compile. An alternative that is safe: print, `++it`, then `if (it != L.rend()) ++it;` with the loop's own increment removed.) For an empty list `rbegin() == rend()`, so nothing is printed. Note `const std::list` gives `const_reverse_iterator`; `auto` handles that. O(n).",
+      "rubric": [
+        "uses reverse iterators (rbegin/rend) or --end() style backward traversal on the list",
+        "prints elements 1st, 3rd, 5th ... from the back (7 5 3 1 for the example)",
+        "never advances an iterator beyond rend()/begin() (flag/toggle or guarded second ++)",
+        "does not use [] or += on list iterators",
+        "empty list handled without dereferencing"
+      ]
+    },
+    {
+      "id": "stl-014",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "list",
+        "erase",
+        "one-pass",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "(a) Write `void removeNegatives(std::list<int>& L)` that removes every negative number from `L` in a single pass using iterators. (b) What is its running time? (c) If `L` were a `std::vector<int>` and you used the same loop, what would the worst-case running time be, and what is an O(n) way to remove the negatives from a vector using two iterators?",
+      "answer": "(a)\n```cpp\nvoid removeNegatives(std::list<int>& L) {\n    for (auto it = L.begin(); it != L.end(); ) {\n        if (*it < 0)\n            it = L.erase(it);   // erase returns the element after the erased one\n        else\n            ++it;\n    }\n}\n```\n`erase` invalidates `it`, so we must use its return value, and we must not also increment in that case (that would skip the next element). (Alternative: the member function `L.remove_if([](int x){ return x < 0; });`.)\n\n(b) Each `erase` on a list is O(1) (just two pointer changes) and each element is visited once: **O(n)**.\n\n(c) On a vector each `erase` shifts the elements after it, O(n), and with many negatives (e.g. all of them) we do n erasures: **O(n^2)** worst case. The O(n) version uses an overwriter:\n```cpp\nvoid removeNegatives(std::vector<int>& v) {\n    auto overwriter = v.begin();\n    for (auto it = v.begin(); it != v.end(); ++it)\n        if (*it >= 0) { *overwriter = *it; ++overwriter; }\n    v.erase(overwriter, v.end());     // one O(n) erase of the leftover tail\n}\n```",
+      "rubric": [
+        "uses it = L.erase(it) in the erase branch",
+        "increments only when nothing was erased (else)",
+        "loop condition it != L.end() re-evaluated (no cached end)",
+        "states O(n) for the list because erase is O(1)",
+        "states O(n^2) worst case for vector because each erase is O(n)",
+        "gives the two-iterator O(n) approach for the vector (overwriter + final erase of the tail or a size fix)"
+      ]
+    },
+    {
+      "id": "stl-015",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "list",
+        "merge",
+        "sorted",
+        "iterator",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "Write `std::list<int> mergeSorted(const std::list<int>& A, const std::list<int>& B)` that returns a new list containing ALL the elements of the sorted lists `A` and `B` (duplicates kept) in sorted order. Use only iterators and the basic list operations (no `sort`, no `merge`, no copying everything and re-sorting). Give the running time.",
+      "answer": "```cpp\nstd::list<int> mergeSorted(const std::list<int>& A, const std::list<int>& B) {\n    std::list<int> out;\n    auto i = A.begin();\n    auto j = B.begin();\n    while (i != A.end() && j != B.end()) {\n        if (*j < *i) { out.push_back(*j); ++j; }\n        else         { out.push_back(*i); ++i; }\n    }\n    while (i != A.end()) { out.push_back(*i); ++i; }   // at most one of these two\n    while (j != B.end()) { out.push_back(*j); ++j; }   // loops does any work\n    return out;\n}\n```\nTwo iterators walk the lists simultaneously, always taking the smaller current element (ties are taken from `A` first, which makes the merge stable). Each element of each list is visited exactly once and `push_back` is O(1), so the running time is **O(|A| + |B|)**.",
+      "rubric": [
+        "two iterators, one per list, advanced independently",
+        "compares *i and *j and appends the smaller (never goes backward)",
+        "copies the remaining elements of whichever list is not exhausted",
+        "checks i != A.end() && j != B.end() before dereferencing",
+        "states O(|A| + |B|)"
+      ]
+    },
+    {
+      "id": "stl-016",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-3.4",
+      "tags": [
+        "list",
+        "intersection",
+        "sorted",
+        "iterator",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "(Weiss exercise 3.4.) Given two sorted lists `L1` and `L2` of distinct integers, write a procedure that computes `L1 ∩ L2` (the elements that appear in both) using only the basic list operations and iterators. The result must be sorted. What is the running time?",
+      "answer": "```cpp\nstd::list<int> intersect(const std::list<int>& L1, const std::list<int>& L2) {\n    std::list<int> result;\n    auto i = L1.begin();\n    auto j = L2.begin();\n    while (i != L1.end() && j != L2.end()) {\n        if (*i < *j)\n            ++i;                      // *i cannot be in L2 (everything left in L2 is >= *j > *i)\n        else if (*j < *i)\n            ++j;\n        else {                        // equal: in both lists\n            result.push_back(*i);\n            ++i; ++j;\n        }\n    }\n    return result;\n}\n```\nBecause both lists are sorted, the smaller of the two current elements can never match anything remaining in the other list, so we discard it and advance that iterator. Each iterator only moves forward and each step advances at least one of them: **O(|L1| + |L2|)**. (Doing a `find` of each element of L1 in L2 would be O(|L1|*|L2|).)",
+      "rubric": [
+        "two forward-moving iterators, one per list",
+        "three-way comparison: advance the smaller one; on equality append and advance both",
+        "stops when either list is exhausted (no leftover loops needed)",
+        "result is built with push_back so it is sorted",
+        "states O(|L1| + |L2|) and why it beats nested find"
+      ]
+    },
+    {
+      "id": "stl-017",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-3.4",
+      "tags": [
+        "list",
+        "union",
+        "sorted",
+        "iterator",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "(Weiss exercise 3.5.) Given two sorted lists `L1` and `L2` of distinct integers, write a procedure that computes `L1 ∪ L2` (every value that appears in at least one list, each value once) in sorted order, using only the basic list operations and iterators. Give the running time.",
+      "answer": "```cpp\nstd::list<int> unionLists(const std::list<int>& L1, const std::list<int>& L2) {\n    std::list<int> result;\n    auto i = L1.begin();\n    auto j = L2.begin();\n    while (i != L1.end() && j != L2.end()) {\n        if (*i < *j)      { result.push_back(*i); ++i; }\n        else if (*j < *i) { result.push_back(*j); ++j; }\n        else              { result.push_back(*i); ++i; ++j; }   // common value only once\n    }\n    for (; i != L1.end(); ++i) result.push_back(*i);   // leftovers of L1\n    for (; j != L2.end(); ++j) result.push_back(*j);   // leftovers of L2\n    return result;\n}\n```\nSame two-iterator walk as the intersection, but we output the smaller element each time (and output a common value only once, advancing both), then drain whichever list still has elements. **O(|L1| + |L2|)**.",
+      "rubric": [
+        "two iterators advanced forward only",
+        "outputs the smaller current element; on equality outputs once and advances both",
+        "drains the remaining elements of the non-exhausted list(s) after the main loop",
+        "dereferences only after checking against end()",
+        "states O(|L1| + |L2|)"
+      ]
+    },
+    {
+      "id": "stl-018",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "list",
+        "insert",
+        "iterator",
+        "infinite-loop",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Write `void insertAfterEvery(std::list<int>& L, int y, int x)` that inserts the value `x` immediately after every element of `L` that equals `y` (using the ORIGINAL elements only: a value `x` that you insert must not itself trigger another insertion, even if `x == y`). For `L = {3, 7, 3, 3}`, `y = 3`, `x = 3` the list becomes `{3, 3, 7, 3, 3, 3, 3}`. Use iterators; run in O(n). Explain the infinite-loop trap in this problem.",
+      "answer": "```cpp\nvoid insertAfterEvery(std::list<int>& L, int y, int x) {\n    for (auto it = L.begin(); it != L.end(); ++it) {\n        if (*it == y) {\n            it = L.insert(std::next(it), x);   // inserts x BEFORE next(it), i.e. right after *it;\n                                               // returns an iterator to the new element\n        }\n    }   // the loop's ++it then moves past the newly inserted element\n}\n```\n`list::insert(pos, x)` inserts *before* `pos`, so to insert after `*it` we pass `std::next(it)` (which may be `end()`, fine). `insert` returns an iterator to the new element; assigning it to `it` means the loop's `++it` steps over the inserted element and lands on the next ORIGINAL element.\n\n**Trap:** if you only call `L.insert(std::next(it), x)` and do not move `it` past the new node, the next iteration visits the new element; when `x == y` it matches, inserts another `x`, and so on forever (the list grows without end). List insertion invalidates no iterators, so `it` itself stays valid, but the logic must skip the new node. Each insertion is O(1), so the whole function is O(n). (For a vector, `insert` is O(n) and invalidates iterators at/after the point, making this O(n^2) and requiring `it = v.insert(it + 1, x)` as well.)",
+      "rubric": [
+        "inserts after (not before) each matching element, e.g. insert(std::next(it), x)",
+        "advances past the inserted element (it = insert(...) then ++it, or ++it twice)",
+        "explains the infinite loop when x == y if the new element is revisited",
+        "uses end() check in loop / handles a match on the last element (next(it) == end())",
+        "states O(n) total"
+      ]
+    },
+    {
+      "id": "stl-019",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "list",
+        "rotate",
+        "iterator",
+        "complexity",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Write `void rotateLeft(std::list<int>& L, int k)` that rotates the list left by `k >= 0` positions, so that `{1,2,3,4,5}` rotated by 2 becomes `{3,4,5,1,2}`. `k` may be larger than the size of the list. Use only public `list` operations. State the running time in terms of `n = L.size()` and `k`.",
+      "answer": "```cpp\nvoid rotateLeft(std::list<int>& L, int k) {\n    if (L.empty()) return;\n    k %= static_cast<int>(L.size());       // rotating by n is a no-op\n    for (int i = 0; i < k; ++i) {\n        L.push_back(L.front());            // move the first element to the back\n        L.pop_front();\n    }\n}\n```\nEach step is O(1) (`front`, `push_back`, `pop_front` are all O(1) on a list), and we do `k mod n` steps, so the running time is **O(min(k, n))**, i.e. O(n) at worst. Reducing `k` modulo the size first avoids pointless full rotations. (A splice-based version, `L.splice(L.end(), L, L.begin(), std::next(L.begin(), k))`, is also O(k) because finding the split point costs k steps.) On a vector, `push_back`+`erase(begin())` would cost O(n) per step.",
+      "rubric": [
+        "handles the empty list",
+        "reduces k modulo the size",
+        "moves front element to back (push_back(front()) then pop_front()) k times, or splices",
+        "states O(k mod n) / O(n) and that each step is O(1) on a list"
+      ]
+    },
+    {
+      "id": "stl-020",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "set",
+        "kth-largest",
+        "reverse-iterator",
+        "complexity",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Given a `std::vector<int> v` and `1 <= k <=` (number of distinct values in `v`):\n\n(a) Write `int kthLargestDistinct(const std::vector<int>& v, int k)` that returns the k-th largest DISTINCT value, using a `std::set`. (For `v = {5, 1, 5, 9, 7, 9}` and `k = 2` the answer is 7.) Give the running time.\n\n(b) Rewrite it so that the set never holds more than `k` elements, and give the running time in terms of `n = v.size()` and `k`.",
+      "answer": "(a)\n```cpp\nint kthLargestDistinct(const std::vector<int>& v, int k) {\n    std::set<int> s(v.begin(), v.end());   // distinct values, sorted ascending\n    auto it = s.rbegin();                  // largest element\n    std::advance(it, k - 1);               // k-1 steps toward smaller values\n    return *it;\n}\n```\nBuilding the set is n inserts of O(log n): O(n log n); `advance` on a bidirectional (reverse) iterator takes k-1 steps: O(k). Total **O(n log n)**.\n\n(b) Keep only the k largest distinct values seen so far:\n```cpp\nint kthLargestDistinct(const std::vector<int>& v, int k) {\n    std::set<int> s;\n    for (int x : v) {\n        s.insert(x);                       // duplicates are ignored\n        if (static_cast<int>(s.size()) > k)\n            s.erase(s.begin());            // drop the smallest (erase by iterator)\n    }\n    return *s.begin();                     // smallest of the k largest = k-th largest\n}\n```\nEvery set operation is O(log k) on a set of at most k+1 elements, so the total is **O(n log k)**. (For `{5,1,5,9,7,9}`, k=2: {5} {1,5} {1,5} {5,9} {7,9} {7,9} -> 7.)",
+      "rubric": [
+        "(a) builds a set of the vector (distinct, ordered)",
+        "(a) uses rbegin() and advance (or next) by k-1 to reach the k-th largest",
+        "(a) states O(n log n)",
+        "(b) inserts each value and erases begin() when size exceeds k",
+        "(b) returns *s.begin() after the loop",
+        "(b) states O(n log k) with justification (set size <= k+1)"
+      ]
+    },
+    {
+      "id": "stl-021",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "set",
+        "lower_bound",
+        "upper_bound",
+        "distance",
+        "complexity",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "Write `int countInRange(const std::set<int>& s, int a, int b)` that returns how many elements `e` of `s` satisfy `a <= e <= b` (return 0 if `a > b`), using `lower_bound`/`upper_bound`. Then state its running time in terms of `n = s.size()` and `m` = the number of elements in the range, and explain why it is NOT O(log n).",
+      "answer": "```cpp\nint countInRange(const std::set<int>& s, int a, int b) {\n    if (a > b) return 0;                           // otherwise the range below may be reversed\n    return std::distance(s.lower_bound(a), s.upper_bound(b));\n}\n```\n`lower_bound(a)` is the first element >= a, `upper_bound(b)` is the first element > b, so the half-open range [lower_bound(a), upper_bound(b)) is exactly the elements in [a, b].\n\nRunning time: both searches are O(log n), but `std::distance` on a set's bidirectional iterators must step through the range one element at a time: **O(log n + m)** (worst case O(n)). A set does not store subtree sizes, so it cannot count a range in O(log n). (Order-statistic trees can, but `std::set` is not one.) Using `std::lower_bound(s.begin(), s.end(), a)` instead of the member function would be O(n) as well, since the free function needs random access to jump.",
+      "rubric": [
+        "uses s.lower_bound(a) for the start and s.upper_bound(b) (or lower_bound(b+1)) for the end",
+        "guards a > b (distance on a reversed range is undefined)",
+        "counts with std::distance",
+        "states O(log n + m)",
+        "explains distance on bidirectional iterators is linear in the range size, so the count is not O(log n)"
+      ]
+    },
+    {
+      "id": "stl-022",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "vector",
+        "reverse",
+        "two-pointer",
+        "random-access",
+        "list",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(a) Write `void reverseVec(std::vector<int>& v)` that reverses a vector in place using two iterators moving toward each other (no extra vector, no indexes). (b) Which iterator operation in your loop condition requires random access? Rewrite the function as `void reverseList(std::list<int>& L)` so it also works on a list (bidirectional iterators). Give the running time of each.",
+      "answer": "(a)\n```cpp\nvoid reverseVec(std::vector<int>& v) {\n    if (v.empty()) return;\n    auto lo = v.begin();\n    auto hi = std::prev(v.end());          // last element (v.end() - 1)\n    while (lo < hi) {\n        std::swap(*lo, *hi);\n        ++lo;\n        --hi;\n    }\n}\n```\n(b) The comparison `lo < hi` requires random access (a bidirectional iterator only supports `==` and `!=`). For a list, count the swaps instead:\n```cpp\nvoid reverseList(std::list<int>& L) {\n    auto lo = L.begin();\n    auto hi = L.end();                     // one past the last element\n    for (std::size_t i = 0; i < L.size() / 2; ++i) {\n        --hi;                              // now the last unswapped element\n        std::swap(*lo, *hi);\n        ++lo;\n    }\n}\n```\n(`while (lo != hi)` alone would be wrong for the vector version when the iterators cross on even sizes: after swapping the middle pair, `lo` passes `hi`.) Both run in **O(n)**: n/2 swaps, O(1) each. (`std::reverse(v.begin(), v.end())` / `L.reverse()` do this for you.) Checking the empty case matters because `v.end() - 1` is not valid for an empty vector.",
+      "rubric": [
+        "initializes lo = begin() and hi at the last element (prev(end()) or end()-1), guarding the empty vector",
+        "swaps *lo and *hi, then ++lo and --hi",
+        "vector loop condition lo < hi",
+        "identifies < as the random-access-only operation",
+        "list version uses a swap count of size()/2 (or equivalent) instead of <",
+        "states O(n)"
+      ]
+    },
+    {
+      "id": "stl-023",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "list",
+        "erase",
+        "prev",
+        "iterator",
+        "exam1"
+      ],
+      "points": 7,
+      "prompt": "Write `void removeConsecutiveDuplicates(std::list<int>& L)` that removes every element that is equal to the element immediately before it, so `{1,1,2,2,2,1,3,3}` becomes `{1,2,1,3}`. Single pass, iterators only. What is the running time? What changes if `L` is a `std::vector` (running time of the same code, and the O(n) alternative)?",
+      "answer": "```cpp\nvoid removeConsecutiveDuplicates(std::list<int>& L) {\n    if (L.empty()) return;\n    auto it = std::next(L.begin());          // compare each element with its predecessor\n    while (it != L.end()) {\n        if (*it == *std::prev(it))\n            it = L.erase(it);                // next element, do not also ++it\n        else\n            ++it;\n    }\n}\n```\n`std::prev(it)` always refers to the last element that was kept, because duplicates are erased immediately. **O(n)** for a list (O(1) erase). For a vector the same code is O(n^2) worst case (every erase shifts the tail); the O(n) alternative is the overwriter pattern (HW3 efficient solution: `first` marks the last kept element, and `if (*it != *first) { ++first; *first = *it; }`, then erase the tail `[first+1, end)`), or `v.erase(std::unique(v.begin(), v.end()), v.end())`.",
+      "rubric": [
+        "starts the iterator at the second element (guarding the empty list)",
+        "compares *it with *std::prev(it)",
+        "it = L.erase(it) in the match case and ++it only in the else case",
+        "states O(n) for the list",
+        "states O(n^2) for the same code on a vector and names the overwriter/two-pointer alternative"
+      ]
+    },
+    {
+      "id": "stl-024",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "vector",
+        "two-pointer",
+        "overwriter",
+        "leetcode-variant",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Variation of HW3 Part 3. `nums` is a sorted `std::vector<int>`. Write `int removeExcess(std::vector<int>& nums)` that modifies `nums` in place so that each distinct value appears **at most twice**, and returns the new length `k`; the first `k` elements must be the result (in order). For `{1,1,1,2,2,3}` the first 5 elements become `{1,1,2,2,3}` and the function returns 5. Use iterators only, one pass, O(n) time, O(1) extra space. Justify why it is safe to compare against an already-written element.",
+      "answer": "```cpp\nint removeExcess(std::vector<int>& nums) {\n    auto w = nums.begin();                         // next position to write\n    for (auto it = nums.begin(); it != nums.end(); ++it) {\n        // keep *it if fewer than 2 elements have been kept, or it differs from\n        // the element two places behind the write position\n        if ((w - nums.begin()) < 2 || *it != *(w - 2)) {\n            *w = *it;\n            ++w;\n        }\n    }\n    return w - nums.begin();\n}\n```\n`w` is the overwriter. The kept prefix `[begin, w)` is sorted, so if `*it` equals the element two places behind `w` (`*(w-2)`), then both kept elements `*(w-2)`, `*(w-1)` already equal `*it`, i.e. we already have two copies and must skip. Otherwise at most one copy is present and we may keep it. This is safe because `w <= it` always: the write position never overtakes the reader, so we only overwrite elements that were already examined, and `*(w-2)` reads from the already-finalized kept prefix. Trace on `{1,1,1,2,2,3}`: keep 1, keep 1, skip 1 (equals `*(w-2)`), keep 2, keep 2, keep 3 -> `{1,1,2,2,3}`, k = 5. One pass, **O(n)**, O(1) extra space.",
+      "rubric": [
+        "uses an overwriter iterator w and a reading iterator it",
+        "keeps *it when fewer than two elements have been kept or *it != *(w-2)",
+        "writes *w = *it and increments w only when keeping",
+        "returns w - begin (count), not size()",
+        "justifies using the kept prefix (w <= it so nothing unread is overwritten; kept prefix is sorted)",
+        "states O(n) time and O(1) space"
+      ]
+    },
+    {
+      "id": "stl-025",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "vector",
+        "two-pointer",
+        "overwriter",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Write `void moveZeroesToEnd(std::vector<int>& v)` that moves all zeros to the end of `v` while keeping the relative order of the non-zero elements (`{0,3,0,5,8}` becomes `{3,5,8,0,0}`), in O(n) time using iterators and without calling `erase`/`insert`.",
+      "answer": "```cpp\nvoid moveZeroesToEnd(std::vector<int>& v) {\n    auto w = v.begin();                        // next slot for a non-zero element\n    for (auto it = v.begin(); it != v.end(); ++it) {\n        if (*it != 0) {\n            *w = *it;\n            ++w;\n        }\n    }\n    for (; w != v.end(); ++w)                  // everything from w on is leftover: fill with zeros\n        *w = 0;\n}\n```\nPass 1 is the overwriter pattern (compact the non-zero values to the front in order); pass 2 fills the remaining slots with zeros. `w` never passes `it`, so no unread value is lost. Two passes, **O(n)** total. Using `erase` on each zero and `push_back(0)` would be O(n^2).",
+      "rubric": [
+        "overwriter iterator that only advances when a non-zero is copied",
+        "copies non-zero elements in order (*w = *it)",
+        "fills the rest from w to end with zeros",
+        "no erase/insert in the loop",
+        "states O(n)"
+      ]
+    },
+    {
+      "id": "stl-026",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "set",
+        "insert-return",
+        "sliding-window",
+        "complexity",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "(LeetCode \"Contains Duplicate II\" style.) Write `bool containsNearbyDuplicate(const std::vector<int>& nums, int k)` that returns `true` iff there are indices `i != j` with `nums[i] == nums[j]` and `|i - j| <= k` (assume `k >= 1`). Use a sliding-window `std::set` of the last `k` elements, and use the return value of `set::insert` to detect a repeat. Give the running time in terms of `n` and `k`.",
+      "answer": "```cpp\nbool containsNearbyDuplicate(const std::vector<int>& nums, int k) {\n    std::set<int> window;                       // the last k elements\n    for (auto it = nums.begin(); it != nums.end(); ++it) {\n        if (!window.insert(*it).second)         // insert returns pair<iterator,bool>;\n            return true;                        // .second == false  =>  already in the window\n        if (it - nums.begin() >= k)\n            window.erase(*(it - k));            // element at distance k leaves the window\n    }\n    return false;\n}\n```\nInvariant: after processing index i the set holds exactly `nums[i-k+1 .. i]` (k elements). A new element is therefore compared with indices within distance `k`. `insert(x)` returns a pair whose `.second` is `false` when `x` was already present, which is exactly a nearby duplicate. Because a duplicate inside the window returns immediately, the window never needs to cope with a value occurring twice when it is erased. Every set operation is O(log k) on a set of at most k elements, so the total is **O(n log k)**.",
+      "rubric": [
+        "maintains a window set of the last k elements",
+        "uses the .second of insert's pair<iterator,bool> (or count/find) to detect a duplicate",
+        "erases the element that leaves the window (index it - k) once it - begin >= k",
+        "returns true immediately on a duplicate, false at the end",
+        "states O(n log k)"
+      ]
+    },
+    {
+      "id": "stl-027",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "set",
+        "floor",
+        "ceil",
+        "lower_bound",
+        "upper_bound",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "Given a `std::set<int> s`, write two functions (each returns `true` and sets `out` if such an element exists, otherwise returns `false`):\n\n(a) `bool floorOf(const std::set<int>& s, int x, int& out)`: `out` = the **largest element that is <= x**.\n(b) `bool strictlySmaller(const std::set<int>& s, int x, int& out)`: `out` = the **largest element that is < x**.\n\nBoth must run in O(log n). Also give a one-line version of \"the smallest element that is >= x\".",
+      "answer": "```cpp\nbool floorOf(const std::set<int>& s, int x, int& out) {\n    auto it = s.upper_bound(x);            // first element > x\n    if (it == s.begin()) return false;     // every element is > x\n    out = *std::prev(it);                  // the element just before it is the last one <= x\n    return true;\n}\n\nbool strictlySmaller(const std::set<int>& s, int x, int& out) {\n    auto it = s.lower_bound(x);            // first element >= x\n    if (it == s.begin()) return false;     // every element is >= x\n    out = *std::prev(it);                  // last element < x\n    return true;\n}\n```\nSmallest element `>= x`: `auto it = s.lower_bound(x);` (valid if `it != s.end()`).\n\nNeither `lower_bound` nor `upper_bound` searches downward, which is why you step back one position with `std::prev` (bidirectional iterators support `--`, O(1)). The `it == s.begin()` check is essential: `std::prev(s.begin())` is undefined. Both functions are O(log n).",
+      "rubric": [
+        "(a) uses upper_bound(x) and steps back with prev",
+        "(b) uses lower_bound(x) and steps back with prev",
+        "guards it == begin() before stepping back (return false)",
+        "ceil/'smallest >= x' is lower_bound(x) with an end() check",
+        "O(log n) with member functions on the set"
+      ]
+    },
+    {
+      "id": "stl-028",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "set",
+        "insert-return",
+        "pair",
+        "iterator",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Write `std::vector<int>::const_iterator firstRepeat(const std::vector<int>& v)` that returns an iterator to the first element of `v` that already appeared earlier in `v`, or `v.end()` if all elements are distinct. Use a `std::set<int>` and the return value of `insert`. Running time?",
+      "answer": "```cpp\nstd::vector<int>::const_iterator firstRepeat(const std::vector<int>& v) {\n    std::set<int> seen;\n    for (auto it = v.begin(); it != v.end(); ++it) {\n        if (!seen.insert(*it).second)      // insert returns pair<iterator,bool>;\n            return it;                     // second == false: the value was already there\n    }\n    return v.end();\n}\n```\n`set::insert(x)` returns a `pair<iterator,bool>`: `.first` is an iterator to the element equal to x (the new one, or the existing one if the insert failed), `.second` is `true` iff a new element was inserted. n iterations, each insert O(log n): **O(n log n)**. For `{4, 9, 2, 9, 4}` it returns an iterator to the second 9 (index 3).",
+      "rubric": [
+        "uses insert(...).second to detect an existing value",
+        "returns the iterator it (const_iterator of the vector), not the value",
+        "returns v.end() if no repeat",
+        "states O(n log n)"
+      ]
+    },
+    {
+      "id": "stl-029",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "two-pointer",
+        "random-access",
+        "list",
+        "bidirectional",
+        "sorted",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "(a) `v` is a sorted `std::vector<int>`. Write `bool hasPairWithSum(const std::vector<int>& v, int target)` that returns true iff two DIFFERENT positions have elements summing to `target`. Use two iterators moving toward each other: O(n), no extra memory.\n(b) Rewrite it for a sorted `std::list<int>`. Which test in your loop must change, and why does the new test still terminate correctly?",
+      "answer": "(a)\n```cpp\nbool hasPairWithSum(const std::vector<int>& v, int target) {\n    if (v.size() < 2) return false;\n    auto lo = v.begin();\n    auto hi = std::prev(v.end());\n    while (lo < hi) {\n        int sum = *lo + *hi;\n        if (sum == target) return true;\n        if (sum < target) ++lo;            // need a bigger sum: move the small end up\n        else              --hi;            // need a smaller sum: move the big end down\n    }\n    return false;\n}\n```\n(b)\n```cpp\nbool hasPairWithSum(const std::list<int>& L, int target) {\n    if (L.size() < 2) return false;\n    auto lo = L.begin();\n    auto hi = std::prev(L.end());\n    while (lo != hi) {                     // < is not available on bidirectional iterators\n        int sum = *lo + *hi;\n        if (sum == target) return true;\n        if (sum < target) ++lo;\n        else              --hi;\n    }\n    return false;\n}\n```\n`lo < hi` needs random access, so for the list we use `lo != hi`. It is still correct because `lo` and `hi` each move by exactly one position per step toward each other, so they can never jump over one another: they must become equal at some point, and `lo == hi` means only one element remains (no pair). Both are **O(n)**: each step moves one iterator, and together they make at most n-1 moves. Correctness of the pointer moves: if `sum < target`, `*lo` paired with any element at or before `hi` is too small, so `*lo` can be discarded (similarly for `*hi`).",
+      "rubric": [
+        "lo = begin, hi = last element (prev(end)) with size < 2 guarded",
+        "moves lo up when sum < target and hi down when sum > target",
+        "(a) loop condition lo < hi",
+        "(b) loop condition changed to lo != hi, identifying < as random-access only",
+        "explains termination of != : iterators move one step at a time so they meet exactly",
+        "states O(n)"
+      ]
+    },
+    {
+      "id": "stl-030",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "debugging",
+        "vector",
+        "erase",
+        "stale-iterator",
+        "exam1"
+      ],
+      "points": 7,
+      "prompt": "What is wrong with this function, which is meant to remove every odd number from a vector? Explain exactly what goes wrong (for a vector, and what would be different if `nums` were a `std::list`), then fix it.\n\n```cpp\nvoid removeOdds(std::vector<int>& nums) {\n    for (auto it = nums.begin(); it != nums.end(); ++it) {\n        if (*it % 2 != 0)\n            nums.erase(it);\n    }\n}\n```",
+      "answer": "`erase(it)` makes `it` a stale iterator, and the code keeps using it (`++it`, `it != end()`), which is undefined behaviour.\n\n- **vector:** `erase` shifts every later element one slot to the left, so after the erase `it` still holds the same address but that slot now contains the NEXT element; `++it` then skips that element (so for `{1,3,4}` the 3 survives). If the erased element was the last one, `it` now equals the new `end()` (the vector got shorter); `++it` moves it past `end()`, `it != nums.end()` is never false, and the loop runs off the end of the array (crash or garbage).\n- **list:** the node `it` referred to is `delete`d, so `++it` reads `current->next` from freed memory: crash or garbage (no \"lucky\" behaviour like the vector).\n\nFix: use the iterator returned by `erase` and increment only when nothing was erased.\n```cpp\nvoid removeOdds(std::vector<int>& nums) {\n    for (auto it = nums.begin(); it != nums.end(); ) {\n        if (*it % 2 != 0)\n            it = nums.erase(it);   // returns the element after the erased one\n        else\n            ++it;\n    }\n}\n```\n(Worst case O(n^2) for a vector; the two-iterator overwriter or `nums.erase(std::remove_if(...), nums.end())` is O(n).)",
+      "rubric": [
+        "identifies that erase invalidates it and the code uses the stale iterator",
+        "vector: explains the skipped element and/or running past end() when the last element is erased",
+        "list: explains that the node is deleted so ++it reads freed memory",
+        "fix: it = nums.erase(it) in the erase branch",
+        "fix: ++it only in the else branch (no double increment)"
+      ]
+    },
+    {
+      "id": "stl-031",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "debugging",
+        "vector",
+        "erase",
+        "cached-end",
+        "stale-iterator",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "The function below is meant to remove every occurrence of `val` from a vector. It contains several distinct iterator bugs. Find at least three, explain what each causes, and write a corrected version.\n\n```cpp\nvoid removeAll(std::vector<int>& v, int val) {\n    auto last = v.end();\n    for (auto it = v.begin(); it != last; it++) {\n        if (*it == val)\n            v.erase(it);\n    }\n}\n```",
+      "answer": "Bugs:\n1. **Cached `end()`**: `last` is computed once. After the first `erase`, the vector is one element shorter and `last` is a stale iterator (it still refers to the old end position, now beyond the last element). `it != last` therefore never notices the real end: the loop reads/compares past the end of the elements (undefined behaviour). `v.end()` must be re-evaluated every iteration.\n2. **`erase(it)` result ignored**: `it` is stale after the erase (it still points at that slot, which now holds the next element).\n3. **Unconditional increment**: because the elements shifted left, the loop's `it++` then skips the element that moved into the erased slot, so two consecutive occurrences of `val` leave one behind (e.g. `{2,2}` removing 2 leaves `{2}` - and may run off the end).\n4. (Style) postfix `it++` makes an unnecessary iterator copy; use `++it`.\n\nCorrected:\n```cpp\nvoid removeAll(std::vector<int>& v, int val) {\n    for (auto it = v.begin(); it != v.end(); ) {   // end() re-evaluated every time\n        if (*it == val)\n            it = v.erase(it);                      // use the return value, no ++\n        else\n            ++it;\n    }\n}\n```\nO(n^2) worst case; the O(n) alternatives are the overwriter pattern or `v.erase(std::remove(v.begin(), v.end(), val), v.end());`.",
+      "rubric": [
+        "identifies the cached/stale end() iterator",
+        "identifies ignoring erase's return value (stale it)",
+        "identifies the skipped element caused by increment after erase",
+        "mentions prefix vs postfix (optional) without confusing it with the real bugs",
+        "corrected code re-reads v.end(), assigns it = erase(it) and increments only in else"
+      ]
+    },
+    {
+      "id": "stl-032",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "debugging",
+        "bidirectional",
+        "list",
+        "compile-error",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "This code is meant to print each element of a `std::list<int>` together with the element after it. It does not compile. Find every error, explain why each is an error, and fix the loop so it is correct for any list (including empty and one-element lists).\n\n```cpp\nvoid printPairs(const std::list<int>& L) {\n    for (auto it = L.begin(); it < L.end() - 1; ++it)\n        std::cout << *it << \" \" << *(it + 1) << \"\\n\";\n}\n```",
+      "answer": "A `list` has **bidirectional** iterators, which support only `++`, `--`, `*`, `==`, `!=`. The code uses three random-access-only operations:\n1. `it < L.end() - 1`: the relational operator `<` is not defined for bidirectional iterators (only `==`/`!=`).\n2. `L.end() - 1`: iterator minus integer is not defined for list iterators.\n3. `it + 1`: iterator plus integer is not defined for list iterators.\n(These would be legal for a `vector`, because its elements are contiguous and the iterator is pointer-like; for a list, reaching the n-th next node requires following n links, so the STL does not offer the operator.)\n\nFix, using `std::next` (O(1) for one step) and `!=`:\n```cpp\nvoid printPairs(const std::list<int>& L) {\n    for (auto it = L.begin(); it != L.end() && std::next(it) != L.end(); ++it)\n        std::cout << *it << \" \" << *std::next(it) << \"\\n\";\n}\n```\nThe condition `it != L.end()` handles the empty list; `std::next(it) != L.end()` stops before the last element (so a one-element list prints nothing, and we never dereference `end()`). Short-circuit `&&` guarantees `std::next(it)` is only evaluated when `it != end()`.",
+      "rubric": [
+        "identifies that <, end() - 1 and it + 1 require random access (list iterators are bidirectional)",
+        "fixes with std::next (or ++ on a copy) and != comparisons",
+        "handles empty and one-element lists (never dereferences end(), never calls next(end()))"
+      ]
+    },
+    {
+      "id": "stl-033",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "debugging",
+        "end",
+        "undefined-behavior",
+        "find",
+        "exam1"
+      ],
+      "points": 7,
+      "prompt": "Each snippet has a bug that is undefined behaviour at run time. Explain why, and fix each one.\n\n```cpp\n// (1)\nstd::set<int> s = {4, 8, 15};\nstd::cout << *s.find(16) << \"\\n\";\n\n// (2)\nstd::vector<int> v = {3, 1, 4};\nauto it = std::find(v.begin(), v.end(), 7);\nv.erase(it);\n\n// (3)\nstd::list<int> L;\nstd::cout << L.back() << \"\\n\";\n```",
+      "answer": "(1) `find(16)` returns `s.end()` when 16 is absent, and `end()` is the position AFTER the last element; dereferencing it is undefined behaviour. Fix: `auto it = s.find(16); if (it != s.end()) std::cout << *it << \"\\n\"; else ...` (or use `s.count(16)`).\n\n(2) `std::find` returns `v.end()` when 7 is not found, and `erase(end())` is undefined (there is no element to erase). Fix: `if (it != v.end()) v.erase(it);`.\n\n(3) `back()` on an empty container is undefined behaviour (it returns a reference to a non-existent element; internally `*--end()` on the empty list steps back onto the sentinel). Fix: `if (!L.empty()) std::cout << L.back() << \"\\n\";`.\n\nGeneral rule: `end()` is an endmarker, not an element. Always compare a search result with `end()` before dereferencing it, and check `empty()` before `front()`/`back()`/`pop_back()`.",
+      "rubric": [
+        "(1) recognizes find returns end() when not found and *end() is undefined",
+        "(2) recognizes erase(end()) is undefined and guards with != end()",
+        "(3) recognizes back() on an empty list is undefined and guards with empty()",
+        "states that end() is one past the last element (not an element)"
+      ]
+    },
+    {
+      "id": "stl-034",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "debugging",
+        "set",
+        "const",
+        "compile-error",
+        "exam1"
+      ],
+      "points": 7,
+      "prompt": "A programmer wants to double every value stored in a `std::set<int> s` and then change its smallest value to 100. This code does not compile:\n\n```cpp\nstd::set<int> s = {1, 2, 3};\nfor (auto& x : s)\n    x *= 2;\nauto it = s.begin();\n*it = 100;\n```\n(a) Why does it not compile? (b) Write correct code that doubles every value and then replaces the smallest value by 100, and give its running time.",
+      "answer": "(a) The elements of a `set` are stored in a balanced BST ordered by their value. Modifying an element in place could silently break the ordering invariant, so the iterators of a `set` give **read-only** access: `auto&` deduces `const int&`, and `*it` is a `const int&`. Assigning to them is a compile error.\n\n(b) To \"change\" an element of a set you must erase it and insert the new value (the set decides where it goes).\n```cpp\nstd::set<int> doubled;\nfor (int x : s)               // read-only traversal, in sorted order\n    doubled.insert(2 * x);\ns = std::move(doubled);       // s = {2, 4, 6}\n\ns.erase(s.begin());           // remove the smallest value (2): O(1) amortized\ns.insert(100);                // insert the new value:  O(log n)\n```\nDoubling n values: n inserts of O(log n): **O(n log n)** (one could use `insert(doubled.end(), 2*x)` as a hint, because doubling preserves order, making that part O(n) amortized). The final erase + insert: O(log n).",
+      "rubric": [
+        "explains set elements are const because changing them could break the ordering/BST invariant",
+        "correct fix: build a new set (or erase and insert) rather than modifying in place",
+        "replaces the smallest by erase(begin()) / erase(value) followed by insert(100)",
+        "states a correct running time (O(n log n) overall; O(log n) for the replacement)"
+      ]
+    },
+    {
+      "id": "stl-035",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "debugging",
+        "vector",
+        "range-for",
+        "push_back",
+        "invalidation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "A programmer wants to append a copy of the whole vector to itself (`{1,2,3}` becomes `{1,2,3,1,2,3}`) and writes:\n\n```cpp\nvoid duplicateAll(std::vector<int>& v) {\n    for (int x : v)\n        v.push_back(x);\n}\n```\n(a) Explain precisely why this is incorrect. (b) Would the equivalent code with `std::list<int>` be correct? (c) Write a correct version for a vector.",
+      "answer": "(a) A range-based `for` is shorthand for an iterator loop that evaluates `begin()` and `end()` once, before the loop, and keeps using those iterators. `push_back` may reallocate the vector (when `size == capacity`), which invalidates ALL iterators, so the loop's `begin`/`end` iterators are stale (they point into the freed old array) and the next `++`/dereference is undefined behaviour. Even without reallocation, `end()` was computed before the loop and `push_back` changes the vector's end; the loop would not stop where intended. In short: range-based for must not be used when inserting or deleting.\n\n(b) For a list, `push_back` invalidates no iterators, but the cached `end()` is the sentinel, which is always the position after the *current* last element, so the loop keeps seeing the newly appended elements and never terminates (infinite loop, memory grows until exhausted). So it is also wrong.\n\n(c)\n```cpp\nvoid duplicateAll(std::vector<int>& v) {\n    const std::vector<int> copy = v;                 // snapshot of the original elements\n    v.insert(v.end(), copy.begin(), copy.end());     // range comes from a different vector\n}\n```\nor `v.reserve(2 * v.size());` followed by an index loop up to the ORIGINAL size `n`: `for (std::size_t i = 0; i < n; ++i) v.push_back(v[i]);`. (Inserting a vector's own range into itself, `v.insert(v.end(), v.begin(), v.end())`, is undefined behaviour.) O(n).",
+      "rubric": [
+        "explains range-for caches begin()/end() and push_back can reallocate, making them stale/undefined",
+        "states range-based for must not be used with insert/delete",
+        "(b) identifies the list loop would not terminate (or is otherwise wrong) even though no iterator is invalidated",
+        "(c) gives a correct vector version (copy first, or reserve + index loop up to original size)"
+      ]
+    },
+    {
+      "id": "stl-036",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "const_iterator",
+        "debugging",
+        "compile-error",
+        "list",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "This function does not compile. Why? Give two different fixes.\n\n```cpp\nvoid printAll(const std::list<std::string>& words) {\n    for (std::list<std::string>::iterator it = words.begin(); it != words.end(); ++it)\n        std::cout << *it << \"\\n\";\n}\n```\nAlso explain what would be wrong with adding the line `*it = \"\";` inside the loop after the fix.",
+      "answer": "`words` is a reference to a `const` list, so `words.begin()` selects the `const` overload `const_iterator begin() const`, which returns a `list<string>::const_iterator`. A `const_iterator` cannot be converted to a plain `iterator` (that would let you modify a const container), so the initialization fails to compile.\n\nFix 1: declare the right type, `std::list<std::string>::const_iterator it = words.begin();`.\nFix 2: let the compiler deduce it: `for (auto it = words.begin(); it != words.end(); ++it)`.\n(Fix 3, best style: `for (const auto& w : words) std::cout << w << \"\\n\";`.)\n\n`*it = \"\";` would be a compile error with a `const_iterator`, because `operator*` of a `const_iterator` returns a `const` reference (this is exactly what protects the constness of the container). The converse conversion (`iterator` to `const_iterator`) is allowed: an iterator IS-A const_iterator.",
+      "rubric": [
+        "explains begin() on a const container returns const_iterator which cannot initialize an iterator",
+        "gives two valid fixes (const_iterator / auto / const auto& range-for)",
+        "explains *it = ... is illegal through a const_iterator (const reference)"
+      ]
+    },
+    {
+      "id": "stl-037",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "trace",
+        "vector",
+        "insert",
+        "erase",
+        "return-value",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "What does this program print? Give the contents of `v` after each numbered step and the value of `*it` where asked.\n\n```cpp\nstd::vector<int> v = {5, 10, 15, 20, 25};\nauto it = v.begin() + 2;                  // (1)\nit = v.insert(it, 12);                    // (2)\n++it;                                     // (3)\nit = v.erase(it);                         // (4)\nit = v.erase(it);                         // (5)\nstd::cout << *it << \" \" << (it - v.begin()) << \" \" << v.size() << \"\\n\";\nit = v.insert(v.begin(), 1);              // (6)\nstd::cout << *it << \"\\n\";\nfor (int x : v) std::cout << x << \" \";\nstd::cout << \"\\n\";\n```\n(Every iterator is reassigned from the value returned by `insert`/`erase`, so each use of `it` below is valid.)",
+      "answer": "- (1) `v = {5,10,15,20,25}`, `it` -> 15 (index 2).\n- (2) `insert` puts 12 BEFORE `it` and returns an iterator to the new element: `v = {5,10,12,15,20,25}`, `*it == 12` (index 2).\n- (3) `++it`: `*it == 15` (index 3).\n- (4) `erase(it)` removes 15 and returns an iterator to the element that followed it: `v = {5,10,12,20,25}`, `*it == 20` (index 3).\n- (5) `erase(it)` removes 20: `v = {5,10,12,25}`, `*it == 25` (index 3).\n\nFirst print: `25 3 4`.\n- (6) `insert(v.begin(), 1)`: `v = {1,5,10,12,25}`, returned iterator -> 1.\n\nSecond print: `1`. Third line: `1 5 10 12 25 `.\n\nOutput:\n```\n25 3 4\n1\n1 5 10 12 25\n```",
+      "rubric": [
+        "step (2): inserts before the iterator and the returned iterator refers to 12",
+        "step (4)/(5): erase returns the following element (20, then 25) with correct vector contents",
+        "first line 25 3 4",
+        "second line 1 and third line 1 5 10 12 25"
+      ]
+    },
+    {
+      "id": "stl-038",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "trace",
+        "list",
+        "erase",
+        "iterator-demo",
+        "bug",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Consider this code (the \"reassign AND increment\" mistake):\n\n```cpp\nstd::list<int> L = {2, 4, 6, 7, 8, 8, 9, 10, 11};\nfor (auto it = L.begin(); it != L.end(); ++it)\n    if (*it % 2 == 0)\n        it = L.erase(it);\n```\n(a) Trace the loop: for each time an element is erased, say which element is erased and which element the loop's `++it` moves to next. (b) What are the final contents of `L`, and which even numbers survived? (c) Which input shape would make this loop undefined behaviour (not just wrong)? (d) Give the corrected loop.",
+      "answer": "(a) `erase` returns the element AFTER the erased one, and then the loop's `++it` steps over it without ever testing it:\n- erase 2 -> `it` at 4 -> `++it` -> 6 (the 4 is skipped)\n- erase 6 -> `it` at 7 -> `++it` -> 8 (first 8)\n- erase 8 (first) -> `it` at 8 (second) -> `++it` -> 9 (the second 8 is skipped)\n- 9 is odd: `++it` -> 10\n- erase 10 -> `it` at 11 -> `++it` -> `end()`.\n\n(b) Final `L = {4, 7, 8, 9, 11}`. The even numbers 4 and the second 8 survived, because each was the element immediately after an erased element.\n\n(c) If the LAST element is erased (for example if the list ended in 10), `erase` returns `end()` and then `++it` moves past `end()`: the loop test `it != L.end()` can never become false again, which is undefined behaviour (crash/infinite loop). (Erasing the first of two adjacent matching elements always skips the second.)\n\n(d)\n```cpp\nfor (auto it = L.begin(); it != L.end(); ) {\n    if (*it % 2 == 0)\n        it = L.erase(it);\n    else\n        ++it;\n}\n```\ngiving `{7, 9, 11}`.",
+      "rubric": [
+        "traces the sequence of erased elements 2, 6, 8, 10 with it landing on 4, 7, 8, 11 then being incremented",
+        "final list {4, 7, 8, 9, 11} and survivors 4 and the second 8",
+        "explains each survivor was skipped because it directly followed an erased element",
+        "(c) identifies the erase-last case (erase returns end(), then ++it past end)",
+        "(d) increments only in the else branch"
+      ]
+    },
+    {
+      "id": "stl-039",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "trace",
+        "vector",
+        "erase",
+        "iterator-demo",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "This is the \"print every number that's not erased\" experiment from the Iterator Demo, on a small vector:\n\n```cpp\nstd::vector<int> nums = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};\nfor (auto it = nums.begin(); it != nums.end(); ++it) {\n    if (*it % 5 == 0)\n        it = nums.erase(it);\n    else\n        std::cout << *it << \" \";\n}\nstd::cout << \"\\n\";\n```\n(a) What is printed? (b) What are the final contents of `nums`? (c) Which numbers were never printed and why? (d) What should the output be, and how do you fix the loop?",
+      "answer": "(a) `2 3 4 7 8 9 12`\n\nTrace: `it` at 0: multiple of 5, erase -> `it` at 1; `++it` -> 2 (1 is skipped, never examined); print 2, 3, 4; `it` at 5: erase -> `it` at 6; `++it` -> 7 (6 skipped); print 7, 8, 9; `it` at 10: erase -> `it` at 11; `++it` -> 12 (11 skipped); print 12; `++it` -> `end()`.\n\n(b) `nums = {1,2,3,4,6,7,8,9,11,12}` (the multiples of 5 were removed correctly here only because the skipped element after a multiple of 5 is never itself a multiple of 5).\n\n(c) 1, 6 and 11 were never printed: each immediately follows an erased element; `erase` already returned an iterator to it, and the loop's `++it` jumped over it without testing or printing it.\n\n(d) Expected output: `1 2 3 4 6 7 8 9 11 12`. Fix: increment only when nothing was erased.\n```cpp\nfor (auto it = nums.begin(); it != nums.end(); ) {\n    if (*it % 5 == 0)\n        it = nums.erase(it);\n    else {\n        std::cout << *it << \" \";\n        ++it;\n    }\n}\n```",
+      "rubric": [
+        "output 2 3 4 7 8 9 12",
+        "final vector {1,2,3,4,6,7,8,9,11,12}",
+        "identifies 1, 6, 11 as skipped and explains erase already advanced the iterator",
+        "fix moves ++it into the else branch"
+      ]
+    },
+    {
+      "id": "stl-040",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "trace",
+        "set",
+        "insert-return",
+        "lower_bound",
+        "erase",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "What does this program print?\n\n```cpp\nstd::set<int> s;\nauto a = s.insert(40);\nauto b = s.insert(10);\nauto c = s.insert(30);\nauto d = s.insert(10);\nauto e = s.insert(20);\nstd::cout << a.second << \" \" << d.second << \" \" << *d.first << \" \" << s.size() << \"\\n\";   // line 1\n\nstd::cout << *s.lower_bound(20) << \" \" << *s.upper_bound(20) << \" \"\n          << *s.lower_bound(25) << \" \" << (s.upper_bound(40) == s.end()) << \" \"\n          << *std::prev(s.lower_bound(40)) << \"\\n\";                                       // line 2\n\nstd::cout << s.erase(30) << \" \";\nstd::cout << s.erase(35) << \" \";\nauto it = s.find(20);\nit = s.erase(it);\nstd::cout << *it << \" \" << s.count(20) << \"\\n\";                                           // line 3\nfor (int x : s) std::cout << x << \" \";                                                    // line 4\nstd::cout << \"\\n\";\n```\n(`bool` values print as `1`/`0`.)",
+      "answer": "After the five inserts: 40, then 10, then 30 are new; the second `insert(10)` finds the existing element and fails; 20 is new. `s = {10, 20, 30, 40}`, size 4.\n\nLine 1: `a.second` = 1 (inserted), `d.second` = 0 (already present), `*d.first` = 10 (the iterator points at the existing 10), `s.size()` = 4: **`1 0 10 4`**\n\nLine 2: `lower_bound(20)` = 20 (>= 20, present); `upper_bound(20)` = 30 (> 20); `lower_bound(25)` = 30; `upper_bound(40)` = `end()` (nothing > 40) so the comparison prints 1; `lower_bound(40)` is the element 40 and `std::prev` of it is 30: **`20 30 30 1 30`**\n\nLine 3: `s.erase(30)` removes it and returns the number erased, 1; `s.erase(35)` finds nothing and returns 0; `find(20)` -> iterator to 20; `erase(it)` removes 20 and returns the iterator to the element that followed it, 40 (30 is already gone); `*it` = 40; `s.count(20)` = 0: **`1 0 40 0`**\n\nLine 4: the remaining set in order: **`10 40 `**",
+      "rubric": [
+        "line 1: 1 0 10 4 (explains duplicate insert returns second == false and an iterator to the existing element)",
+        "line 2: 20 30 30 1 30",
+        "line 3: erase(value) returns a count (1, 0); erase(iterator) returns the following element (40); count(20) is 0",
+        "line 4: 10 40"
+      ]
+    },
+    {
+      "id": "stl-041",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "trace",
+        "list",
+        "reverse-iterator",
+        "next",
+        "prev",
+        "advance",
+        "distance",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "Let `std::list<int> L = {10, 20, 30, 40, 50};`. What does this print? Then state the cost of each of the four helper calls (`prev`, `next`, `advance`, `distance`) on a `std::list`, and say how the costs would change on a `std::vector`.\n\n```cpp\nauto r = L.rbegin();                      // reverse iterator\n++r;\nauto f = std::prev(L.end(), 2);\nauto g = std::next(L.begin(), 3);\nstd::advance(f, -1);\nstd::cout << *r << \" \" << *f << \" \" << *g << \" \"\n          << std::distance(L.begin(), g) << \" \" << std::distance(f, L.end()) << \" \"\n          << *r.base() << \"\\n\";\nfor (auto it = L.rbegin(); it != L.rend(); ++it) std::cout << *it << \" \";\nstd::cout << \"\\n\";\n```",
+      "answer": "- `r = rbegin()` refers to 50; after `++r` it refers to 40 (reverse iterators move backward): `*r = 40`.\n- `std::prev(L.end(), 2)` = the element two before the end = 40; `std::advance(f, -1)` moves it back one (negative n is allowed for bidirectional iterators): `*f = 30`.\n- `std::next(L.begin(), 3)` = 40: `*g = 40`.\n- `std::distance(L.begin(), g)` = 3 steps (10->20->30->40).\n- `std::distance(f, L.end())` with `f` at 30: 30, 40, 50 = 3.\n- `r.base()` is the forward iterator one position AFTER the element `r` refers to: it is at 50, so `*r.base() = 50`.\n\nFirst line: **`40 30 40 3 3 50`**. Second line (full reverse traversal, `rend()` is the position before 10): **`50 40 30 20 10 `**\n\nCosts: on a list (bidirectional iterators) `prev(it, n)`, `next(it, n)`, `advance(it, n)` all take O(n) steps (here 2, 3, 1 steps), and `distance(a, b)` takes O(number of elements between a and b). On a vector (random access) all four are O(1) (pointer arithmetic: `it + n`, `it - n`, `b - a`). None of them checks bounds.",
+      "rubric": [
+        "first line 40 30 40 3 3 50 (each value justified: reverse iterator moves backward; advance by -1; distance counts steps)",
+        "second line 50 40 30 20 10",
+        "base() is one position after the element the reverse iterator refers to",
+        "list: next/prev/advance O(n) steps and distance O(range size)",
+        "vector: all four O(1) because of random access"
+      ]
+    },
+    {
+      "id": "stl-042",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "trace",
+        "stack",
+        "queue",
+        "adaptors",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "What does this print?\n\n```cpp\nstd::stack<int> st;\nstd::queue<int> q;\nfor (int i = 1; i <= 5; ++i) {\n    st.push(i);\n    q.push(i * i);\n}\nst.pop();\nq.pop();\nst.push(q.front());\nq.push(st.top());\nstd::cout << st.top() << \" \" << st.size() << \" \" << q.front() << \" \" << q.back() << \" \" << q.size() << \"\\n\";\nwhile (!st.empty()) { std::cout << st.top() << \" \"; st.pop(); }\nstd::cout << \"\\n\";\nwhile (!q.empty()) { std::cout << q.front() << \" \"; q.pop(); }\nstd::cout << \"\\n\";\n```",
+      "answer": "After the loop: stack (bottom to top) `1 2 3 4 5`; queue (front to back) `1 4 9 16 25`.\n`st.pop()` removes 5 (LIFO): `1 2 3 4`. `q.pop()` removes the front, 1 (FIFO): `4 9 16 25`.\n`st.push(q.front())` pushes 4: `1 2 3 4 4`. `q.push(st.top())` pushes 4 at the back: `4 9 16 25 4`.\n\nLine 1: `st.top()` = 4, `st.size()` = 5, `q.front()` = 4, `q.back()` = 4, `q.size()` = 5: **`4 5 4 4 5`**\nLine 2 (pops from the top): **`4 4 3 2 1 `**\nLine 3 (dequeues from the front): **`4 9 16 25 4 `**\n\nRemember `pop()` returns `void` for both adaptors; `top()`/`front()` must be read first. Both stack and queue are O(1) per operation (deque underneath by default).",
+      "rubric": [
+        "tracks stack LIFO and queue FIFO correctly through the pops",
+        "line 1: 4 5 4 4 5",
+        "line 2: 4 4 3 2 1",
+        "line 3: 4 9 16 25 4"
+      ]
+    },
+    {
+      "id": "stl-043",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "textbook-3.4",
+      "tags": [
+        "trace",
+        "stack",
+        "postfix",
+        "infix",
+        "expression",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "(Weiss 3.6.3 style.) (a) Evaluate the postfix expression `7 2 3 * - 4 2 / +`, showing the contents of the stack after each token. (b) Convert the infix expression `a + b * ( c + d ) * e` to postfix using the stack algorithm, showing the operator stack and the output after each token. Operators are `+`, `*`, `(`, `)` with `*` of higher priority than `+`, both left-associative.",
+      "answer": "(a) Numbers are pushed; an operator pops two operands (the FIRST popped is the right operand), applies the operator, and pushes the result. Stack shown bottom to top:\n\n| token | stack after |\n|---|---|\n| 7 | 7 |\n| 2 | 7 2 |\n| 3 | 7 2 3 |\n| `*` | pop 3, 2 -> 2*3 = 6: 7 6 |\n| `-` | pop 6 (right), 7 (left) -> 7-6 = 1: 1 |\n| 4 | 1 4 |\n| 2 | 1 4 2 |\n| `/` | pop 2, 4 -> 4/2 = 2: 1 2 |\n| `+` | pop 2, 1 -> 3: 3 |\n\nResult **3**. (Mixing up the operand order would give 6 - 7 = -1 at the minus step.) O(N) total.\n\n(b) Operands go straight to the output; `(` is pushed; on `)` pop and output until `(` (discard it); on an operator pop and output every stack operator of higher or equal priority (never a `(`), then push it; at the end pop everything.\n\n| token | operator stack (bottom..top) | output |\n|---|---|---|\n| a | | a |\n| + | + | a |\n| b | + | a b |\n| * | + * | a b |\n| ( | + * ( | a b |\n| c | + * ( | a b c |\n| + | + * ( + (top is `(`, not popped) | a b c |\n| d | + * ( + | a b c d |\n| ) | + * (pop `+`, discard `(`) | a b c d + |\n| * | + * (top `*` has equal priority: pop and output it, then push) | a b c d + * |\n| e | + * | a b c d + * e |\n| end | pop all: `*`, then `+` | a b c d + * e * + |\n\nResult: **`a b c d + * e * + `**.",
+      "rubric": [
+        "(a) correct stack contents after each token",
+        "(a) operand order for - and / (first popped is the right operand) and result 3",
+        "(b) correct handling of ( and ) (push, pop until matching, discard)",
+        "(b) pops equal-priority * before pushing the second *",
+        "(b) final postfix a b c d + * e * +"
+      ]
+    },
+    {
+      "id": "stl-044",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "textbook-3.4",
+      "tags": [
+        "trace",
+        "stack",
+        "balancing-symbols",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "(Weiss 3.6.3, balancing symbols.) For each string, show the stack contents as the algorithm runs (push opening symbols; on a closing symbol pop and compare) and say whether it is balanced; if not, where the algorithm reports the error.\n1. `{ [ ( ) ] }`\n2. `( [ ) ]`\n3. `( ( a )`\n4. `) (`",
+      "answer": "1. `{ [ ( ) ] }`: push `{`, `[`, `(` (stack `{ [ (`); `)` pops `(` OK; `]` pops `[` OK; `}` pops `{` OK; the input ends with an empty stack: **balanced**.\n2. `( [ ) ]`: push `(`, `[`; on `)` pop `[` which does not match `)`: **error reported at the `)`** (mismatch).\n3. `( ( a )`: push `(`, push `(`, ignore `a`, `)` pops one `(`: at the end of input the stack still holds one `(`: **error: non-empty stack at the end** (unclosed symbol).\n4. `) (`: the first symbol is a closing symbol and the stack is empty: **error immediately at the `)`**.\nThe algorithm makes one pass over the input with O(1) work per symbol: O(N).",
+      "rubric": [
+        "string 1 balanced with correct stack evolution",
+        "string 2 error at the mismatching closing symbol (popped [ vs ) )",
+        "string 3 error because the stack is non-empty at end of input",
+        "string 4 error because a closing symbol appears with an empty stack"
+      ]
+    },
+    {
+      "id": "stl-045",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "textbook-3.4",
+      "tags": [
+        "trace",
+        "queue",
+        "circular-array",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "(Weiss 3.7.2.) A queue is stored in a circular array `theArray` of capacity 5 with `front`, `back` and `currentSize`. Initially `front = 0`, `back = -1`, `currentSize = 0`. The operations are\n\n- enqueue(x): `back = (back + 1) % 5; theArray[back] = x; ++currentSize;`\n- dequeue(): `x = theArray[front]; front = (front + 1) % 5; --currentSize; return x;`\n\nPerform: enqueue(A), enqueue(B), enqueue(C), dequeue, dequeue, enqueue(D), enqueue(E), enqueue(F), enqueue(G), dequeue. (a) Which values are returned by the three dequeues? (b) Give `front`, `back`, `currentSize` and the array contents (use `-` for never-written cells, and show stale values that were dequeued but not erased) at the end. (c) What is the logical content of the queue from front to back? (d) What happens on one more enqueue?",
+      "answer": "Step by step (array indices 0..4):\n- enqueue A: back=0, `[A - - - -]`, size 1. enqueue B: back=1. enqueue C: back=2, `[A B C - -]`, size 3.\n- dequeue -> **A** (front=1, size 2). dequeue -> **B** (front=2, size 1).\n- enqueue D: back=3. enqueue E: back=4: `[A B C D E]`, size 3.\n- enqueue F: back = (4+1)%5 = **0** (wrap-around), overwriting the stale A: `[F B C D E]`, size 4.\n- enqueue G: back = 1, overwriting the stale B: `[F G C D E]`, size 5 (full).\n- dequeue -> **C** (front = 3, size 4).\n\n(a) A, B, C.\n(b) `front = 3`, `back = 1`, `currentSize = 4`, array `[F G C D E]` (the C in cell 2 is a stale value that has already been dequeued).\n(c) front to back: D (cell 3), E (cell 4), F (cell 0), G (cell 1).\n(d) One more enqueue would use `back = 2`, overwriting the stale C, giving size 5 (queue full: `currentSize == capacity`); after that, a further enqueue would overwrite live data, so the implementation must check for fullness (or grow the array). All operations are O(1); the wrap-around (`% capacity`) is what lets the queue reuse the cells freed at the front.",
+      "rubric": [
+        "dequeues return A, B, C in order",
+        "wrap-around of back to 0 on enqueue(F) and to 1 on enqueue(G)",
+        "final front=3, back=1, currentSize=4",
+        "final array [F G C D E] with C stale",
+        "logical queue D E F G"
+      ]
+    },
+    {
+      "id": "stl-046",
+      "type": "trace",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "trace",
+        "vector",
+        "capacity",
+        "reserve",
+        "weiss-vector",
+        "amortized",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "Using Weiss's `Vector` class (`SPARE_CAPACITY = 16`, constructor `Vector(int initSize = 0)` sets `theSize = initSize` and `theCapacity = initSize + SPARE_CAPACITY`, and `push_back` calls `reserve(2 * theCapacity + 1)` exactly when `theSize == theCapacity`), consider:\n\n```cpp\nVector<int> v;                         // starts with theSize = 0\nfor (int i = 0; i < 100; ++i)\n    v.push_back(i);\n```\n(a) How many times does `reserve` reallocate the array, at which `push_back` calls (1-based) does it happen, and what is the capacity after each? (b) What is the final capacity? (c) How many element copies/moves did the reallocations perform in total? (d) If `auto it = v.begin();` was taken before the loop, is `it` valid after the loop? Would calling `v.reserve(100)` BEFORE taking `it` (i.e. before the loop) change that?",
+      "answer": "Start: `theSize = 0`, `theCapacity = 16`.\n(a) Pushes 1 to 16 need no reallocation (size goes 0 -> 16 = capacity). Reallocations:\n1. push #17: `theSize (16) == theCapacity (16)` -> `reserve(2*16+1 = 33)`, capacity **33**, copies 16 elements.\n2. push #34: size 33 == capacity 33 -> `reserve(67)`, capacity **67**, copies 33 elements.\n3. push #68: size 67 == capacity 67 -> `reserve(135)`, capacity **135**, copies 67 elements.\nPushes 69 to 100 fit. **3 reallocations.**\n(b) Final capacity **135**, `size() = 100`.\n(c) 16 + 33 + 67 = **116** element moves, plus 100 writes by the pushes themselves: total about 216 = O(n) for n = 100 pushes, i.e. amortized O(1) per `push_back` (the capacity roughly doubles each time, so the total copying is bounded by about 2n).\n(d) No: after the first reallocation, `begin()` of the old array points into freed memory (`reserve` does `delete[]` on it), so `it` is stale. After `v.reserve(100)` (or any capacity >= 100) before taking `it`, no reallocation occurs during the 100 pushes, so `it` stays valid for those pushes (only `end()` changes).",
+      "rubric": [
+        "identifies 3 reallocations at push #17, #34, #68",
+        "capacities 33, 67, 135",
+        "total moved elements 16 + 33 + 67 = 116",
+        "relates the total to amortized O(1) per push_back (doubling)",
+        "(d) stale iterator after reallocation; reserve up front avoids it"
+      ]
+    },
+    {
+      "id": "stl-047",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "complexity",
+        "vector",
+        "list",
+        "set",
+        "analysis",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "Give the tight running time (big-O in terms of `n`) of each fragment, in the container shown and, where asked, for the other container too. Briefly justify each.\n\n(a) `std::vector<int> v; for (int i = 0; i < n; ++i) v.insert(v.begin(), i);`  Same loop with `std::list<int>`?\n(b) `std::list<int> L(n, 1); long sum = 0; for (int i = 0; i < n; ++i) sum += *std::next(L.begin(), i);`  Same with a `std::vector`?\n(c) `std::vector<int> v; for (int i = 0; i < n; ++i) v.push_back(i);`\n(d) `std::set<int> s; for (int i = 0; i < n; ++i) s.insert(i); for (int x : s) sum += x;`\n(e) `std::list<int> L(n, 1); while (!L.empty()) L.erase(L.begin());`  Same with a `std::vector`?\n(f) For a set `s` of n elements: `int c = std::distance(s.lower_bound(a), s.upper_bound(b));` where m elements lie in [a, b].",
+      "answer": "(a) vector: each `insert` at the front shifts all current elements: 1 + 2 + ... + n = **O(n^2)**. list: each insert at the front is O(1): **O(n)**.\n(b) list: `std::next(L.begin(), i)` takes i steps, so the loop costs 0 + 1 + ... + (n-1) = **O(n^2)**. vector: `next(begin, i)` is O(1) (random access): **O(n)**. (The right way for a list is one traversal with `++it`: O(n).)\n(c) **O(n)** total: `push_back` is amortized O(1) (doubling); a single call may cost O(n) when it reallocates, but the sum of all reallocation work is < 2n.\n(d) n inserts of O(log n) (set sizes 0..n-1, each log) = O(n log n); the range-for traversal visits n elements with amortized O(1) per `++` = O(n). Total **O(n log n)**.\n(e) list: erase at the front is O(1), n times: **O(n)**. vector: each erase(begin()) shifts n-1, n-2, ... elements: **O(n^2)**.\n(f) The two bound searches are O(log n) each, but `std::distance` on bidirectional iterators walks through the m elements: **O(log n + m)** (worst case O(n)); it is not O(log n).",
+      "rubric": [
+        "(a) vector O(n^2), list O(n) with shifting justification",
+        "(b) list O(n^2) because next() is O(i) on a list; vector O(n)",
+        "(c) O(n) with amortized O(1) push_back",
+        "(d) O(n log n)",
+        "(e) list O(n), vector O(n^2)",
+        "(f) O(log n + m) because distance walks the range"
+      ]
+    },
+    {
+      "id": "stl-048",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-3.4",
+      "tags": [
+        "complexity",
+        "erase",
+        "vector",
+        "list",
+        "removeEveryOtherItem",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(Weiss Fig 3.5.)\n```cpp\ntemplate <typename Container>\nvoid removeEveryOtherItem( Container & lst )\n{\n    auto itr = lst.begin( );\n    while( itr != lst.end( ) )\n    {\n        itr = lst.erase( itr );\n        if( itr != lst.end( ) )\n            ++itr;\n    }\n}\n```\n(a) What does it do to `{6, 5, 1, 4, 2}`? (b) Give the running time when `Container` is `std::list<int>` and when it is `std::vector<int>`, with justification. (c) The book timed it: a list of 800,000 items took 0.039 s and one of 1,600,000 items took 0.073 s, while a vector of 800,000 items took almost 5 minutes and 1,600,000 items about 20 minutes. Explain these numbers.",
+      "answer": "(a) It erases the first element, skips the next one, erases the next, and so on: `{6,5,1,4,2}` -> `{5,4}` (it removes the 1st, 3rd and 5th items). Here the `++itr` after `erase` is intentional (we want to keep the element that `erase` returned), and it is guarded by `!= end()`.\n\n(b) The loop erases about n/2 elements. **list:** each `erase` is O(1) (two pointer changes), and the traversal is one pass: **O(n)**. **vector:** each `erase` shifts all later elements left: O(n) per erase, about n/2 erasures: roughly n^2/4 moves, **O(n^2)**.\n\n(c) For the list, doubling n from 800,000 to 1,600,000 roughly doubles the time (0.039 -> 0.073 s): linear. For the vector, doubling n multiplies the time by about 4 (5 min -> 20 min): quadratic. The algorithm is the same; only the cost of `erase` differs (O(1) vs O(n)), which is why one would normally write this routine only for a list.",
+      "rubric": [
+        "(a) result {5, 4}",
+        "(b) list O(n) because erase is O(1)",
+        "(b) vector O(n^2) because each of ~n/2 erases shifts O(n) elements",
+        "(c) linear vs quadratic growth explains the timings (x2 vs x4)"
+      ]
+    },
+    {
+      "id": "stl-049",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "complexity",
+        "set",
+        "vector",
+        "list",
+        "sliding-window",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "In the sliding-window \"contains nearby almost duplicate\" algorithm (HW4 Q1) the last `k` elements are kept in a `std::set`, giving O(n log k). Suppose instead the window were stored in a different structure. Give the running time (in terms of `n` and `k`) of the whole algorithm for each variant, with a one-sentence justification:\n\n(a) an unsorted `std::list<int>` of the last k elements, scanning all of it for each new element and using `push_back`/`pop_front` to slide the window;\n(b) a `std::vector<int>` kept SORTED, found with binary search (assume `std::lower_bound` on random-access iterators takes O(log k)), using `insert` and `erase` to maintain it;\n(c) the `std::set` (for comparison). Then say which of (a)-(c) is best and why the \"obvious\" binary-search improvement in (b) does not help.",
+      "answer": "(a) **O(nk)**: for each of the n elements we scan up to k window elements; the window update (`push_back`, `pop_front`) is O(1) but the scan dominates.\n(b) **O(nk)**: the search is O(log k), but keeping the vector sorted needs `insert`/`erase` in the middle, which shift O(k) elements each, so each step is O(k).\n(c) **O(n log k)**: lower_bound, insert and erase are each O(log k) on a balanced BST.\n\nThe set is best (log k vs k). The vector's binary search is cheap but the structure cannot be modified cheaply; the list can be modified cheaply but cannot be searched quickly (no random access, so no binary search). A balanced BST gives both logarithmic search and logarithmic insert/erase, which is exactly why the assignment uses a `set`.",
+      "rubric": [
+        "(a) O(nk) with the per-element scan justification",
+        "(b) O(nk) because vector insert/erase shift O(k) elements",
+        "(c) O(n log k)",
+        "explains the set combines O(log k) search with O(log k) update, unlike vector (slow update) and list (slow search)"
+      ]
+    },
+    {
+      "id": "stl-050",
+      "type": "proof",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "amortized",
+        "vector",
+        "push_back",
+        "doubling",
+        "proof",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "A vector starts empty with capacity 1. `push_back` doubles the capacity (allocating a new array and copying all current elements) whenever `size == capacity`, otherwise it writes the element in O(1).\n(a) Prove that n consecutive `push_back` calls perform fewer than 3n element writes/copies in total, so `push_back` is amortized O(1).\n(b) Show that if the capacity instead grew by a fixed amount `c` each time, the total cost of n pushes would be Θ(n²).",
+      "answer": "(a) The array is reallocated exactly when a push finds `size == capacity`. With capacity doubling from 1, capacities are 1, 2, 4, ..., so the reallocation happens on push number `2^j + 1` and copies `2^j` elements (j = 0, 1, 2, ...). If `J` is the largest j with `2^J + 1 <= n`, i.e. `2^J <= n - 1`, the total number of copies is\n`1 + 2 + 4 + ... + 2^J = 2^(J+1) - 1 <= 2(n - 1) - 1 < 2n`.\nIn addition each of the n pushes writes its own element once: n writes. Total < 2n + n = 3n = O(n), so the amortized cost per `push_back` is O(1) (the occasional expensive push is paid for by the many cheap ones).\n\n(b) With growth by a constant `c`, reallocations occur when the size is `c, 2c, 3c, ..., ` up to about `n`, and the reallocation at size `ic` copies `ic` elements. Total copies = `c(1 + 2 + ... + floor(n/c)) ≈ c (n/c)^2 / 2 = n^2/(2c)` = Θ(n²) for fixed c, i.e. Θ(n) per push on average. A constant **factor** (e.g. 2), not a constant increment, is what makes the amortized cost constant.",
+      "rubric": [
+        "identifies reallocation at sizes 1, 2, 4, ... with copies 2^j",
+        "sums the geometric series to < 2n",
+        "adds the n ordinary writes to get < 3n total and concludes amortized O(1)",
+        "(b) sums copies c, 2c, ... giving about n^2/(2c) = Θ(n^2)",
+        "states that growth by a constant factor, not a constant amount, is the key"
+      ]
+    },
+    {
+      "id": "stl-051",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "container-choice",
+        "vector",
+        "list",
+        "set",
+        "deque",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Choose the best STL container (`vector`, `list`, `set`, or `deque`/`queue`/`stack`) for each scenario and justify your choice with the complexity of the operations that matter.\n\n(a) Store n sensor readings appended over time; later, frequent random lookups of the i-th reading.\n(b) A playlist in which songs are inserted and removed at positions the program already holds iterators to; it is only traversed in order.\n(c) A registry of unique usernames: test membership, display in alphabetical order, and list all names between \"m\" and \"p\".\n(d) A queue of print jobs: add to the back, serve from the front.\n(e) An undo history: add the newest action, remove the newest action.",
+      "answer": "(a) **vector**: `push_back` amortized O(1) and `v[i]` O(1) (random access, contiguous, cache friendly). A list would make each lookup O(i).\n(b) **list**: with an iterator in hand, `insert`/`erase` are O(1) and do not move or invalidate other elements; a vector would shift O(n) elements per change. Ordered traversal is all that is needed, so the lack of indexing does not hurt.\n(c) **set**: unique values (no duplicates), O(log n) `find`/`insert`/`erase`, iteration in sorted (alphabetical) order, and the range [m, p] is found with `lower_bound(\"m\")` then iterating until a name passes \"p\" (O(log n + k)). A vector/list would need O(n) searches (or a sort after every change).\n(d) **queue** (a deque by default; a `list` or `deque` also works): enqueue at back and dequeue from front are both O(1). A vector is a poor choice because removing from the front is O(n).\n(e) **stack** (deque by default, or `vector`): push/pop at one end, O(1); a vector's `push_back`/`pop_back` are amortized O(1)/O(1).",
+      "rubric": [
+        "(a) vector with O(1) indexing and amortized O(1) push_back",
+        "(b) list with O(1) insert/erase at a held iterator",
+        "(c) set with O(log n) find/insert, sorted order, lower_bound for the range",
+        "(d) queue/deque/list with O(1) at both ends (and why not vector)",
+        "(e) stack/vector with O(1) at one end"
+      ]
+    },
+    {
+      "id": "stl-052",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "iterator",
+        "random-access",
+        "bidirectional",
+        "compile",
+        "complexity",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Let `V` be a `std::vector<int>`, `L` a `std::list<int>`, `S` a `std::set<int>`, and `a`, `b` iterators of the same container type. For each expression say whether it compiles for `vector::iterator`, `list::iterator` and `set::iterator`, and, where it compiles, its running time.\n\n1. `++a`   2. `--a`   3. `a + 2`   4. `a < b`   5. `b - a`   6. `a[3]`   7. `a += 2`\n8. `std::next(a, 2)`   9. `std::distance(a, b)`   10. `*a = 7`",
+      "answer": "| expression | vector | list | set |\n|---|---|---|---|\n| 1. `++a` | yes, O(1) | yes, O(1) | yes, amortized O(1) (worst O(log n)) |\n| 2. `--a` | yes, O(1) | yes, O(1) | yes, amortized O(1) |\n| 3. `a + 2` | yes, O(1) | **no** | **no** |\n| 4. `a < b` | yes, O(1) | **no** (only ==, !=) | **no** |\n| 5. `b - a` | yes, O(1) | **no** | **no** |\n| 6. `a[3]` | yes, O(1) | **no** | **no** |\n| 7. `a += 2` | yes, O(1) | **no** | **no** |\n| 8. `std::next(a, 2)` | yes, O(1) | yes, O(k) steps for `next(a, k)` (here 2 steps) | yes, O(k) steps |\n| 9. `std::distance(a, b)` | yes, O(1) | yes, O(distance) | yes, O(distance) |\n| 10. `*a = 7` | yes | yes | **no**: set elements are const |\n\n`vector::iterator` is random access (everything in rows 3-7 is pointer arithmetic). `list` and `set` iterators are bidirectional: only `++`, `--`, `*`, `->`, `==`, `!=`; jumping must be done with `std::next`/`std::advance`/`std::distance`, which walk one step at a time (O(n)).",
+      "rubric": [
+        "rows 3-7 compile only for vector",
+        "list and set iterators support ++, -- (bidirectional)",
+        "next/distance compile for all three; O(1) for vector, linear for list/set",
+        "*a = 7 not allowed for set (const elements)",
+        "complexities given correctly"
+      ]
+    },
+    {
+      "id": "stl-053",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "iterator-categories",
+        "sort",
+        "vector",
+        "list",
+        "deque",
+        "set",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "(a) Give the iterator category (input, output, forward, bidirectional, random access) of the iterators of `std::vector`, `std::deque`, `std::array`, `std::list`, `std::set`, `std::map`, `std::forward_list`. (b) Each category includes the abilities of the previous one: list them in order. (c) `std::sort(L.begin(), L.end())` does not compile for a `std::list<int> L`, yet `L.sort()` works. Explain why, and give the running time of `L.sort()`.",
+      "answer": "(a) Random access: `vector`, `deque`, `array`. Bidirectional: `list`, `set`, `map` (also `multiset`, `multimap`). Forward: `forward_list` (singly linked, so no `--`).\n(b) input (read once, `++`, `==`, `!=`) < forward (multi-pass) < bidirectional (adds `--`) < random access (adds `+ n`, `- n`, `+=`, `-=`, `it1 - it2`, `it[n]`, `<`, `>`, `<=`, `>=`). Output iterators (write-only, single pass) are a separate branch.\n(c) `std::sort` needs random access iterators: it jumps to arbitrary positions (middle/pivot elements, `last - first`, `it + n`) and compares positions with `<`; list iterators are only bidirectional (nodes are scattered, so jumping would take O(n)). The list class therefore provides its own member `sort()`, a merge sort that relinks nodes: **O(n log n)**.",
+      "rubric": [
+        "(a) vector/deque/array random access; list/set/map bidirectional; forward_list forward",
+        "(b) lists the chain input -> forward -> bidirectional -> random access with what each adds",
+        "(c) std::sort requires random access (jumps, differences, <), list gives bidirectional",
+        "(c) member list::sort is O(n log n)"
+      ]
+    },
+    {
+      "id": "stl-054",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "invalidation",
+        "vector",
+        "list",
+        "set",
+        "stale-iterator",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "`it` is a valid iterator to the element at index 2 of the container shown, and then the operation is performed. For each, say whether `it` is still valid afterwards (use the capacities given; the operation never touches `it`'s own element except where stated). Justify briefly.\n\n1. `vector<int> v` (size 5, capacity 10, `it = v.begin()+2`): `v.push_back(9);`\n2. same vector: `v.insert(v.begin(), 9);`\n3. same vector: `v.erase(v.begin() + 4);`\n4. same vector: `v.erase(v.begin());`\n5. `vector<int> v` (size 5, capacity 5, `it = v.begin()+2`): `v.push_back(9);`\n6. `list<int> L`, `it` at index 2: `L.erase(L.begin());`\n7. `list<int> L`, `it` at index 2: `L.insert(L.begin(), 9);`\n8. `list<int> L`, `it` at index 2: `L.erase(it);`\n9. `set<int> S`, `it` refers to the 3rd smallest element: `S.insert(0);`\n10. `set<int> S`, same `it`: `S.erase(S.begin());`",
+      "answer": "1. **Valid**: capacity is sufficient, so no reallocation; `push_back` only invalidates `end()`.\n2. **Invalid** (stale): `insert` at the front shifts every element right, so `it` now refers to the element that used to be at index 1 (an iterator at or after the insert point is invalidated).\n3. **Valid**: the erase point (index 4) is after `it` (index 2); only iterators at/after the erase point are invalidated.\n4. **Invalid**: erasing at the front shifts everything left, so iterators at or after it, including `it`, are invalidated.\n5. **Invalid**: `size == capacity` so `push_back` reallocates: ALL iterators (including `it`) point into the freed old array.\n6. **Valid**: a list erase invalidates only iterators to the erased element (index 0); nodes do not move.\n7. **Valid**: list `insert` never invalidates any iterator.\n8. **Invalid**: `it` referred to the erased node, which was deleted (but `erase` returns a valid iterator to the next element).\n9. **Valid**: set `insert` never invalidates iterators.\n10. **Valid**: only iterators to the erased element (the smallest) are invalidated.",
+      "rubric": [
+        "correct validity for all vector cases (1 valid, 2 invalid, 3 valid, 4 invalid, 5 invalid)",
+        "distinguishes reallocation (all) from shifting (at/after the point) for vector",
+        "list: only the erased element's iterators die, insert invalidates none",
+        "set: insert invalidates none, erase only the erased element's iterators",
+        "mentions that erase returns a valid iterator to continue with"
+      ]
+    },
+    {
+      "id": "stl-055",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "prefix",
+        "postfix",
+        "iterator",
+        "increment",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "(a) Why do the course slides prefer `++it` over `it++` for iterators? (b) What do `a` and `b` hold after this code runs? `std::vector<int> v = {10, 20, 30, 40}; auto it = v.begin(); int a = *it++; int b = *++it;` (c) Show the two `operator++` implementations for Weiss's list `const_iterator`.",
+      "answer": "(a) Incrementing an iterator returns the iterator as a side effect. **Prefix** `++it` simply increments and returns itself. **Postfix** `it++` must return the value the iterator had BEFORE the increment, so it makes a copy of itself, increments, and returns the copy. The unnecessary copy may or may not be optimized away by the compiler, so prefix is preferred as a precaution.\n\n(b) `it` starts at 10. `*it++` uses the current element (10) and then advances: `a = 10`, `it` at 20. `*++it` advances first (to 30) and then dereferences: `b = 30`.\n\n(c)\n```cpp\nconst_iterator & operator++ ( )          // prefix\n{\n    current = current->next;\n    return *this;\n}\n\nconst_iterator operator++ ( int )        // postfix: the unused int parameter only distinguishes the signature\n{\n    const_iterator old = *this;          // copy\n    ++( *this );\n    return old;\n}\n```",
+      "rubric": [
+        "(a) postfix makes a copy; prefix does not; copy may not be optimized away",
+        "(b) a = 10 and b = 30",
+        "(c) prefix returns *this by reference after current = current->next",
+        "(c) postfix saves old copy, calls prefix, returns old (dummy int parameter)"
+      ]
+    },
+    {
+      "id": "stl-056",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "range-for",
+        "iterator",
+        "best-practices",
+        "slides",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(Slides \"Best Practices for Iterators and Range Based Loops\".) For each task, write the loop header you would use (range-based for by value, by const reference, by reference, or an iterator loop) and say why a different choice would be wrong or worse.\n\n(a) Sum the elements of a `std::vector<int>`.\n(b) Print every element of a `std::vector<std::string>` of very long strings.\n(c) Add 1 to every element of a `std::vector<int>`.\n(d) Remove every negative number from a `std::list<int>`.\n(e) Print a `std::list<int>` backward (pre-C++20).\n(f) Check whether a `std::vector<int>` is sorted by comparing each element with the previous one.",
+      "answer": "(a) `for (int x : nums) sum += x;` - by value for a simple type that is not modified (add `const` if desired). A reference is unnecessary for an int.\n(b) `for (const std::string& s : words) std::cout << s << \"\\n\";` - by `const` reference: no modification, and copying long strings would be inefficient. (`for (const auto& s : words)` is equivalent.)\n(c) `for (auto& x : nums) ++x;` - by non-const reference; by value would only modify copies, and a `const` reference would not compile.\n(d) Iterator loop: `for (auto it = L.begin(); it != L.end(); ) { if (*it < 0) it = L.erase(it); else ++it; }` - range-based for must not be used when inserting or deleting (it caches `end()`).\n(e) `for (auto it = L.rbegin(); it != L.rend(); ++it)` - reverse traversal before C++20 requires reverse iterators.\n(f) Iterators (two positions at once): `for (auto it = std::next(v.begin()); it != v.end(); ++it) if (*it < *std::prev(it)) return false;` - accessing more than one element per iteration (compare with the previous) is a listed reason to use iterators. (Guard the empty vector.)\n\nRule of thumb from the slides: range-based for when you can, iterators when you need to, loop control variables only in rare cases (e.g. binary search midpoints, 2-D arrays).",
+      "rubric": [
+        "(a) by value",
+        "(b) const reference with reason (avoid copying)",
+        "(c) non-const reference with reason",
+        "(d) iterator loop because deleting is not allowed in range-for",
+        "(e) reverse iterators",
+        "(f) iterators because two elements are accessed per iteration"
+      ]
+    },
+    {
+      "id": "stl-057",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "adaptors",
+        "deque",
+        "stack",
+        "queue",
+        "priority-queue",
+        "slides",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(Slides \"C++ STL\".) (a) What is a container adaptor? (b) What is the default underlying container of `stack`, `queue` and `priority_queue`, and why was each chosen? (c) What is a `deque`, and how does it compare with `vector` and `list`? (d) What data structure is underneath `set`/`map`, and what are the complexities of insert, erase and find? (e) What does an unordered set/map give up in exchange for O(1) average operations? (Hashing itself is not on this exam.)",
+      "answer": "(a) A container adaptor modifies or restricts the functionality of an underlying container (so e.g. you can have a vector-based or a list-based stack). It exposes only the stack/queue/priority-queue interface (no iterators).\n(b) `stack` and `queue` default to **deque**: for many insertions a deque doesn't need to allocate memory for every individual item (unlike a list), and when it reaches its limit it just allocates another block instead of moving everything (unlike a vector). `priority_queue` defaults to **vector** and behaves as a binary heap in an array; it needs random access, so it cannot use a list, and although a deque is considered O(1) access it is slower than a vector in practice.\n(c) A deque (double-ended queue) is dynamically allocated storage in multiple blocks; a cross between a vector and a list but more like a vector: random-access iterators, O(1) `[]`, O(1) `push_front/pop_front/push_back/pop_back`, O(n) insert/erase in the middle.\n(d) A balanced binary search tree (typically a red-black tree): insert, erase, find are **O(log n)**; iteration is in sorted order with bidirectional iterators.\n(e) Unordered containers (hash tables) give O(1) average insert/erase/find, but cannot iterate in order or over a range, cannot stay sorted, and cannot efficiently find min/max or elements in a range.",
+      "rubric": [
+        "(a) adaptor restricts the interface of an underlying container",
+        "(b) stack/queue -> deque, priority_queue -> vector, with reasons",
+        "(c) deque: block-allocated, vector-like, O(1) both ends and random access",
+        "(d) balanced BST/red-black tree with O(log n) operations",
+        "(e) unordered containers lose ordering/range queries/min-max"
+      ]
+    },
+    {
+      "id": "stl-058",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-3.4",
+      "tags": [
+        "list-adt",
+        "array",
+        "linked-list",
+        "complexity",
+        "adt",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(Weiss 3.1, 3.2.) (a) What is an abstract data type? (b) For the List ADT, give the running time of each operation for an array (vector) implementation and for a doubly linked list with head and tail pointers: `findKth(i)`; `insert`/`remove` at the front; `insert` at the back; `remove` the last element; `insert` in the middle when you already hold the position; `find(x)`. (c) Why must the linked list be doubly linked for the last operation to be O(1)?",
+      "answer": "(a) An ADT is a set of objects together with a set of operations; it does not say anything about how the operations are implemented (the C++ class hides the implementation). Lists, sets, stacks, queues are ADTs.\n\n(b)\n\n| operation | array/vector | doubly linked list |\n|---|---|---|\n| `findKth(i)` | O(1) | O(i) |\n| insert/remove at the front | O(N) (shift everything) | O(1) |\n| insert at the back | O(1) amortized | O(1) |\n| remove the last element | O(1) | O(1) |\n| insert/remove in the middle at a known position | O(N) (shift) | O(1) |\n| `find(x)` | O(N) | O(N) |\n\n(c) To remove the last node you must update the next-to-last node's `next` link (to `nullptr`) and the list's pointer to the last node. In a singly linked list the pointer to the last node gives no way to reach the next-to-last node (you would have to traverse from the front: O(N)); the `prev` link of the last node in a doubly linked list gives it in O(1).",
+      "rubric": [
+        "(a) ADT = objects + operations with no implementation specified",
+        "(b) table entries correct (findKth, front, back, last, middle-with-position, find)",
+        "(c) doubly linked prev pointer gives access to the next-to-last node"
+      ]
+    },
+    {
+      "id": "stl-059",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-3.4",
+      "tags": [
+        "weiss-list",
+        "sentinel",
+        "header",
+        "tail",
+        "linked-list",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(Weiss 3.5.) The book's `List` class uses a header node and a tail node. (a) What are they and what do `begin()` and `end()` return? (b) Show what `push_back`, `pop_back`, `pop_front` and `back` call, in terms of `insert`/`erase`/`begin`/`end`. (c) Explain two special cases that would appear in `erase` and `insert` if there were no sentinel nodes. (d) Why does `erase` return an iterator?",
+      "answer": "(a) The **header node** sits before the first element and the **tail node** after the last; both are extra nodes holding no data (sentinels). An empty list is `head <-> tail`. `begin()` returns an iterator to `head->next`, and `end()` returns an iterator to `tail` (the endmarker: a valid position, one past the last item).\n(b) `push_back(x)` = `insert(end(), x)` (insert BEFORE the endmarker); `pop_back()` = `erase(--end())`; `pop_front()` = `erase(begin())`; `back()` = `*--end()`; (also `push_front` = `insert(begin(), x)`). Everything is funneled through `insert`/`erase`, which do the pointer work.\n(c) Without sentinels: removing the first node would need special code because the list's pointer to the first node must be reset, and there is no node before it whose `next` could be changed; removing/adding the last node would need to update the list's `tail` pointer and handle `next == nullptr`; inserting into an empty list is another special case. With sentinels every real node always has a non-null `prev` and `next`, so `p->prev->next = p->next; p->next->prev = p->prev;` works for every position.\n(d) After `erase`, the iterator passed in refers to a `delete`d node and is stale. `erase` returns an iterator to the node that followed the erased one (`retVal{ p->next }`, saved before deleting) so that the caller can continue iterating, as in `itr = erase( itr )` inside `erase(from, to)`.",
+      "rubric": [
+        "(a) head/tail sentinels; begin = head->next, end = tail",
+        "(b) push_back = insert(end(), x), pop_back = erase(--end()), pop_front = erase(begin())",
+        "(c) names the front/back/empty special cases removed by sentinels",
+        "(d) erase returns the next iterator because the argument is stale"
+      ]
+    },
+    {
+      "id": "stl-060",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "textbook-3.4",
+      "tags": [
+        "weiss-vector",
+        "insert",
+        "erase",
+        "implementation",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "(Weiss exercise 3.8.) Add `insert` and `erase` to Weiss's `Vector` class, whose members are `int theSize; int theCapacity; Object * objects;` with `typedef Object * iterator;`, `iterator begin()`, `iterator end()`, and `void reserve(int newCapacity)` (which reallocates). Write:\n\n```cpp\niterator insert( iterator pos, const Object & x );   // inserts x before pos, returns iterator to the new element\niterator erase( iterator pos );                       // removes *pos, returns iterator to the element after it\n```\nBe careful about what a reallocation does to `pos`. State the running time of each.",
+      "answer": "```cpp\niterator insert( iterator pos, const Object & x )\n{\n    int idx = pos - begin( );                     // remember the INDEX: reserve may invalidate pos\n    if( theSize == theCapacity )\n        reserve( 2 * theCapacity + 1 );\n\n    for( int k = theSize; k > idx; --k )          // shift the tail right, starting from the back\n        objects[ k ] = std::move( objects[ k - 1 ] );\n\n    objects[ idx ] = x;\n    ++theSize;\n    return begin( ) + idx;                        // recompute the iterator from the (possibly new) array\n}\n\niterator erase( iterator pos )\n{\n    for( iterator p = pos; p + 1 != end( ); ++p ) // shift the tail left\n        *p = std::move( *( p + 1 ) );\n    --theSize;\n    return pos;                                   // now refers to the element that followed the erased one\n}\n```\n`insert` computes an index before calling `reserve`, because `reserve` allocates a new array and frees the old one: `pos` (a pointer into the old array) would then be dangling (this is exactly why a reallocating insert invalidates all iterators). The shifting loop runs from the back so no element is overwritten before it is moved. Both are **O(n)** (O(n - idx) for insert, O(n - idx) for erase), plus an O(n) reallocation occasionally for insert. `erase` of the last element does no shifting (O(1)), and the returned iterator equals the new `end()`.",
+      "rubric": [
+        "insert saves the index (pos - begin()) before any reallocation",
+        "insert grows with reserve when theSize == theCapacity",
+        "insert shifts elements right from the back and writes x at idx, increments theSize",
+        "insert returns begin() + idx (valid iterator in the new array)",
+        "erase shifts later elements left, decrements theSize and returns pos",
+        "states O(n) for both and explains why pos would be stale after reserve"
+      ]
+    },
+    {
+      "id": "stl-061",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-3.4",
+      "tags": [
+        "weiss-list",
+        "insert",
+        "erase",
+        "implementation",
+        "pointers",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "(Weiss 3.5.) Weiss's `List<Object>` has a private nested `struct Node { Object data; Node *prev; Node *next; Node(const Object & d = Object{}, Node * p = nullptr, Node * n = nullptr); }`, data members `int theSize; Node *head; Node *tail;` (header and tail sentinels), and nested classes `iterator`/`const_iterator` that hold a `Node *current` and declare `List` as a friend. Write, in the long form (not the chained one-liner), the member functions\n\n```cpp\niterator insert( iterator itr, const Object & x );   // insert x before itr, return iterator to the new node\niterator erase( iterator itr );                       // erase the node at itr, return iterator to the next node\n```\nand then explain which iterators each of them invalidates.",
+      "answer": "```cpp\n// Insert x before itr.\niterator insert( iterator itr, const Object & x )\n{\n    Node *p = itr.current;\n    Node *newNode = new Node{ x, p->prev, p };   // steps 1 and 2: new node's prev and next\n    p->prev->next = newNode;                     // step 3: the predecessor now points to the new node\n    p->prev = newNode;                           // step 4: p now points back to the new node\n    ++theSize;\n    return iterator{ newNode };\n}\n\n// Erase item at itr.\niterator erase( iterator itr )\n{\n    Node *p = itr.current;\n    iterator retVal{ p->next };                  // save the successor BEFORE deleting p\n    p->prev->next = p->next;                     // bypass p\n    p->next->prev = p->prev;\n    delete p;\n    --theSize;\n    return retVal;\n}\n```\n(The book chains the insert into `return { p->prev = p->prev->next = new Node{ x, p->prev, p } };`.) Because of the head and tail sentinels, no special cases are needed for the first/last/empty positions. Both are O(1).\n\nInvalidation: `insert` invalidates NO iterators (existing nodes do not move; only some `prev`/`next` pointers change). `erase` invalidates only iterators that refer to the erased node (`itr` becomes stale, which is why it returns `retVal`); all other iterators stay valid.",
+      "rubric": [
+        "insert: new Node with prev = p->prev and next = p",
+        "insert: p->prev->next = newNode and p->prev = newNode (in a correct order), ++theSize, returns iterator to the new node",
+        "erase: saves p->next as the return value before deleting",
+        "erase: bypasses p with the two pointer assignments, deletes p, --theSize",
+        "states insert invalidates nothing and erase only the erased node's iterators",
+        "O(1) each, no special cases because of sentinels"
+      ]
+    },
+    {
+      "id": "stl-062",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "textbook-3.4",
+      "tags": [
+        "weiss-list",
+        "splice",
+        "implementation",
+        "pointers",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "(Weiss exercise 3.15.) Add the `splice` operation to Weiss's `List` class (header/tail sentinel doubly linked list with members `int theSize; Node *head; Node *tail;`). The declaration is\n\n```cpp\nvoid splice( iterator position, List<Object> & lst );\n```\nIt removes ALL the items from `lst` and places them, in order, before `position` in `*this`. `lst` and `*this` are different lists. It must run in O(1) time. Write it and explain why it can be constant time.",
+      "answer": "```cpp\nvoid splice( iterator position, List<Object> & lst )\n{\n    if( lst.empty( ) )\n        return;\n\n    Node *p     = position.current;          // insert the whole chain before p\n    Node *first = lst.head->next;            // first real node of lst\n    Node *last  = lst.tail->prev;            // last real node of lst\n\n    first->prev = p->prev;                   // link the chain into *this\n    p->prev->next = first;\n    last->next = p;\n    p->prev = last;\n\n    theSize += lst.theSize;\n\n    lst.head->next = lst.tail;               // leave lst empty\n    lst.tail->prev = lst.head;\n    lst.theSize = 0;\n}\n```\nThe nodes themselves are never copied or visited: the chain of nodes in `lst` is detached by changing two pointers on `lst`'s sentinels and attached by changing four pointers in `*this` (the neighbors of `position`, `first` and `last`). That is a constant number of pointer assignments regardless of how many nodes are moved, so it is **O(1)**. (The size is a stored data member, so `theSize` updates are O(1) too.) Iterators to the moved elements remain valid but now belong to `*this`.",
+      "rubric": [
+        "handles the empty source list",
+        "gets first = lst.head->next and last = lst.tail->prev",
+        "links the chain between position's predecessor and position with the four pointer assignments",
+        "updates theSize of both lists",
+        "resets lst to the empty head<->tail state",
+        "explains O(1): constant number of pointer changes, no node is visited/copied"
+      ]
+    },
+    {
+      "id": "stl-063",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-3.4",
+      "tags": [
+        "linked-list",
+        "pointers",
+        "swap",
+        "doubly-linked",
+        "weiss-list",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(Weiss exercise 3.2b.) In a doubly linked list with header and tail sentinel nodes, using Weiss's `Node` (`data`, `prev`, `next`), write `void swapWithNext(Node *p)` that swaps the node `p` with the node after it (`p->next`) by adjusting only the links (not the data). Assume both `p` and `p->next` are real (non-sentinel) nodes. Draw/describe the result for `a <-> p <-> q <-> b`.",
+      "answer": "Before: `a <-> p <-> q <-> b`. After: `a <-> q <-> p <-> b`.\n```cpp\nvoid swapWithNext( Node *p )\n{\n    Node *q = p->next;\n    p->prev->next = q;        // a -> q\n    q->prev = p->prev;        // q <- a        (p->prev is still a here)\n    p->next = q->next;        // p -> b        (q->next is still b here)\n    q->next->prev = p;        // b <- p\n    q->next = p;              // q -> p\n    p->prev = q;              // p <- q\n}\n```\nOrder matters: `p->prev` and `q->next` must be read before `p->prev`/`q->next` are overwritten (the last two lines). Because the list has sentinels, `p->prev` and `q->next` are never `nullptr`, so no special cases are needed. 6 pointer assignments: O(1).",
+      "rubric": [
+        "saves q = p->next",
+        "connects a to q in both directions",
+        "connects p to b in both directions",
+        "links q->next = p and p->prev = q last (after the old values were read)",
+        "no data is copied; O(1)"
+      ]
+    },
+    {
+      "id": "stl-064",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "textbook-3.4",
+      "tags": [
+        "list",
+        "josephus",
+        "iterator",
+        "circular",
+        "textbook",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "(Weiss exercise 3.6.) The Josephus problem: N people numbered 1 to N sit in a circle. Starting at person 1, a hot potato is passed. After `M` passes, the person holding the potato is eliminated, the circle closes ranks, and the game continues with the person sitting after the eliminated person picking up the potato. The last remaining person wins. (For `M = 0`, `N = 5`: players are eliminated in order and player 5 wins. For `M = 1`, `N = 5`: the elimination order is 2, 4, 1, 5 and player 3 wins.)\n\n(a) Write `int josephus(int N, int M)` returning the winner, using a `std::list<int>` and iterators (treat the list as circular by wrapping the iterator from `end()` back to `begin()`). (b) What is the running time? What if `M = 1`? What if a `std::vector` were used instead?",
+      "answer": "```cpp\nint josephus(int N, int M)\n{\n    std::list<int> circle;\n    for (int i = 1; i <= N; ++i)\n        circle.push_back(i);\n\n    auto it = circle.begin();                       // person 1 holds the potato\n    while (circle.size() > 1) {\n        for (int i = 0; i < M; ++i) {               // M passes\n            ++it;\n            if (it == circle.end())\n                it = circle.begin();                // wrap around the circle\n        }\n        it = circle.erase(it);                      // eliminate the holder; it -> next person\n        if (it == circle.end())\n            it = circle.begin();\n    }\n    return circle.front();\n}\n```\nTrace for N = 5, M = 1: potato at 1 -> pass -> 2 eliminated (it at 3); pass -> 4 eliminated (it at 5); pass wraps to 1, eliminated (it at 3 in `{3,5}`); pass -> 5 eliminated; winner **3**. The elimination order 2, 4, 1, 5 matches the book.\n\n(b) There are N-1 eliminations, each needing M O(1) passes plus an O(1) `erase`: **O(MN)**. For `M = 1` (constant) that is **O(N)**; `M = 0` is also O(N). (If M is large, reduce it modulo the current size.) With a vector, each `erase` shifts elements (O(N)), giving O(N^2 + MN) for the same algorithm. Note the iterator returned by `erase` is what keeps the loop valid, and it may be `end()`, which must be wrapped to `begin()`.",
+      "rubric": [
+        "builds the list 1..N and starts the iterator at begin()",
+        "M passes with wrap-around from end() to begin()",
+        "it = circle.erase(it), then wraps if it == end()",
+        "stops when one element remains and returns it",
+        "states O(MN) and O(N) for constant M",
+        "mentions vector would add O(N) per erase"
+      ]
+    }
+  ]
+}

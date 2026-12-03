@@ -1,0 +1,1259 @@
+{
+  "topic": "analysis",
+  "title": "Algorithm Analysis & Big-O (from Exam 1)",
+  "questions": [
+    {
+      "id": "bigo-001",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "hw1",
+      "tags": [
+        "ordering",
+        "growth-rates",
+        "textbook-2.1",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "**(Textbook 2.1, HW1 Part B)** Order the following functions by growth rate (slowest-growing first):\n\n`N, √N, N^1.5, N², N log N, N log log N, N log² N, N log(N²), 2/N, 2^N, 2^(N/2), 37, N² log N, N³`\n\nIndicate which functions grow at the same rate.",
+      "answer": "Slowest to fastest:\n\n**2/N, 37, √N, N, N log log N, { N log N, N log(N²) }, N log² N, N^1.5, N², N² log N, N³, 2^(N/2), 2^N**\n\n* **N log N and N log(N²) grow at the same rate**, because log(N²) = 2 log N, so N log(N²) = 2·N log N ∈ Θ(N log N).\n* 2/N → 0 as N → ∞, so it is below the constant 37.\n* N log log N ∈ o(N log N) since log log N ∈ o(log N); N log² N has one extra log factor.\n* N log² N ∈ o(N^1.5): cancelling N, compare log² N with √N; any positive power of N beats any power of log N (Rule 3).\n* 2^(N/2) = (√2)^N is a different (smaller) exponential base than 2^N, and 2^(N/2)/2^N = 2^(−N/2) → 0, so 2^(N/2) ∈ o(2^N). Both beat every polynomial.",
+      "rubric": [
+        "places 2/N below the constant 37 (or states it tends to 0)",
+        "places √N before N, and N log log N between N and N log N",
+        "identifies N log N and N log(N²) as the same growth rate and justifies with log(N²) = 2 log N",
+        "places N log² N before N^1.5 (log² N grows slower than √N)",
+        "orders N^1.5 < N² < N² log N < N³",
+        "places 2^(N/2) before 2^N and both after the polynomials"
+      ]
+    },
+    {
+      "id": "bigo-002",
+      "type": "proof",
+      "difficulty": 3,
+      "source": "hw1",
+      "tags": [
+        "big-o",
+        "properties",
+        "textbook-2.2",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "**(Textbook 2.2, HW1 Part B)** Suppose T₁(N) ∈ O(f(N)) and T₂(N) ∈ O(f(N)). Keeping in mind that Big-O is only an upper bound, which of the following are **always** true? Justify each (give a counterexample if it is not always true).\n\na. T₁(N) + T₂(N) ∈ O(f(N))\nb. T₁(N) − T₂(N) ∈ o(f(N))\nc. T₁(N) / T₂(N) ∈ O(1)\nd. T₁(N) ∈ O(T₂(N))",
+      "answer": "Using only the definition of O (upper bound):\n\n* **a. Always true**, by definition/Rule 1: T₁ ≤ c₁f and T₂ ≤ c₂f beyond some n₀, so T₁ + T₂ ≤ (c₁ + c₂)f, i.e. O(f).\n* **b. Not always true.** Take T₁ ∈ Θ(f) and T₂ ∈ o(f), e.g. T₁ = N², T₂ = N, f = N²: T₁ − T₂ ≈ N² is not in o(N²).\n* **c. Not always true.** Any case where Θ(T₁) ≠ Θ(T₂), e.g. T₁ = N², T₂ = N, f = N²: T₁/T₂ = N is not O(1).\n* **d. Not always true.** Any case where T₁ has a higher growth rate than T₂, e.g. T₁ = N², T₂ = N with f = N²: N² ∉ O(N).\n\nIf we assume the *tight* bounds (T₁, T₂ ∈ Θ(f)): a is still true; **b** is still not always true (T₁ = 2N², T₂ = N²: T₁ − T₂ = N², not o(N²)); **c becomes always true** (the ratio is bounded by the limit definition); **d** is \"not always true but needs an unusual case\", e.g. N² and N^(1+sin N) both have tight bound O(N²), but N² ∉ O(N^(1+sin N)); for Θ it would always hold.",
+      "rubric": [
+        "a: true with justification (sum of two upper bounds / Rule 1)",
+        "b: false with a valid counterexample (e.g. T₁ ∈ Θ(f), T₂ ∈ o(f))",
+        "c: false with a counterexample where the growth rates differ",
+        "d: false with a counterexample where T₁ grows faster than T₂",
+        "notes that Big-O is only an upper bound so T₁ and T₂ may have different growth rates"
+      ]
+    },
+    {
+      "id": "bigo-003",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "hw1",
+      "tags": [
+        "big-o",
+        "periodic",
+        "textbook-2.5",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "**(Textbook 2.5, HW1 Part B)** Find two functions f(N) and g(N) such that neither f(N) ∈ O(g(N)) nor g(N) ∈ O(f(N)). Explain why they work, and why simple choices like 1 and sin(N), or N and N·sin(N), do not.",
+      "answer": "Use a **periodic** function in the exponent: **f(N) = N and g(N) = N^(1+sin N)**.\n\n* sin N oscillates between −1 and 1 (and, for integers N, gets arbitrarily close to both values infinitely often), so g oscillates between about N⁰ = 1 and N².\n* When sin N is near 1, g(N) ≈ N² grows far beyond c·N for any constant c, so **g ∉ O(f)**.\n* When sin N is near −1, g(N) ≈ 1 is far below N/c, so **f ∉ O(g)**.\n\nWhy the simple choices fail: with 1 and sin N, a constant multiple makes 1 larger than sin N always (c·1 ≥ sin N), so sin N ∈ O(1); with N and N sin N, a big enough constant makes c·N ≥ N·sin N always, so N sin N ∈ O(N). Functions must oscillate in the *growth rate* (exponent), not just by a bounded factor.\n\nRemark (professor): we do not expect to encounter run times that are periodic functions, and n^(1+sin n) has no Θ at all since its upper and lower bounds never meet.",
+      "rubric": [
+        "gives a valid pair such as N and N^(1+sin N)",
+        "argues f ∉ O(g) (using the points where g is small)",
+        "argues g ∉ O(f) (using the points where g is large)",
+        "explains why bounded-factor oscillations (1 vs sin N, N vs N sin N) fail"
+      ]
+    },
+    {
+      "id": "bigo-004",
+      "type": "analysis",
+      "difficulty": 1,
+      "source": "hw1",
+      "tags": [
+        "exponents",
+        "textbook-2.6",
+        "log-log",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "**(Textbook 2.6, HW1 Part B)** A judge fines a city $2 on the first day. Each subsequent day, until the city obeys, the fine is **squared**: $2, $4, $16, $256, $65,536, …\n\na. What is the fine on day N?\nb. How many days does it take for the fine to reach D dollars (Big-O answer is fine)?",
+      "answer": "a. Day 1: 2 = 2^(2⁰). Squaring doubles the exponent each day: day 2: 2^(2¹) = 4, day 3: 2^(2²) = 16, day 4: 2^(2³) = 256. So the fine on day N is **2^(2^(N−1))**.\n\nb. Solve 2^(2^(N−1)) ≥ D: take log₂: 2^(N−1) ≥ log D; take log₂ again: N − 1 ≥ log log D. So N = log log D + 1, i.e. **O(log log D)** days.",
+      "rubric": [
+        "day-N fine is 2^(2^(N−1))",
+        "shows the exponent doubles each day (squaring)",
+        "takes logarithm twice for part b",
+        "states O(log log D)"
+      ]
+    },
+    {
+      "id": "bigo-005",
+      "type": "analysis",
+      "difficulty": 1,
+      "source": "hw1",
+      "tags": [
+        "loops",
+        "nested-loops",
+        "textbook-2.7",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "**(Textbook 2.7, HW1 Part B — analysis part)** Give a tight Big-O running time of each fragment in terms of n.\n\n```cpp\n(1) sum = 0;\n    for( i = 0; i < n; ++i )\n        ++sum;\n\n(2) sum = 0;\n    for( i = 0; i < n; ++i )\n        for( j = 0; j < n; ++j )\n            ++sum;\n\n(3) sum = 0;\n    for( i = 0; i < n; ++i )\n        for( j = 0; j < n * n; ++j )\n            ++sum;\n\n(4) sum = 0;\n    for( i = 0; i < n; ++i )\n        for( j = 0; j < i; ++j )\n            ++sum;\n```\nFor (4), also compare its exact work to fragment (2).",
+      "answer": "(1) **O(n)**: n iterations of an O(1) statement.\n\n(2) **O(n²)**: n · n iterations.\n\n(3) **O(n³)**: note the inner loop goes up to n·n, so n · n² iterations.\n\n(4) **O(n²)**: the inner loop runs i times, so the body executes 0 + 1 + … + (n−1) = n(n−1)/2 times, which is Θ(n²) — but it takes about **half the time** of (2) (n(n−1)/2 vs n²).",
+      "rubric": [
+        "(1) O(n)",
+        "(2) O(n²)",
+        "(3) O(n³) noting the inner bound n·n",
+        "(4) O(n²) with the sum n(n−1)/2 (dependent inner bound)",
+        "notes (4) is about half the work of (2) (same class, smaller constant)"
+      ]
+    },
+    {
+      "id": "bigo-006",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "hw1",
+      "tags": [
+        "loops",
+        "nested-loops",
+        "dependent-loops",
+        "textbook-2.7",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "**(Textbook 2.7, HW1 Part B — analysis part)** Give a tight Big-O running time in terms of n and justify with the counting argument. Also give the approximate leading coefficient of the exact count of `++sum`.\n\n```cpp\n(5) sum = 0;\n    for( i = 0; i < n; ++i )\n        for( j = 0; j < i * i; ++j )\n            for( k = 0; k < j; ++k )\n                ++sum;\n\n(6) sum = 0;\n    for( i = 1; i < n; ++i )\n        for( j = 1; j < i * i; ++j )\n            if( j % i == 0 )\n                for( k = 0; k < j; ++k )\n                    ++sum;\n```",
+      "answer": "**(5) O(n⁵).** For a fixed i, j runs over 0..i²−1 and the k-loop runs j times, so the body runs Σ_{j<i²} j = i²(i²−1)/2 ≈ i⁴/2 times. Summing over i: Σ i⁴/2 ≈ n⁵/10. \"A total of n⁵, though with a very low coefficient\" (1/10).\n\n**(6) O(n⁴).** The test `j % i == 0` is evaluated for every j < i², i.e. about i² times per i, Σ i² ≈ n³/3 tests in total (only O(n³)). The test is true only for j = i, 2i, …, (i−1)i — i−1 values — and for such j = m·i the k-loop runs j times. So per i: Σ_{m=1}^{i−1} m·i = i·i(i−1)/2 ≈ i³/2, and over all i: Σ i³/2 ≈ n⁴/8. The k-loop work dominates the n³ tests. Equivalently (professor): k goes up to a value up to i², i times (when j%i == 0) rather than i² times as in (5), and all that happens i times (outermost loop) ⇒ n⁴. Coefficient ≈ 1/8.",
+      "rubric": [
+        "(5) O(n⁵)",
+        "(5) counts the k-loop as Σ_{j<i²} j ≈ i⁴/2 and sums over i (≈ n⁵/10), or equivalent argument",
+        "(6) O(n⁴)",
+        "(6) recognizes the if is true only for multiples of i (about i times per i), not i² times",
+        "(6) notes the tests cost only O(n³) which is dominated",
+        "coefficients roughly 1/10 and 1/8 (partial credit if they only say 'small')"
+      ]
+    },
+    {
+      "id": "bigo-007",
+      "type": "analysis",
+      "difficulty": 1,
+      "source": "hw1",
+      "tags": [
+        "arithmetic",
+        "textbook-2.10",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "**(Textbook 2.10, HW1 Part B)** For the typical algorithms you use to perform arithmetic by hand, give the running time (in terms of the number of digits N) to:\n\na. Add two N-digit integers.\nb. Multiply two N-digit integers.\nc. Divide two N-digit integers.",
+      "answer": "a. **O(N)** — add digit by digit with a carry, one constant-time step per column.\n\nb. **O(N²)** — each of the N digits of one number is multiplied by all N digits of the other (N partial products of length about N, then added).\n\nc. It depends how you read it. If both integers have exactly N digits (no leading zeros), long division takes only **O(N)**. But if each has *up to* N digits, the worst case is a dividend of N digits and a divisor of N/2 digits: long division performs about N/2 subtractions of N/2-digit numbers, for a total of **O(N²)**.",
+      "rubric": [
+        "a: O(N) with reason",
+        "b: O(N²) with reason (N digits × N digits)",
+        "c: states O(N²) worst case (or O(N) for equal-length reading) and explains the ambiguity/justification"
+      ]
+    },
+    {
+      "id": "bigo-008",
+      "type": "analysis",
+      "difficulty": 1,
+      "source": "hw1",
+      "tags": [
+        "scaling",
+        "textbook-2.11",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "**(Textbook 2.11, HW1 Part B)** An algorithm takes 0.5 ms for input size 100. How long will it take for input size 500 if the running time is the following (assume low-order terms are negligible)?\n\na. linear  b. O(N log N)  c. quadratic  d. cubic",
+      "answer": "Write T(N) = c·f(N); then T(500) = 0.5 ms · f(500)/f(100).\n\na. linear: 0.5 · 5 = **2.5 ms**\nb. N log N: 0.5 · (500 log 500)/(100 log 100) = 2.5 · log 500/log 100 = 2.5 · 8.966/6.644 ≈ **3.37 ms**\nc. quadratic: 0.5 · 5² = **12.5 ms**\nd. cubic: 0.5 · 5³ = **62.5 ms**",
+      "rubric": [
+        "linear 2.5 ms",
+        "N log N ≈ 3.37 ms using the ratio (500 log 500)/(100 log 100)",
+        "quadratic 12.5 ms",
+        "cubic 62.5 ms"
+      ]
+    },
+    {
+      "id": "bigo-009",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "hw1",
+      "tags": [
+        "scaling",
+        "textbook-2.12",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "**(Textbook 2.12, HW1 Part B)** An algorithm takes 0.5 ms for input size 100. How large a problem can be solved in **1 minute** if the running time is the following (assume low-order terms are negligible)?\n\na. linear  b. O(N log N)  c. quadratic  d. cubic\n\n(Show your formulas. A numeric approximation for the N log N case is fine.)",
+      "answer": "1 minute = 60,000 ms = 120,000 × 0.5 ms.\n\na. linear: N = 100 · 120,000 = **12,000,000**\nb. N log N: solve N log N = 120,000 · (100 log 100) numerically: **N ≈ 3,656,807** (official 3,656,808)\nc. quadratic: N = 100 · √120,000 ≈ **34,641**\nd. cubic: N = 100 · (120,000)^(1/3) ≈ **4,932**\n\n**Note on the official solution:** the posted HW1 solution lists 109,544 for (c) and 10,627 for (d); those are the values for a budget of **10 minutes** (100·√1,200,000 and 100·(1,200,000)^(1/3)), whereas its (a) and (b) correspond to 1 minute. The consistent answers for 1 minute are the ones above; on the exam the *method* (N = N₀·(T/T₀)^(1/k)) is what is graded.\n\nAlso note (professor): 2.11 and 2.12 assume the same 0.5 ms at N = 100 for every class, which would not normally be the case; real differences would usually be even larger.",
+      "rubric": [
+        "converts 1 minute to 60,000 ms (factor 120,000 over 0.5 ms)",
+        "linear: 12,000,000",
+        "N log N solved numerically ≈ 3.66 million",
+        "quadratic via square root of the time factor",
+        "cubic via cube root of the time factor"
+      ]
+    },
+    {
+      "id": "bigo-010",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "hw1",
+      "tags": [
+        "design",
+        "vector",
+        "merge",
+        "move-semantics",
+        "hw1-partC",
+        "exam1"
+      ],
+      "points": 15,
+      "prompt": "**(HW1 Part C)** You have two vectors, X and Y, of size n and m respectively, holding `Book` objects. Each Book has multiple data members, including a unique ISBN, a title, summary, author, icon, and other members of various types.\n\nYou have a list of ISBNs of size k, and you want to **move** all Books on that list from X to Y. X is sorted by ISBN, while Y is sorted by title. After moving, X and Y must still be sorted by ISBN and title, respectively.\n\nDescribe the most efficient solution you can think of, and analyze its complexity. Additionally, discuss all issues involved.",
+      "answer": "**Naive(ish) solution — for each of the k books:**\n* binary search X for the book (position p1): O(log n)\n* binary search Y for the place to insert (position p2): O(log m)\n* shift everything after p2 in Y to make room: O(m)\n* move the book (move semantics): O(1)\n* shift everything after p1 in X to close the gap: O(n)\n* Per book: log n + log m + m + 1 + n; total **k(m + n)** after dropping strictly lower terms.\n\n**Efficient solution — delete from X and insert into Y all at once**, so we cost each step for *all* books:\n1. Sort the list of ISBNs: **O(k log k)**.\n2. Traverse X once while constantly looking for the next ISBN on the sorted list (both are in order): **O(n)**.\n3. Move the books into a new list Z (O(1) each) and mark their slots in X for deletion: **O(k)**.\n4. Delete all marked books from X in one pass: **O(n)**.\n5. Sort the books in Z by title: **O(k log k)**.\n6. Merge Z with Y as in one merge step of merge sort: **O(m + k)** (can be done in place by appending the k books to the end of Y and doing an in-place merge, same complexity).\n* **Total: O(k log k + n + k + n + k log k + m + k) = O(k log k + n + m).**\n\n**Issues:**\n* **Move vs copy:** copying rather than moving does not add n, m or k terms but multiplies the per-book cost by the size of the dynamically allocated data in each Book. If a Book holds only a few primitives, copying would not change the complexity; if it contained the full text or a large bitmap, copying would be very inefficient. Moving is O(1).\n* Shifting in a vector is O(n)/O(m) *per* insertion/deletion — why batching beats the naive version (k(n+m) vs O(k log k + n + m)).\n* Edge cases: ISBN on the list not in X, duplicate ISBNs, k = 0, empty vectors.",
+      "rubric": [
+        "naive solution analyzed per step with total O(k(n+m))",
+        "efficient solution sorts the ISBN list: O(k log k)",
+        "single pass over X to find all books: O(n)",
+        "moves books to a temporary collection (O(1) each) and deletes the gaps from X in ONE pass: O(n)",
+        "sorts the moved books by title: O(k log k), then merges with Y: O(m + k)",
+        "final total O(k log k + n + m) with dominated terms removed",
+        "discusses move semantics vs copy cost (dynamic memory in Book) and states it does not change the n, m, k terms",
+        "mentions edge cases or other issues (shifting cost, duplicates, missing ISBNs)"
+      ]
+    },
+    {
+      "id": "bigo-011",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "exam-sample",
+      "tags": [
+        "printLots",
+        "list",
+        "vector",
+        "random-access",
+        "hw2-3.1",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "**(Sample exam question 3 / HW2 textbook 3.1)** You are given a list L and another list P containing integers sorted in ascending order. The operation `printLots(L, P)` prints the elements in L that are in the positions specified by P. For instance, if P = 1, 3, 4, 6, the elements in positions 1, 3, 4 and 6 in L are printed. Write the procedure `printLots(L, P)`. You may use only the public STL container operations. What is the running time of your procedure? What would the running time be if you used a vector instead of a list? Justify your answer for each.",
+      "answer": "**List version.** Because P is ascending we only ever move forward in L. Iterate through L once, stopping at each position in P to print the element. A `list` has no `.at()`, so keep track of the current index.\n\n```cpp\ntemplate <typename Object>\nvoid printLots( const std::list<Object> & L, const std::list<int> & P )\n{\n    auto itL = L.begin( );\n    int pos = 0;                                  // index of *itL\n    for( auto itP = P.begin( ); itP != P.end( ); ++itP )\n    {\n        while( itL != L.end( ) && pos < *itP )\n        {\n            ++itL;\n            ++pos;\n        }\n        if( itL == L.end( ) )\n            break;\n        std::cout << *itL << ' ';\n    }\n}\n```\nWe iterate once through L and once through P, so the total is **O(|L| + |P|) = O(|L|)** since L is at least as large as P (P can only usefully name positions that exist in L).\n\n**Vector version.** Iterate through P and print `L[*it]` (or `L.at(*it)`) directly. Vectors have random access, so each access is O(1): total **O(|P|)**. With a vector you don't have to iterate through L at all.",
+      "rubric": [
+        "list version advances through L only once using an iterator and a position counter (relies on P being sorted)",
+        "does not use an O(n) lookup (like std::next from begin) for every element of P",
+        "list complexity stated as O(|L| + |P|) = O(|L|)",
+        "vector version indexes L directly for each position in P",
+        "vector complexity stated as O(|P|) with justification of O(1) random access",
+        "code uses iterators/prefix ++ and compiles"
+      ]
+    },
+    {
+      "id": "bigo-012",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "textbook-2.3",
+      "tags": [
+        "limits",
+        "growth-rates",
+        "textbook-2.3",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "**(Textbook 2.3)** Which function grows faster: N log N or N^(1+ε)/log N, where ε > 0 is a constant? Prove your answer with a limit.",
+      "answer": "Compare f(N) = N log N with g(N) = N^(1+ε)/log N. Compute\n\nf/g = (N log N · log N) / N^(1+ε) = log² N / N^ε.\n\nSince log² N ∈ o(N^ε) for any ε > 0 (any power of a log grows more slowly than any positive power of N; e.g. by L'Hôpital twice: lim log²N/N^ε = lim [2 log N/(N ln 2)] / (ε N^(ε−1)) = lim (2/(ε ln 2))·log N/N^ε = … = 0), the limit is **0**. So f ∈ o(g): **N^(1+ε)/log N grows faster** than N log N.",
+      "rubric": [
+        "sets up the limit f/g (or g/f) and simplifies to log²N / N^ε",
+        "shows the limit is 0 using L'Hôpital or the 'power of log vs power of N' rule",
+        "concludes N^(1+ε)/log N grows faster"
+      ]
+    },
+    {
+      "id": "bigo-013",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "textbook-2.4",
+      "tags": [
+        "limits",
+        "log",
+        "textbook-2.4",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "**(Textbook 2.4)** Prove that for any constant k ≥ 1, log^k N ∈ o(N).",
+      "answer": "Show lim_{N→∞} log^k N / N = 0 by induction on k, using L'Hôpital (both numerator and denominator → ∞). Use log N = ln N / ln 2.\n\n*Base k = 1:* lim log N / N = lim (1/(N ln 2)) / 1 = lim 1/(N ln 2) = 0.\n\n*Step:* assume lim log^(k−1) N / N = 0. Then\nlim log^k N / N = lim [k·log^(k−1)N · 1/(N ln 2)] / 1 = (k/ln 2)·lim log^(k−1) N / N = (k/ln 2)·0 = 0.\n\nThe limit is 0, so by the limit rule log^k N ∈ o(N) (in particular O(N), Rule 3).",
+      "rubric": [
+        "uses the limit of the ratio log^k N / N",
+        "applies L'Hôpital correctly (derivative of log^k N is k·log^(k−1)N/(N ln 2))",
+        "uses induction (or repeated application) to reduce k and reaches 0",
+        "concludes o(N)"
+      ]
+    },
+    {
+      "id": "bigo-014",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "textbook-2.34",
+      "tags": [
+        "max-subarray",
+        "combinatorics",
+        "textbook-2.34",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "**(Textbook 2.34)** The inner loop of the cubic maximum-subarray algorithm (algorithm 1) performs N(N+1)(N+2)/6 iterations of the innermost statement; the quadratic version performs N(N+1)/2; the linear version performs N. What pattern is evident? Give a combinatoric explanation, and verify that the cubic count is correct for N = 4.",
+      "answer": "**Pattern:** N, N(N+1)/2, N(N+1)(N+2)/6 are the binomial coefficients **C(N,1), C(N+1,2), C(N+2,3)**.\n\n**Explanation:** in the cubic algorithm the innermost statement runs once for every triple with i ≤ k ≤ j (k visits positions i..j of each subarray [i, j]); in the quadratic algorithm once for each pair i ≤ j (each subarray); in the linear algorithm once for each j. Counting non-decreasing index sequences of length r from N positions (combinations *with repetition*) gives C(N + r − 1, r): r = 1 → N, r = 2 → N(N+1)/2, r = 3 → N(N+1)(N+2)/6.\n\n**Check N = 4:** C(6,3) = 20. Direct count: for each subarray [i, j] the k-loop runs j − i + 1 times: length-1 subarrays: 4·1 = 4; length 2: 3·2 = 6; length 3: 2·3 = 6; length 4: 1·4 = 4; total 20 ✓ = 4·5·6/6.",
+      "rubric": [
+        "identifies the binomial coefficients C(N,1), C(N+1,2), C(N+2,3)",
+        "explains counting non-decreasing index tuples / combinations with repetition",
+        "verifies N = 4 gives 20 by direct count or formula"
+      ]
+    },
+    {
+      "id": "bigo-015",
+      "type": "analysis",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "loops",
+        "halving",
+        "warm-up",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Give the tight Big-O running time (in terms of n) of each fragment, with a one-line justification.\n\n```cpp\n// (a)\nfor( int i = 0; i < n; i += 3 )\n    for( int j = 0; j < n; j += 5 )\n        ++count;\n\n// (b)\nfor( int i = 1; i < n; i *= 2 )\n    ++count;\n\n// (c)\nfor( int i = 1; i <= n; i *= 2 )\n    for( int j = 0; j < n; ++j )\n        ++count;\n\n// (d)\nfor( int i = 0; i < n; ++i )\n    ++count;\nfor( int j = 0; j < n; ++j )\n    for( int k = 0; k < 100; ++k )\n        ++count;\n```",
+      "answer": "(a) **O(n²)**: the outer loop runs n/3 times and the inner n/5 times; constant steps do not change the class: (n/3)(n/5) = n²/15.\n\n(b) **O(log n)**: i doubles each time, so the loop runs ⌈log₂ n⌉ times.\n\n(c) **O(n log n)**: the outer loop runs about log₂ n + 1 times (i = 1, 2, 4, …), and each time the inner loop does n iterations: n · log n.\n\n(d) **O(n)**: two *consecutive* parts: n, and n · 100 = 100n (the inner loop has a constant bound). Sum = 101n ∈ O(n) (nested loops multiply, but 100 is a constant).",
+      "rubric": [
+        "(a) O(n²) noting constant strides don't change the class",
+        "(b) O(log n) because i doubles",
+        "(c) O(n log n): log n outer iterations times n inner",
+        "(d) O(n): constant inner bound, consecutive parts add"
+      ]
+    },
+    {
+      "id": "bigo-016",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "loops",
+        "geometric-series",
+        "dependent-loops",
+        "log",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "Give the tight Big-O running time of each fragment (in terms of n) and justify. Be careful: not every fragment with a doubling loop is n log n.\n\n```cpp\n// (a)\nfor( int i = 1; i < n; i *= 2 )\n    for( int j = 0; j < i; ++j )\n        ++count;\n\n// (b)\nfor( int i = 1; i <= n; ++i )\n    for( int j = 1; j <= i; j *= 2 )\n        ++count;\n\n// (c)\nfor( int i = 1; i <= n; i *= 2 )\n    for( int j = 1; j <= n; j *= 2 )\n        ++count;\n\n// (d)\nfor( int i = 0; i < n; ++i )\n    for( int j = 1; j * j <= n; ++j )\n        ++count;\n```",
+      "answer": "(a) **O(n)**. For i = 1, 2, 4, …, 2^(k−1) (k ≈ log₂ n) the inner loop runs i times: 1 + 2 + 4 + … + 2^(k−1) = 2^k − 1 < 2n — a geometric series dominated by its last term. (Not n log n!)\n\n(b) **O(n log n)**. For fixed i the inner loop runs ⌊log₂ i⌋ + 1 times, so the total is Σ_{i=1}^{n} (log₂ i + 1) = log(n!) + n ∈ Θ(n log n). (Upper bound: n · log n; the lower bound also holds since half of the i are ≥ n/2.)\n\n(c) **O(log² n)**. Both loops run about log₂ n + 1 times and are independent: (log n)(log n).\n\n(d) **O(n√n) = O(n^1.5)**. The inner loop runs while j² ≤ n, i.e. ⌊√n⌋ times, independent of i; total n · √n.",
+      "rubric": [
+        "(a) O(n) via the geometric sum 1 + 2 + … + n/2 < n",
+        "(b) O(n log n) via Σ log i (or n outer × log n inner upper bound plus justification of tightness)",
+        "(c) O(log² n) (product of two logarithmic loops)",
+        "(d) O(n√n) recognizing inner bound √n",
+        "each answer justified with counting, not just stated"
+      ]
+    },
+    {
+      "id": "bigo-017",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "loops",
+        "harmonic",
+        "if-else",
+        "early-break",
+        "dependent-loops",
+        "exam1"
+      ],
+      "points": 14,
+      "prompt": "Give the tight Big-O running time of each fragment in terms of n (worst case) and justify.\n\n```cpp\n// (a)  harmonic-style\nfor( int i = 1; i <= n; ++i )\n    for( int j = i; j <= n; j += i )\n        ++count;\n\n// (b)  halving loop with a linear inner loop\nint m = n;\nwhile( m > 1 )\n{\n    for( int k = 0; k < m; ++k )\n        ++count;\n    m /= 2;\n}\n\n// (c)  if / else\nfor( int i = 0; i < n; ++i )\n{\n    if( i % 2 == 0 )\n        for( int j = 0; j < n; ++j )\n            ++count;\n    else\n        ++count;\n}\n\n// (d)  early break\nfor( int i = 0; i < n; ++i )\n    for( int j = 0; j < n; ++j )\n    {\n        if( j * j > i )\n            break;\n        ++count;\n    }\n\n// (e)\nfor( long long x = 2; x < n; x = x * x )\n    ++count;\n```",
+      "answer": "(a) **O(n log n)**. For a given i the inner loop does about n/i iterations (j = i, 2i, 3i, …). Total ≈ Σ_{i=1}^{n} n/i = n·H_n ≈ n ln n (harmonic series).\n\n(b) **O(n)**. The work is n + n/2 + n/4 + … ≤ 2n — geometric (the log n iterations of the while loop are *not* each n).\n\n(c) **O(n²)**. By the if/else rule the cost is the test plus the *larger* branch: n for even i. Even values of i occur n/2 times, so (n/2)·n + (n/2)·1 ∈ Θ(n²). (Taking the max branch is exact here.)\n\n(d) **O(n^1.5)**. For a given i the inner loop stops at the first j with j² > i, i.e. after about √i + 1 iterations (and never more than n). Total Σ_{i<n} √i ≈ (2/3)n^1.5. The break does not make this O(n²) — and the answer is tight.\n\n(e) **O(log log n)**. x takes the values 2, 4, 16, 256, 65536, …: x = 2^(2^t) after t steps; it exceeds n when 2^t > log n, i.e. after about log log n steps.",
+      "rubric": [
+        "(a) O(n log n) from Σ n/i (harmonic)",
+        "(b) O(n) from the geometric sum n + n/2 + n/4 + …",
+        "(c) O(n²): even i cost n each, n/2 times",
+        "(d) O(n^1.5) with Σ √i, explaining the break limits the inner loop",
+        "(e) O(log log n) (squaring each step)",
+        "no loose bounds given"
+      ]
+    },
+    {
+      "id": "bigo-018",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "stl",
+        "hidden-costs",
+        "vector",
+        "list",
+        "set",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "Give the tight Big-O running time in terms of n for each fragment. Assume `n` elements are involved and each STL operation has its standard complexity.\n\n```cpp\n// (a)\nstd::vector<int> v;\nfor( int i = 0; i < n; ++i )\n    v.push_back( i );\n\n// (b)\nstd::vector<int> v;\nfor( int i = 0; i < n; ++i )\n    v.insert( v.begin( ), i );\n\n// (c)\nstd::list<int> lst;\nfor( int i = 0; i < n; ++i )\n    lst.push_front( i );\n\n// (d)  v holds n even numbers\nauto it = v.begin( );\nwhile( it != v.end( ) )\n{\n    if( *it % 2 == 0 )\n        it = v.erase( it );\n    else\n        ++it;\n}\n\n// (e)  lst is a std::list<int> of size n\nfor( int i = 0; i < n; ++i )\n    std::cout << *std::next( lst.begin( ), i ) << ' ';\n\n// (f)\nstd::set<int> s;\nfor( int i = 0; i < n; ++i )\n    s.insert( i );\n```\nAlso: how would (d) change if `v` were a `std::list<int>`?",
+      "answer": "(a) **O(n)** total: `push_back` is O(1) *amortized* (an occasional reallocation copies all elements, but doubling makes the total O(n)).\n\n(b) **O(n²)**: each `insert` at the front shifts all existing elements: 0 + 1 + … + (n−1) = n(n−1)/2 moves.\n\n(c) **O(n)**: `push_front` on a list is O(1).\n\n(d) **O(n²)**: every element is erased; `erase` at the front of a vector shifts all the remaining elements: (n−1) + (n−2) + … ⇒ n²/2. (With a `std::list`, `erase(it)` is O(1) given the iterator, so the loop is **O(n)**.)\n\n(e) **O(n²)**: `std::next(lst.begin(), i)` walks i nodes on a bidirectional iterator: Σ i = n(n−1)/2. (Iterating with one running iterator would be O(n).)\n\n(f) **O(n log n)**: each insert into a balanced BST of size ≤ n is O(log n).",
+      "rubric": [
+        "(a) O(n) and uses 'amortized'",
+        "(b) O(n²) because insert at begin shifts all elements",
+        "(c) O(n)",
+        "(d) O(n²) for vector (repeated shifting) and O(n) for list",
+        "(e) O(n²) because next() on a list costs O(i)",
+        "(f) O(n log n)"
+      ]
+    },
+    {
+      "id": "bigo-019",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "recursion",
+        "recurrence",
+        "divide-and-conquer",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "Write a recurrence for each function's running time T(n) (count calls and work), then give its tight Big-O.\n\n```cpp\nint f1( int n ) { if( n <= 1 ) return 1; return f1( n / 2 ) + 1; }\n\nint f2( int n ) { if( n <= 1 ) return 1; return f2( n / 2 ) + f2( n / 2 ); }\n\nint f3( int n )\n{\n    if( n <= 1 ) return 1;\n    int s = 0;\n    for( int i = 0; i < n; ++i )\n        ++s;\n    return f3( n / 2 ) + f3( n / 2 ) + s;\n}\n\nint f4( int n ) { if( n <= 1 ) return 1; return f4( n - 1 ) + f4( n - 1 ); }\n```",
+      "answer": "* **f1:** T(n) = T(n/2) + 1, T(1) = 1. Unroll: T(n) = T(n/4) + 2 = … = T(1) + log₂ n ⇒ **O(log n)** (one half-size call + constant).\n* **f2:** T(n) = 2T(n/2) + 1. Unroll: 2^k·T(1) + (2^k − 1) with 2^k = n ⇒ 2n − 1 ⇒ **O(n)**. (Two half-size calls, but the work per call is constant, so the recursion tree has ~2n nodes.)\n* **f3:** T(n) = 2T(n/2) + n. Each level of the recursion tree does n total work (e.g. level j has 2^j calls each doing n/2^j), and there are log₂ n + 1 levels ⇒ **O(n log n)** (same recurrence as the divide-and-conquer maximum subarray algorithm).\n* **f4:** T(n) = 2T(n−1) + 1, T(0) = T(1) = 1. The input only shrinks by 1 but the number of calls doubles: T(n) ≈ 2^n ⇒ **O(2^n)** (exponential — like fib, \"terrible recursion\").",
+      "rubric": [
+        "f1: recurrence T(n/2)+1 and O(log n)",
+        "f2: recurrence 2T(n/2)+1 and O(n)",
+        "f3: recurrence 2T(n/2)+n and O(n log n), explaining n work per level × log n levels",
+        "f4: recurrence 2T(n−1)+1 and O(2^n)"
+      ]
+    },
+    {
+      "id": "bigo-020",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "recursion",
+        "recurrence",
+        "memoization",
+        "fib",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "Analyze each function: give the recurrence (if any) and a tight Big-O for the running time in terms of n.\n\n```cpp\n// (a)\nint g1( int n )\n{\n    if( n <= 1 ) return 0;\n    int s = 0;\n    for( int i = 0; i < n; ++i )\n        ++s;\n    return s + g1( n - 1 );\n}\n\n// (b)\nint g2( int n )\n{\n    if( n <= 1 ) return 0;\n    int s = 0;\n    for( int i = 0; i < n; ++i )\n        ++s;\n    return s + g2( n / 2 );\n}\n\n// (c)\nint g3( int n )\n{\n    if( n <= 1 ) return 1;\n    return g3( n / 3 ) + g3( n / 3 ) + g3( n / 3 );\n}\n\n// (d)  memo has size n + 1, filled with -1; call fibMemo( n, memo )\nlong long fibMemo( int n, std::vector<long long> & memo )\n{\n    if( n <= 1 ) return 1;\n    if( memo[ n ] != -1 ) return memo[ n ];\n    memo[ n ] = fibMemo( n - 1, memo ) + fibMemo( n - 2, memo );\n    return memo[ n ];\n}\n```\nFor (d), also say why it is so much faster than the book's `fib`.",
+      "answer": "(a) T(n) = T(n−1) + n ⇒ T(n) = n + (n−1) + … + 2 ≈ n²/2 ⇒ **O(n²)**.\n\n(b) T(n) = T(n/2) + n ⇒ n + n/2 + n/4 + … < 2n (geometric series) ⇒ **O(n)**. (Only one recursive call, and the work shrinks by half each level.)\n\n(c) T(n) = 3T(n/3) + 1 ⇒ the recursion tree has 1 + 3 + 9 + … + n = (3n − 1)/2 nodes ⇒ **O(n)**.\n\n(d) Each value k ∈ [2, n] is computed at most once (the first call fills memo[k]; later calls return in O(1)), with O(1) work per fill ⇒ **O(n)** time (and O(n) space for memo plus O(n) recursion depth). The book's `fib` has T(n) = T(n−1) + T(n−2) + 2 ⇒ exponential (≥ (3/2)^n) because it recomputes the same subproblems; memoization removes the redundant work (\"compound interest rule\").",
+      "rubric": [
+        "(a) T(n)=T(n−1)+n gives O(n²)",
+        "(b) T(n)=T(n/2)+n gives O(n) by geometric series (not n log n)",
+        "(c) T(n)=3T(n/3)+1 gives O(n)",
+        "(d) O(n) because each subproblem is computed once",
+        "explains the exponential redundancy of plain fib"
+      ]
+    },
+    {
+      "id": "bigo-021",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "recurrence",
+        "unrolling",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "Solve each recurrence by **unrolling** (repeated substitution). Assume n = 2^k where needed. Give the closed form and the tight Big-O.\n\na. T(n) = T(n/2) + 1, T(1) = 1\nb. T(n) = T(n−1) + n, T(1) = 1\nc. T(n) = 2T(n−1) + 1, T(0) = 0\nd. T(n) = T(n/2) + n, T(1) = 1",
+      "answer": "a. T(n) = T(n/2) + 1 = T(n/4) + 2 = … = T(n/2^j) + j. At j = k = log₂ n: T(n) = T(1) + log₂ n = **log₂ n + 1 ∈ O(log n)**.\n\nb. T(n) = n + T(n−1) = n + (n−1) + T(n−2) = … = n + (n−1) + … + 2 + T(1) = **n(n+1)/2 ∈ O(n²)**.\n\nc. T(n) = 2T(n−1) + 1 = 2(2T(n−2) + 1) + 1 = 4T(n−2) + 3 = 8T(n−3) + 7 = … = 2^n·T(0) + (2^n − 1) = **2^n − 1 ∈ O(2^n)**.\n\nd. T(n) = n + T(n/2) = n + n/2 + T(n/4) = … = n + n/2 + … + 2 + T(1) = (2n − 2) + 1 = **2n − 1 ∈ O(n)** (geometric series).",
+      "rubric": [
+        "a: shows the pattern T(n/2^j) + j and concludes O(log n) with closed form log₂ n + 1",
+        "b: sums n + (n−1) + … = n(n+1)/2, O(n²)",
+        "c: finds the 2^j T(n−j) + (2^j − 1) pattern and O(2^n)",
+        "d: geometric series gives 2n − 1, O(n)"
+      ]
+    },
+    {
+      "id": "bigo-022",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "recurrence",
+        "induction",
+        "divide-and-conquer",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "Consider the divide-and-conquer recurrence from maximum subarray algorithm 3: T(1) = 1, T(n) = 2T(n/2) + n for n a power of 2.\n\na. Unroll it to get a closed form in terms of n = 2^k.\nb. Prove your closed form by induction on k.\nc. Conclude the Big-O. Then explain in one or two sentences why the result is still valid when n is not a power of 2.",
+      "answer": "**a. Unrolling.** T(n) = 2T(n/2) + n = 2[2T(n/4) + n/2] + n = 4T(n/4) + 2n = 8T(n/8) + 3n = … = 2^j·T(n/2^j) + j·n. At j = k (n/2^k = 1): T(n) = n·T(1) + k·n = **n(k + 1) = n log₂ n + n**.\n(Check with the book: T(2) = 4 = 2·2, T(4) = 12 = 4·3, T(8) = 32 = 8·4, T(16) = 80 = 16·5.)\n\n**b. Induction on k** (n = 2^k). Claim: T(2^k) = 2^k(k + 1).\n*Base k = 0:* T(1) = 1 = 2⁰(0 + 1) ✓.\n*Step:* assume T(2^(k−1)) = 2^(k−1)·k. Then T(2^k) = 2·T(2^(k−1)) + 2^k = 2·2^(k−1)·k + 2^k = 2^k·k + 2^k = 2^k(k + 1) ✓. ∎\n\n**c.** T(n) = n log₂ n + n ∈ **O(n log n)** (lower-order term n dropped).\nFor other n: the recursion really uses ⌊n/2⌋ and ⌈n/2⌉; the analysis \"is really valid only when N is a power of 2, … a somewhat more complicated analysis is required, but the Big-Oh result remains unchanged\" (T is monotone, so n lies between two powers of 2 and is sandwiched by T(2^⌊log n⌋) and T(2^⌈log n⌉), both Θ(n log n)).",
+      "rubric": [
+        "unrolls to 2^j T(n/2^j) + jn",
+        "reaches T(n) = n log n + n (n(k+1))",
+        "base case k = 0 verified",
+        "inductive step shows 2·2^(k−1)·k + 2^k = 2^k(k+1)",
+        "concludes O(n log n)",
+        "explains non-power-of-2 case: Big-O unchanged (monotonic/sandwich or book's remark)"
+      ]
+    },
+    {
+      "id": "bigo-023",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-2.4",
+      "tags": [
+        "exponentiation",
+        "recursion",
+        "recurrence",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "The efficient exponentiation routine from the book is:\n\n```cpp\nlong long pow( long long x, int n )\n{\n    if( n == 0 ) return 1;\n    if( n == 1 ) return x;\n    if( isEven( n ) )\n        return pow( x * x, n / 2 );\n    else\n        return pow( x * x, n / 2 ) * x;\n}\n```\na. The book says the following replacement for the `isEven` return line is \"bad even though it looks correct\": `return pow( x, n / 2 ) * pow( x, n / 2 );`. Why is it bad? Write its recurrence for the number of multiplications and give the new running time.\nb. Also explain why `return pow( pow( x, 2 ), n / 2 );` is incorrect.\nc. For the original routine, how many multiplications does `pow(x, 100)` perform? Give the general bound in Big-O.",
+      "answer": "**a.** The new version makes **two** recursive calls of size n/2 instead of one. The number of multiplications satisfies M(n) = 2M(n/2) + 1 (one multiplication to combine), M(1) = 0. Unrolling: M(n) = 2^k·M(1) + (2^k − 1) = n − 1 ⇒ **O(n)** — as bad as the naive algorithm (n−1 multiplications); the O(log n) is lost because the same subproblem is computed twice.\n\n**b.** `pow( pow( x, 2 ), n / 2 )`: when n = 2 the inner call is `pow(x, 2)` — the exponent does not shrink — so the recursion never makes progress (infinite recursion/stack overflow).\n\n**c.** 100 = 1100100₂. Each halving step with n > 1 does one squaring `x*x`; if n is odd there is one more multiplication by x. Chain: 100 → 50 → 25 → 12 → 6 → 3 → 1: steps with n > 1: 100, 50, 25, 12, 6, 3 = 6 squarings; odd values among them: 25 and 3 = 2 extra. Total **8 multiplications** (= ⌊log₂ 100⌋ + popcount(100) − 1 = 6 + 3 − 1). In general at most 2 multiplications per halving ⇒ **≤ 2 log₂ n = O(log n)**.",
+      "rubric": [
+        "a: identifies two half-size calls, recurrence 2M(n/2)+1 and O(n)",
+        "b: explains no progress when n = 2 (infinite recursion)",
+        "c: counts 6 squarings + 2 odd-step multiplications = 8",
+        "c: states O(log n) / at most 2 log n multiplications"
+      ]
+    },
+    {
+      "id": "bigo-024",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "ordering",
+        "growth-rates",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Order the following functions from **slowest-growing to fastest-growing**. Group together (with braces) any functions that have the same growth rate (Θ of each other). Briefly justify the two or three least obvious placements.\n\nA. N!  B. 4^N  C. log₂(N³)  D. 2^(N+3)  E. N^1.01  F. (log N)²  G. 5N + 100  H. 2^(log₂ N)  I. N log N  J. 10⁶  K. N^(1/3)  L. N²/log N  M. 2^N",
+      "answer": "**J < C < F < K < { G, H } < I < E < L < { D, M } < B < A**\n\ni.e. 10⁶ < log₂(N³) < (log N)² < N^(1/3) < {5N + 100, 2^(log₂ N)} < N log N < N^1.01 < N²/log N < {2^(N+3), 2^N} < 4^N < N!\n\nJustifications:\n* log₂(N³) = 3 log N ∈ Θ(log N), below (log N)² (one more log factor) and below every positive power of N such as N^(1/3) (Rule 3).\n* 2^(log₂ N) = N, so H ∈ Θ(N), the same class as 5N + 100.\n* N log N ∈ o(N^1.01): dividing by N, compare log N with N^0.01 — any positive power of N beats a log.\n* N^1.01 ∈ o(N²/log N): dividing by N, compare N^0.01 with N/log N; N/log N is much bigger.\n* 2^(N+3) = 8·2^N, same class as 2^N; 4^N = (2^N)² is faster (ratio 2^N → ∞); N! beats every c^N.",
+      "rubric": [
+        "constants/logs first: J < C < F in the right order",
+        "K (N^(1/3)) placed after the log powers and before N",
+        "G and H grouped as the same class (2^(log₂ N) = N)",
+        "I < E < L in that order with a justification for N^1.01 vs N log N",
+        "D and M grouped as the same class (2^(N+3) = 8·2^N)",
+        "4^N before N! and both after the polynomial group"
+      ]
+    },
+    {
+      "id": "bigo-025",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "true-false",
+        "big-o",
+        "properties",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "True or false? Justify each in one or two sentences (a counterexample for a false statement, the definition or a limit for a true one).\n\na. 2^(N+1) ∈ O(2^N)\nb. 2^(2N) ∈ O(2^N)\nc. If f(N) ∈ O(g(N)) then 2^(f(N)) ∈ O(2^(g(N)))\nd. log₂ N ∈ Θ(log₁₀ N)\ne. (N + 1)! ∈ O(N!)\nf. N² ∈ o(N²) but N ∈ o(N²)\ng. If T(N) ∈ O(N²) then an algorithm with running time T(N) always takes longer than an O(N) algorithm on inputs of size 10⁶.",
+      "answer": "a. **True.** 2^(N+1) = 2·2^N, so c = 2 works (it is in fact Θ(2^N)).\n\nb. **False.** 2^(2N) = 4^N = 2^N·2^N, so 2^(2N)/2^N = 2^N → ∞; no constant c can bound it.\n\nc. **False.** f(N) = 2N ∈ O(N) = O(g) with g(N) = N, but 2^(2N) = 4^N ∉ O(2^N) (see b). Big-O hides the constant factor, which becomes an exponent base when it sits in an exponent.\n\nd. **True.** Change of base: log₂ N = log₁₀ N / log₁₀ 2 = (≈ 3.32)·log₁₀ N, a constant multiple.\n\ne. **False.** (N+1)! = (N+1)·N!, ratio N + 1 → ∞.\n\nf. **False as written (first part).** N² ∈ o(N²) is false: little-o means *strictly* slower growth and N²/N² → 1 ≠ 0 (N² ∈ Θ(N²)). The second part is true: N/N² → 0.\n\ng. **False.** Big-O is only an upper bound: the O(N²) algorithm's real time may be linear or smaller, and the O(N) algorithm may have a huge constant; growth rates say nothing about specific inputs. (Only for large enough N and *tight* bounds with comparable constants can we say one is slower.)",
+      "rubric": [
+        "a true with c = 2",
+        "b false: ratio 2^N unbounded",
+        "c false with counterexample f = 2N, g = N",
+        "d true (change of base = constant factor)",
+        "e false: ratio N + 1",
+        "f identifies that N² ∉ o(N²) because little-o is strict",
+        "g false: Big-O is an upper bound / constants matter"
+      ]
+    },
+    {
+      "id": "bigo-026",
+      "type": "proof",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "proof",
+        "definition",
+        "c-and-n0",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Using the formal definition of Big-O, prove that 3N² + 10N + 5 ∈ O(N²) by giving explicit constants c and n₀ and showing the inequality holds. Then prove that N² ∉ O(N).",
+      "answer": "**Part 1.** We need c > 0 and n₀ such that 3N² + 10N + 5 ≤ c·N² for all N ≥ n₀.\nFor N ≥ 1 we have 10N ≤ 10N² and 5 ≤ 5N², so\n3N² + 10N + 5 ≤ 3N² + 10N² + 5N² = 18N².\nChoose **c = 18, n₀ = 1**. ∎\n(Another valid choice: c = 4, n₀ = 11, since 3N² + 10N + 5 ≤ 4N² ⇔ N² ≥ 10N + 5, true for N ≥ 11: 121 ≥ 115, but false for N = 10.)\n\n**Part 2.** Suppose, for contradiction, N² ≤ c·N for all N ≥ n₀. Dividing by N > 0 gives N ≤ c for all N ≥ n₀. But take N = max(n₀, ⌈c⌉ + 1): then N > c, a contradiction. So no such c, n₀ exist and N² ∉ O(N). ∎",
+      "rubric": [
+        "states the definition (∃ c, n₀ with T ≤ c·f for N ≥ n₀)",
+        "bounds each lower-order term by a multiple of N² for N ≥ 1 (or solves for n₀)",
+        "gives explicit valid constants such as c = 18, n₀ = 1 (or c = 4, n₀ = 11)",
+        "proves N² ∉ O(N) by contradiction, choosing N larger than c and n₀"
+      ]
+    },
+    {
+      "id": "bigo-027",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "proof",
+        "summation",
+        "theta",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Prove that Σ_{i=1}^{N} i² ∈ Θ(N³) **without** using the closed form N(N+1)(2N+1)/6. Give explicit constants for the upper bound (O) and the lower bound (Ω).",
+      "answer": "**Upper bound (O).** Each of the N terms is at most N², so Σ i² ≤ N·N² = N³. Take **c = 1, n₀ = 1**.\n\n**Lower bound (Ω).** Keep only the terms with i ≥ N/2 (all terms are positive, so dropping the others only decreases the sum). There are at least N/2 such terms (i from ⌈N/2⌉ to N is N − ⌈N/2⌉ + 1 ≥ N/2 terms), and each is at least (N/2)² = N²/4. So Σ i² ≥ (N/2)·(N²/4) = N³/8. Take **c = 1/8, n₀ = 1**.\n\nSince Σ i² ≤ N³ and Σ i² ≥ N³/8 for all N ≥ 1, the sum is in O(N³) and Ω(N³), hence **Θ(N³)**. ∎",
+      "rubric": [
+        "upper bound: N terms each ≤ N² gives ≤ N³ with constants",
+        "lower bound: restricts to the top half of the terms (≥ N/2 terms, each ≥ N²/4)",
+        "obtains ≥ N³/8 with valid constants",
+        "concludes Θ(N³) from O and Ω"
+      ]
+    },
+    {
+      "id": "bigo-028",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "proof",
+        "big-o",
+        "transitivity",
+        "rule-1",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Using only the definition of Big-O, prove:\n\na. If f(N) ∈ O(g(N)) and g(N) ∈ O(h(N)), then f(N) ∈ O(h(N)).\nb. (Rule 1a) If T₁(N) ∈ O(f(N)) and T₂(N) ∈ O(g(N)), then T₁(N) + T₂(N) ∈ O(max(f(N), g(N))), assuming f and g are positive.",
+      "answer": "**a.** By definition there are c₁, n₁ with f(N) ≤ c₁·g(N) for N ≥ n₁, and c₂, n₂ with g(N) ≤ c₂·h(N) for N ≥ n₂. For N ≥ n₀ = max(n₁, n₂):\nf(N) ≤ c₁·g(N) ≤ c₁·c₂·h(N).\nSo c = c₁c₂ and n₀ = max(n₁, n₂) witness f ∈ O(h). ∎\n\n**b.** There are c₁, n₁ with T₁ ≤ c₁f for N ≥ n₁ and c₂, n₂ with T₂ ≤ c₂g for N ≥ n₂. For N ≥ n₀ = max(n₁, n₂), with M(N) = max(f(N), g(N)) (so f ≤ M and g ≤ M):\nT₁ + T₂ ≤ c₁f + c₂g ≤ c₁M + c₂M = (c₁ + c₂)·M(N).\nSo c = c₁ + c₂ and n₀ = max(n₁, n₂) witness T₁ + T₂ ∈ O(max(f, g)). ∎\n\n(This is why consecutive statements \"add, and the maximum counts\".)",
+      "rubric": [
+        "a: writes both definitions with their constants",
+        "a: takes n₀ as the max of the two thresholds and c = c₁c₂",
+        "b: bounds both functions by the max and adds the constants",
+        "b: gives c = c₁ + c₂ and n₀ = max(n₁, n₂)"
+      ]
+    },
+    {
+      "id": "bigo-029",
+      "type": "proof",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "proof",
+        "factorial",
+        "log",
+        "theta",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "Prove that log₂(N!) ∈ Θ(N log N). (Hint: bound N! from above by N^N, and from below by keeping only its largest N/2 factors.)",
+      "answer": "**Upper bound.** N! = 1·2·…·N ≤ N·N·…·N = N^N, so log₂(N!) ≤ N log₂ N. Constants **c = 1, n₀ = 1**.\n\n**Lower bound.** Keep only the factors from ⌈N/2⌉ to N (there are at least N/2 of them, each ≥ N/2); the dropped factors are ≥ 1, so N! ≥ (N/2)^(N/2). Therefore\nlog₂(N!) ≥ (N/2)·log₂(N/2) = (N/2)(log₂ N − 1).\nFor N ≥ 4, log₂ N ≥ 2, so log₂ N − 1 ≥ (1/2) log₂ N, giving log₂(N!) ≥ (N/4) log₂ N. Constants **c = 1/4, n₀ = 4**.\n\n(Check: log₂(4!) = 4.58 ≥ (4/4)·2 = 2 ✓.) Both bounds hold, so log₂(N!) ∈ Θ(N log N). ∎\n\n(Consequence: Σ_{i=1}^{N} log i ∈ Θ(N log N), the sum that appears in fragment `for i<n; for(j=1;j<=i;j*=2)`.)",
+      "rubric": [
+        "upper bound via N! ≤ N^N giving ≤ N log N",
+        "lower bound via the top N/2 factors each ≥ N/2 giving N! ≥ (N/2)^(N/2)",
+        "simplifies (N/2)(log N − 1) ≥ (N/4) log N for N ≥ 4 (or an equivalent valid bound)",
+        "concludes Θ(N log N)"
+      ]
+    },
+    {
+      "id": "bigo-030",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "limits",
+        "l-hopital",
+        "growth-rates",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "For each pair, use the **limit method** (L'Hôpital's rule where needed) to decide whether f ∈ o(g), f ∈ Θ(g), or g ∈ o(f). Show the limit.\n\na. f(N) = N log N, g(N) = N^1.5\nb. f(N) = N^10, g(N) = 2^N\nc. f(N) = N log(N²), g(N) = N log N\nd. f(N) = 2^(N/2), g(N) = 2^N\ne. f(N) = log² N, g(N) = √N",
+      "answer": "Let L = lim f/g.\n\na. f/g = log N / √N. L'Hôpital: (1/(N ln 2)) / (1/(2√N)) = 2/(ln 2·√N) → 0. So **f ∈ o(g)**: N^1.5 grows faster.\n\nb. N^10/2^N: apply L'Hôpital repeatedly, 10 times, until the numerator is the constant 10!: lim 10!/( (ln 2)^10·2^N ) = 0. So **f ∈ o(g)**: the exponential grows faster than any polynomial.\n\nc. f/g = N·2 log N/(N log N) = 2. A finite non-zero constant ⇒ **f ∈ Θ(g)** (same growth rate).\n\nd. f/g = 2^(N/2)/2^N = 2^(−N/2) → 0. So **f ∈ o(g)**: 2^N grows faster.\n\ne. log²N/√N: L'Hôpital: [2 log N·(1/(N ln 2))]/(1/(2√N)) = (4/ln 2)·log N/√N, and by (a) log N/√N → 0. So L = 0 and **f ∈ o(g)**: √N grows faster.",
+      "rubric": [
+        "a: sets up log N/√N and obtains 0 ⇒ g faster",
+        "b: repeated L'Hôpital (or the exponential-beats-polynomial rule) gives 0",
+        "c: ratio is the constant 2 ⇒ Θ",
+        "d: ratio 2^(−N/2) → 0 ⇒ f ∈ o(g)",
+        "e: obtains 0 ⇒ log² N ∈ o(√N)",
+        "uses the correct conclusion rule (0 → o, constant → Θ, ∞ → ω)"
+      ]
+    },
+    {
+      "id": "bigo-031",
+      "type": "analysis",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "scaling",
+        "extrapolation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "An algorithm takes **2 ms** for an input of size N = 1000. Assuming T(N) = c·f(N) with negligible lower-order terms:\n\na. If it is O(N²), how long will it take for N = 5000?\nb. If it is O(N²), what is the largest N it can handle in 1 second?\nc. If it is O(N log N), how long will it take for N = 10⁶? (Use the ratio of N log N values.)\nd. If it is O(N log N), what happens to the running time (approximately) if you **double** N?",
+      "answer": "a. Quadratic: factor (5000/1000)² = 25 ⇒ 2 ms · 25 = **50 ms**.\n\nb. 1 s = 1000 ms = 500 × 2 ms ⇒ N²-factor 500 ⇒ N = 1000·√500 ≈ **22,361**.\n\nc. Ratio = (10⁶·log 10⁶)/(10³·log 10³) = 1000 · (6/3) = 2000 (log₂ or log₁₀ gives the same ratio) ⇒ 2 ms · 2000 = **4000 ms = 4 s**.\n\nd. T(2N)/T(N) = (2N·log 2N)/(N log N) = 2(1 + 1/log N): slightly more than double (for N = 1000, log₂ N ≈ 10: ×2.2).",
+      "rubric": [
+        "a: 50 ms using the factor 5² = 25",
+        "b: converts 1 s to 1000 ms, factor 500, N ≈ 22,361",
+        "c: uses the ratio of N log N values (= 2000) for 4 s",
+        "d: slightly more than doubles (2(1 + 1/log N))"
+      ]
+    },
+    {
+      "id": "bigo-032",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "scaling",
+        "exponential",
+        "hardware-speedup",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "a. An O(2^N) algorithm takes 1 second for N = 30. How long does it take for N = 40? For N = 50 (give the answer in a sensible unit)?\n\nb. You buy a computer that is **1000 times faster** and keep the same time budget. By roughly what factor (or amount) can you increase the problem size N if the algorithm's running time is: (i) linear, (ii) quadratic, (iii) cubic, (iv) 2^N?",
+      "answer": "a. Each +1 in N doubles the time. N = 40: 2^10 = 1024 s ≈ **17 minutes**. N = 50: 2^20 = 1,048,576 s ≈ **12.1 days**.\n\nb. Let N' be the new size with the same budget: f(N')/1000 = f(N).\n* (i) linear: N' = 1000·N (×1000).\n* (ii) quadratic: N'² = 1000N² ⇒ N' = √1000·N ≈ **31.6 N**.\n* (iii) cubic: N'³ = 1000N³ ⇒ N' = 10N (**×10**).\n* (iv) 2^N: 2^(N') = 1000·2^N ⇒ N' = N + log₂ 1000 ≈ **N + 10** (an *additive* gain of about 10 — a thousand-fold faster computer barely helps an exponential algorithm).",
+      "rubric": [
+        "a: doubles per +1 in N giving 1024 s ≈ 17 min for N = 40",
+        "a: 2^20 s ≈ 12 days for N = 50",
+        "b: linear ×1000, quadratic ×√1000 ≈ 31.6, cubic ×10",
+        "b: exponential gains only log₂(1000) ≈ 10 additional units of N"
+      ]
+    },
+    {
+      "id": "bigo-033",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-2.19",
+      "tags": [
+        "max-subarray",
+        "coding",
+        "kadane",
+        "textbook-2.19",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Write an **O(n)** function that returns, in a single object, the maximum contiguous subarray sum of a `std::vector<int>` **and** the indices of the subarray achieving it. Use the textbook convention that the empty subarray is allowed, so if all elements are negative the sum is 0 (use start = 0, end = -1 for the empty subarray). State the running time and the extra space.\n\n```cpp\nstruct MaxSubResult\n{\n    int sum;\n    int start;   // index of first element of the best subarray\n    int end;     // index of last element (inclusive)\n};\nMaxSubResult maxSubarray( const std::vector<int> & a );\n```\nExample: for {-2, 11, -4, 13, -5, -2} the result is sum 20, start 1, end 3.",
+      "answer": "Modify algorithm 4: remember where the current running subarray starts.\n\n```cpp\nMaxSubResult maxSubarray( const std::vector<int> & a )\n{\n    MaxSubResult best{ 0, 0, -1 };          // empty subarray, sum 0\n    int thisSum = 0;\n    int thisStart = 0;                      // start of the current running subarray\n\n    for( int j = 0; j < static_cast<int>( a.size( ) ); ++j )\n    {\n        thisSum += a[ j ];\n\n        if( thisSum > best.sum )            // new best: [thisStart, j]\n        {\n            best.sum = thisSum;\n            best.start = thisStart;\n            best.end = j;\n        }\n        else if( thisSum < 0 )              // a negative prefix never helps:\n        {                                   // restart right after j\n            thisSum = 0;\n            thisStart = j + 1;\n        }\n    }\n    return best;\n}\n```\nTrace on {-2, 11, -4, 13, -5, -2}: j=0: thisSum −2 → reset, thisStart = 1; j=1: 11 > 0 → best = (11, 1, 1); j=2: 7; j=3: 20 > 11 → best = (20, 1, 3); j=4: 15; j=5: 13 → result (20, 1, 3).\n\n**Time O(n)** (one pass, O(1) work per element), **extra space O(1)**.",
+      "rubric": [
+        "single loop over the array (O(n))",
+        "keeps a start index for the running subarray",
+        "updates best sum, start and end when the running sum exceeds the best",
+        "resets the running sum to 0 and sets the start to j + 1 when the running sum becomes negative",
+        "empty/all-negative case returns sum 0 (start 0, end −1)",
+        "states O(n) time and O(1) extra space"
+      ]
+    },
+    {
+      "id": "bigo-034",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "max-subarray",
+        "coding",
+        "variation",
+        "edge-cases",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "The textbook's maximum subarray algorithms return 0 when every element is negative (the empty subarray is allowed). Write an **O(n) time, O(1) space** function that returns the maximum sum of a **non-empty** contiguous subarray of a non-empty `std::vector<int>`.\n\nExamples: {-3, -1, -2} → −1; {2, -5, 3} → 3; {1, 2, -1, 4} → 6.\n\nExplain in one sentence why you cannot just use the textbook's `maxSubSum4` unchanged.",
+      "answer": "Let `cur` be the best sum of a non-empty subarray *ending* at the current element: either start fresh at the element or extend the previous one.\n\n```cpp\nint maxSubarrayNonEmpty( const std::vector<int> & a )     // precondition: !a.empty( )\n{\n    auto it = a.begin( );\n    int best = *it;\n    int cur = *it;\n\n    for( ++it; it != a.end( ); ++it )\n    {\n        cur = std::max( *it, cur + *it );     // restart at *it, or extend\n        best = std::max( best, cur );\n    }\n    return best;\n}\n```\nChecks: {-3,-1,-2}: cur = −3, −1, −2; best = −1 ✓. {2,-5,3}: cur = 2, −3, 3; best = 3 ✓. {1,2,-1,4}: cur = 1, 3, 2, 6 ⇒ 6 ✓.\n\n`maxSubSum4` initializes `maxSum = 0` and resets `thisSum` to 0 when negative, which effectively allows the empty subarray, so it returns 0 for an all-negative array.\n\nOne pass ⇒ **O(n)** time, **O(1)** space.",
+      "rubric": [
+        "handles the all-negative case (returns the largest element)",
+        "recurrence cur = max(a[j], cur + a[j]) or equivalent restart logic",
+        "initializes best/cur from the first element, not 0",
+        "single pass, O(n) time and O(1) space",
+        "explains maxSubSum4 returns 0 because the empty subarray is allowed"
+      ]
+    },
+    {
+      "id": "bigo-035",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "max-subarray",
+        "trace",
+        "divide-and-conquer",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Let a = {3, −4, 2, −1, 6, −7, 5} and b = {−1, 3, −2, 5, −4, 2, 1, −6} (the empty subarray is allowed, so sums are ≥ 0).\n\na. Trace the linear algorithm (`maxSubSum4`) on a: after each element, give the values of `thisSum` and `maxSum`. What is the result?\nb. For the divide-and-conquer algorithm (`maxSumRec`) on b, with left = 0 and right = 7, give `center`, `maxLeftSum`, `maxRightSum`, `maxLeftBorderSum`, `maxRightBorderSum`, and the value returned by the top-level call.",
+      "answer": "**a.** (rule: add; if thisSum > maxSum then maxSum = thisSum; else if thisSum < 0 then thisSum = 0)\n\n| j | a[j] | thisSum | maxSum |\n|---|---|---|---|\n| 0 | 3 | 3 | 3 |\n| 1 | −4 | −1 → reset to **0** | 3 |\n| 2 | 2 | 2 | 3 |\n| 3 | −1 | 1 | 3 |\n| 4 | 6 | 7 | **7** |\n| 5 | −7 | 0 (exactly 0, not negative, so no reset needed) | 7 |\n| 6 | 5 | 5 | 7 |\n\nResult **7** (elements 2, −1, 6).\n\n**b.** center = (0 + 7)/2 = **3**. Left half {−1, 3, −2, 5}: `maxLeftSum` = **6** (3, −2, 5). Right half {−4, 2, 1, −6}: `maxRightSum` = **3** (2, 1). Border sums: going left from index 3: 5, 3, 6, 5 ⇒ `maxLeftBorderSum` = **6**; going right from index 4: −4, −2, −1, −7 — never above 0 ⇒ `maxRightBorderSum` = **0**. Crossing = 6 + 0 = 6. Top-level result = max3(6, 3, 6) = **6** (the linear algorithm gives the same answer, 6).",
+      "rubric": [
+        "a: correct (thisSum, maxSum) values after each element",
+        "a: shows the reset of thisSum when it goes negative; result 7",
+        "b: center = 3, maxLeftSum = 6, maxRightSum = 3",
+        "b: border sums 6 and 0 (the right border never exceeds 0)",
+        "b: returns max3 = 6"
+      ]
+    },
+    {
+      "id": "bigo-036",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "max-subarray",
+        "terminology",
+        "complexity",
+        "space",
+        "online-algorithm",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "a. The slides say the textbook's \"Maximum Subsequence Sum Problem\" is more commonly called the \"Maximum Subarray Sum Problem\". Why is the second name more accurate?\nb. Give the time and extra-space complexity of each of the four textbook algorithms (cubic, quadratic, divide-and-conquer, linear). For algorithm 3, say where the extra space comes from.\nc. What is an *online* algorithm, and which of the four is one?\nd. In the linear algorithm, why is it safe to jump the start index from i directly to j + 1 once the sum from i to j becomes negative?",
+      "answer": "a. The problem only considers **contiguous** ranges (the notation Σ_{k=i}^{j} A_k), which is a *subarray*. A *subsequence* may skip elements (non-contiguous), which would be a different (and much larger, 2ⁿ) search space. The mathematical notation is the unambiguous definition, since terminology differs between sources.\n\nb.\n| Algorithm | Time | Extra space |\n|---|---|---|\n| 1 (triple loop) | O(n³) | O(1) |\n| 2 (running sum) | O(n²) | O(1) |\n| 3 (divide and conquer) | O(n log n) | O(log n): the recursion depth (the vector is passed by const reference, not copied) |\n| 4 (one pass) | O(n) | O(1) |\n\nc. An online algorithm processes the input sequentially, needs no storage of data it has already processed, and can give a correct answer for the data read so far at any moment. Algorithm 4 is online (one pass, O(1) space). The others need random access to the whole array.\n\nd. Let j be the *first* index at which the sum A_i + … + A_j becomes negative. Then every earlier prefix A_i + … + A_(p−1) (i < p ≤ j) was non-negative. So for any start p in (i, j], a subarray A_p..A_q is no better than A_i..A_q, which equals the non-negative prefix A_i..A_(p−1) plus A_p..A_q (for q ≤ j those sums were already seen; for q > j, the whole prefix A_i..A_j is negative, so dropping it and starting at j + 1 is strictly better than starting at i). Hence no subarray that starts in [i, j] and extends past j can beat the one that starts at j + 1 (and every subarray that starts in [i, j] and ends at or before j has already been seen and recorded in maxSum), so jumping to start j + 1 is risk-free (not just i + 1).",
+      "rubric": [
+        "a: contiguous (subarray) vs non-contiguous (subsequence)",
+        "b: O(n³), O(n²), O(n log n), O(n) times",
+        "b: space O(1) for 1, 2, 4 and O(log n) recursion stack for 3",
+        "c: online = single pass, can answer at any time, no need to store; names algorithm 4",
+        "d: the argument that a negative prefix cannot help (starts between i and j are no better)"
+      ]
+    },
+    {
+      "id": "bigo-037",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "max-subarray",
+        "recurrence",
+        "divide-and-conquer",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "A student modifies the divide-and-conquer maximum subarray algorithm (algorithm 3). Instead of the two linear border scans, the \"crossing\" case is computed by trying **every pair** (i, j) with left ≤ i ≤ center < j ≤ right and summing a[i..j] with a running sum inside the j-loop (so each pair costs O(1)). The two recursive calls are unchanged.\n\na. Write the recurrence for the running time T(n) (use n²/4 pairs per call).\nb. Solve it (state the closed-form pattern) and give the Big-O.\nc. Compare with algorithm 2. Is the divide-and-conquer structure still worth it?",
+      "answer": "**a.** The crossing step now examines about (n/2)·(n/2) = n²/4 pairs, so\nT(n) = 2T(n/2) + n²/4 (+ O(1)), T(1) = 1.\n\n**b.** Level by level: level 0 does n²/4; level 1 has 2 calls of size n/2: 2·(n/2)²/4 = n²/8; level 2: 4·(n/4)²/4 = n²/16; … Total = (n²/4)(1 + 1/2 + 1/4 + …) < n²/2 — a decreasing geometric series dominated by the top level. So **T(n) ∈ O(n²)**.\n\n**c.** The result is Θ(n²), the same as algorithm 2 (which is simpler and uses O(1) space). The recursion no longer buys anything: the speed-up of algorithm 3 comes entirely from the *O(n)* crossing step. (Compare T(n) = 2T(n/2) + n, where every level costs n and there are log n levels.)",
+      "rubric": [
+        "a: recurrence 2T(n/2) + n²/4 (or c·n²)",
+        "b: recognizes the geometric series dominated by the top level",
+        "b: concludes O(n²)",
+        "c: notes it is no better than algorithm 2 / the O(n) crossing step is what gives n log n"
+      ]
+    },
+    {
+      "id": "bigo-038",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "binary-search",
+        "trace",
+        "log-n",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Use the textbook's `binarySearch` (two comparisons per iteration, `mid = (low + high) / 2`) on the sorted vector\n\na = {2, 5, 8, 12, 16, 23, 38, 56, 72, 91}   (indices 0–9)\n\na. Trace the search for x = 23: for each iteration give low, high, mid, a[mid], and the update.\nb. Trace the search for x = 40. How many iterations, and what is returned?\nc. What is the maximum number of iterations the loop can ever perform for a vector of 1,000 elements? For 1,000,000 elements?",
+      "answer": "**a. x = 23**\n\n| iter | low | high | mid | a[mid] | action |\n|---|---|---|---|---|---|\n| 1 | 0 | 9 | 4 | 16 | 16 < 23 ⇒ low = 5 |\n| 2 | 5 | 9 | 7 | 56 | 56 > 23 ⇒ high = 6 |\n| 3 | 5 | 6 | 5 | 23 | found, return **5** |\n\n**b. x = 40**: iteration 1 (0, 9, mid 4, 16 ⇒ low = 5), iteration 2 (5, 9, mid 7, 56 ⇒ high = 6), iteration 3 (5, 6, mid 5, 23 ⇒ low = 6), iteration 4 (6, 6, mid 6, 38 < 40 ⇒ low = 7). Now low > high, so the loop exits: **4 iterations**, returns NOT_FOUND = **−1**.\n\n**c.** Each iteration at least halves the range, so the worst case is ⌊log₂ N⌋ + 1 iterations (the book's bound is ≤ log(N − 1) + 2): **10** iterations for N = 1000 and **20** for N = 1,000,000. Running time O(log N).",
+      "rubric": [
+        "a: correct (low, high, mid) sequence and returns index 5",
+        "b: correct trace, 4 iterations, returns −1",
+        "c: 10 and 20 iterations (⌊log₂ N⌋ + 1) with the halving argument",
+        "states O(log N)"
+      ]
+    },
+    {
+      "id": "bigo-039",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-2.4",
+      "tags": [
+        "binary-search",
+        "list",
+        "random-access",
+        "pitfalls",
+        "textbook-2.31",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "a. You implement the textbook's binary search on a sorted `std::list<int>` using iterators (`std::advance` to reach the middle element). What is the running time? Justify.\nb. Textbook 2.31: suppose `low = mid + 1` were changed to `low = mid`. Would the routine still work? Give a concrete failing input.\nc. Binary search is O(log N) for `contains`. What is the cost of `insert` into the sorted vector, and why does that matter for choosing the data structure?",
+      "answer": "a. **O(N)**. The number of probes is still O(log N), but reaching the middle element of a bidirectional iterator range takes linear steps: roughly N/2 + N/4 + N/8 + … ≈ N moves in total. Binary search needs **random access**; with a list a plain linear search is just as good (a balanced BST / `std::set` gives O(log N) with a list-like structure).\n\nb. **No.** It can loop forever. Example: a = {1, 5}, x = 9: low = 0, high = 1, mid = 0, a[0] = 1 < 9 ⇒ low = mid = 0, and the state never changes — an infinite loop. The `+ 1` is what guarantees progress (the range strictly shrinks each iteration).\n\nc. Inserting into a sorted vector is **O(N)** (find the place in O(log N), then shift elements). So a sorted vector with binary search is a good structure only when the data is mostly static: fast O(log N) lookup, O(N) updates (the book's periodic-table example); for frequent insertions use a balanced BST (`std::set`) with O(log N) for all operations.",
+      "rubric": [
+        "a: O(N) because advancing a list iterator is linear (random access is required)",
+        "b: says it can fail/loop infinitely and gives a failing input such as low = 0, high = 1 with a[0] < x",
+        "b: explains the +1 guarantees progress",
+        "c: insertion O(N) due to shifting and static-data trade-off"
+      ]
+    },
+    {
+      "id": "bigo-040",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-2.15",
+      "tags": [
+        "binary-search",
+        "coding",
+        "textbook-2.15",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "**(Textbook 2.15, adapted to 0-based indexing)** Given a sorted `std::vector<int>` `a` of *distinct* integers (a[0] < a[1] < … < a[N−1]), write an efficient function that returns an index i such that a[i] == i, or −1 if none exists. What is its running time? Why is the algorithm correct?",
+      "answer": "Because the integers are distinct and increasing, a[i + 1] ≥ a[i] + 1, so **a[i] − i is non-decreasing**. That lets us binary search on the sign of a[mid] − mid:\n\n```cpp\nint fixedPoint( const std::vector<int> & a )\n{\n    int low = 0, high = static_cast<int>( a.size( ) ) - 1;\n    while( low <= high )\n    {\n        int mid = ( low + high ) / 2;\n        if( a[ mid ] < mid )          // a[j] - j <= a[mid] - mid < 0 for all j <= mid\n            low = mid + 1;            // so no match at or left of mid\n        else if( a[ mid ] > mid )     // a[j] - j >= a[mid] - mid > 0 for all j >= mid\n            high = mid - 1;           // so no match at or right of mid\n        else\n            return mid;\n    }\n    return -1;\n}\n```\nEach iteration halves the range at constant cost: **O(log N)**. (A linear scan would be O(N); the sortedness and distinctness are what make the sign argument valid.)",
+      "rubric": [
+        "observes that a[i] − i is non-decreasing (distinct increasing integers)",
+        "binary search comparing a[mid] with mid and discarding the correct half",
+        "returns −1 when no fixed point exists",
+        "states O(log N)"
+      ]
+    },
+    {
+      "id": "bigo-041",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-2.4",
+      "tags": [
+        "binary-search",
+        "max-subarray",
+        "textbook-2.33",
+        "recursion",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "**(Textbook 2.33)** Suppose lines 15 and 16 of the divide-and-conquer maximum subarray routine (`maxSumRec`) were replaced by\n\n```cpp\nint maxLeftSum  = maxSumRec( a, left, center - 1 );\nint maxRightSum = maxSumRec( a, center, right );\n```\nWould the routine still work? Explain with a small example. Also state what must always be true of recursive calls for a recursive routine to terminate.",
+      "answer": "**No.** The recursive calls no longer always make the problem smaller. For two elements (left = 0, right = 1): center = 0, so the second call is `maxSumRec(a, 0, 1)` — **identical to the original call**, giving infinite recursion (stack overflow). Also the first call `maxSumRec(a, 0, -1)` has left > right, which the base case (left == right) does not catch: center = (0 + (−1))/2 = 0 in C++ (truncation), so it calls `maxSumRec(a, 0, -1)` again — infinite recursion even for the empty range.\n\nRule: each recursive call must be on a **strictly smaller** problem that moves toward a base case that is actually reached (\"recursion must make progress\"). In the book's version the halves are [left, center] and [center + 1, right], both strictly smaller when right > left.",
+      "rubric": [
+        "answers no",
+        "shows the call on [left, right] repeats itself for a 2-element range (no progress/infinite recursion)",
+        "notes the left > right range is not handled by the base case",
+        "states the progress/smaller-subproblem requirement"
+      ]
+    },
+    {
+      "id": "bigo-042",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "euclid",
+        "gcd",
+        "trace",
+        "log-n",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Using the textbook's iterative Euclid algorithm\n\n```cpp\nlong long gcd( long long m, long long n )\n{\n    while( n != 0 )\n    {\n        long long rem = m % n;\n        m = n;\n        n = rem;\n    }\n    return m;\n}\n```\na. Trace `gcd(1071, 462)`: list the successive remainders and the answer.\nb. Trace `gcd(144, 89)` (consecutive Fibonacci numbers). How many iterations does it take, and how does that compare with the bound 2 log₂ 144?\nc. Why is this example the worst case?",
+      "answer": "**a.** 1071 mod 462 = 147; 462 mod 147 = 21; 147 mod 21 = 0. Three iterations; **gcd = 21**.\n\n**b.** Remainders: 144 mod 89 = 55; 89 mod 55 = 34; 55 mod 34 = 21; 34 mod 21 = 13; 21 mod 13 = 8; 13 mod 8 = 5; 8 mod 5 = 3; 5 mod 3 = 2; 3 mod 2 = 1; 2 mod 1 = 0. **10 iterations**, gcd = 1. The bound 2 log₂ 144 ≈ 14.3, so 10 is within it (the sharper worst-case constant is about 1.44 log₂ N ≈ 10.3).\n\n**c.** With consecutive Fibonacci numbers each quotient is 1 and the remainder is just the next smaller Fibonacci number, so the remainder shrinks as slowly as possible (only by the golden ratio ≈ 1.618 per step; Theorem 2.1 guarantees at least a factor of 2 every two steps, i.e. ≈ 1.41 per step, so this is the extreme case).",
+      "rubric": [
+        "a: remainders 147, 21, 0 and gcd 21",
+        "b: lists the 10 remainders/iterations (55, 34, 21, 13, 8, 5, 3, 2, 1, 0)",
+        "b: compares with 2 log₂ N ≈ 14.3 (within the bound)",
+        "c: quotients are all 1 / Fibonacci numbers give the slowest shrinkage"
+      ]
+    },
+    {
+      "id": "bigo-043",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "textbook-2.4",
+      "tags": [
+        "euclid",
+        "proof",
+        "theorem-2.1",
+        "log-n",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "**(Theorem 2.1)** Prove: if M > N, then M mod N < M/2. Then use it to prove that Euclid's algorithm performs O(log N) iterations.",
+      "answer": "**Proof of the theorem.** Two cases.\n* If N ≤ M/2: the remainder M mod N is always smaller than N, so M mod N < N ≤ M/2.\n* If N > M/2: N < M, so N goes into M exactly once (2N > M), and the remainder is M − N < M − M/2 = M/2.\nIn both cases M mod N < M/2. ∎\n\n**Running time.** Let the successive remainders be r₀ = M, r₁ = N, r₂ = r₀ mod r₁, … Each step is (m, n) → (n, m mod n). Applying the theorem to the pair (r_{i}, r_{i+1}) (with r_i > r_{i+1}) gives r_{i+2} = r_i mod r_{i+1} < r_i/2. So **every two iterations the remainder at least halves**. The remainders start below the larger input (call it N) and stay ≥ 1 until the last step, so halving every two iterations bounds the number of iterations by about 2·log₂ N = **O(log N)**. Each iteration is O(1) (one `%`, two assignments), so the total running time is O(log N). (The exact worst-case constant is about 1.44 log₂ N, achieved by consecutive Fibonacci numbers.)",
+      "rubric": [
+        "case N ≤ M/2: remainder < N ≤ M/2",
+        "case N > M/2: quotient is 1 and remainder M − N < M/2",
+        "applies the theorem to conclude r_{i+2} < r_i / 2 (halves every two iterations)",
+        "concludes at most 2 log N iterations ⇒ O(log N)"
+      ]
+    },
+    {
+      "id": "bigo-044",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-2.24",
+      "tags": [
+        "exponentiation",
+        "counting",
+        "textbook-2.24",
+        "log-n",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "**(Textbook 2.24)** Using the book's recursive `pow` (n = 0 returns 1, n = 1 returns x, even n: `pow(x*x, n/2)`, odd n: `pow(x*x, n/2) * x`), derive a precise formula for the number of multiplications (hint: binary representation of n) and apply it to n = 1000 and n = 2²⁰ − 1. Compare with the naive method's n − 1.",
+      "answer": "**Derivation.** Every call with n ≥ 2 performs one multiplication `x*x` and then recurses on ⌊n/2⌋; if n is odd it performs **one extra** multiplication by x. The recursion goes through ⌊log₂ n⌋ calls with n ≥ 2 (each right-shift removes one bit until the single leading bit remains, where n = 1 stops with no multiplication). The extra multiplication happens exactly when the current bit is 1, for all bits except the leading one. So\n\n**M(n) = ⌊log₂ n⌋ + (number of 1 bits in n) − 1.**\n\n* n = 1000 = 1111101000₂: ⌊log₂ 1000⌋ = 9, ones = 6 ⇒ 9 + 6 − 1 = **14** multiplications (naive: 999).\n* n = 2²⁰ − 1: all 20 bits are 1: ⌊log₂ n⌋ = 19, ones = 20 ⇒ 19 + 20 − 1 = **38** (the worst case, about 2 log₂ n).\n* n = 2²⁰ (a single 1 bit) would need only **20**.\n\nIn general ⌊log₂ n⌋ ≤ M(n) ≤ 2⌊log₂ n⌋ ⇒ O(log n).",
+      "rubric": [
+        "states each halving costs one squaring plus one more multiplication for each odd value",
+        "formula ⌊log₂ n⌋ + popcount(n) − 1",
+        "n = 1000 gives 14",
+        "n = 2^20 − 1 gives 38 and notes it is the worst case (≤ 2 log n)",
+        "contrasts with n − 1 for the naive method"
+      ]
+    },
+    {
+      "id": "bigo-045",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "counting",
+        "subarray",
+        "subset",
+        "subsequence",
+        "analysis-process",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "**(Slide \"Algorithm Analysis Process\")** Given an array X with n = 6 **unique** elements, how many are there of each of the following (count non-empty ones; say if the empty one would add 1)?\n\na. subarrays  b. subsequences  c. subsets  d. pairs of distinct elements  e. orderings (permutations) of all elements\n\nThen: a brute-force algorithm that examines every subset of a 40-element array at 10⁹ subsets per second — about how long does it take? What does this say about the Big-O of trying \"all possible solutions\"?",
+      "answer": "* **Subarrays** (contiguous): n(n+1)/2 = 6·7/2 = **21** (O(n²)).\n* **Subsequences** (keep order, may skip; counted by positions): 2ⁿ − 1 = **63** non-empty (64 with the empty one).\n* **Subsets**: 2ⁿ = 64 including the empty set; **63** non-empty. (Same count as subsequences for unique elements.)\n* **Pairs** of distinct elements: C(6,2) = 6·5/2 = **15**.\n* **Permutations**: 6! = **720**.\n\nBrute force over all subsets: 2⁴⁰ = 1,099,511,627,776 ≈ 1.1·10¹² subsets ⇒ ≈ 1,100 s ≈ **18 minutes** at 10⁹/s (and 2⁵⁰ would be ~13 days). Trying every possible solution is exponential, O(2ⁿ) (or O(n!) for permutations) — hopeless for even moderate n, which is why the \"number of possible solutions tried\" is on the professor's checklist and why subarrays (O(n²)) are so much easier to enumerate than subsets.",
+      "rubric": [
+        "subarrays = n(n+1)/2 = 21",
+        "subsets/subsequences = 2^n (63 non-empty)",
+        "pairs = 15 and permutations = 720",
+        "2^40 ≈ 1.1·10^12 ⇒ ≈ 18 minutes",
+        "concludes exponential growth makes exhaustive search infeasible"
+      ]
+    },
+    {
+      "id": "bigo-046",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-2.3",
+      "tags": [
+        "worst-case",
+        "average-case",
+        "best-case",
+        "amortized",
+        "linear-search",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "a. Define best-case, average-case and worst-case running time. Which one is assumed if a problem just says \"what is the running time\"? Give two reasons the textbook gives.\nb. For linear search of an unsorted array of N distinct elements for a value that is present at a uniformly random position, give the best-case, worst-case, and average-case number of comparisons, and the Big-O of each.\nc. What does \"amortized O(1)\" mean for `vector::push_back`, and how is it different from average-case?",
+      "answer": "a. Best case: the smallest running time over all inputs of size N; worst case T_worst(N): the largest (a guarantee for any possible input); average case T_avg(N): the expected time over a model of inputs (T_avg ≤ T_worst). Unless told otherwise, **worst case** is assumed, because (1) it bounds the time for *all* inputs, including particularly bad ones, and (2) average-case analysis is usually much harder and depends on what \"average input\" means.\n\nb. Best case: 1 comparison (element at position 0), **O(1)**. Worst case: N comparisons (last position), **O(N)**. Average: (1 + 2 + … + N)/N = (N + 1)/2 comparisons, **O(N)**.\n\nc. Amortized: a *worst-case* guarantee averaged over a **sequence** of operations — any N consecutive `push_back` calls cost O(N) in total (about 3 element operations per push) even though an individual call may cost O(N) when it triggers a reallocation. Average case is a statement about *random/typical inputs*; amortized makes no probabilistic assumption.",
+      "rubric": [
+        "definitions of best/average/worst",
+        "worst case is the default, with justification (guarantee; average is harder/ambiguous)",
+        "linear search: 1, N, (N+1)/2 comparisons with O(1), O(N), O(N)",
+        "amortized = cost averaged over a sequence of operations, a worst-case guarantee, not a probabilistic average"
+      ]
+    },
+    {
+      "id": "bigo-047",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "amortized",
+        "vector",
+        "push_back",
+        "proof",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "A `std::vector`-like container starts with capacity 1 and **doubles** its capacity whenever `push_back` is called on a full vector (copying all current elements into the new array).\n\na. Show that N `push_back` operations perform fewer than 3N element writes/copies in total, counting both the N insertions and the copies made during reallocations.\nb. Conclude the amortized cost of `push_back`. What would happen to this bound if the capacity instead grew by a **constant** (+10) each time?",
+      "answer": "**a.** Reallocations happen when the size is 1, 2, 4, …, 2^j, where 2^j < N (the last full vector before the Nth insertion is at most N − 1 elements). Each reallocation copies the current size, so the total number of copies is 1 + 2 + 4 + … + 2^j = 2^(j+1) − 1 < 2N (because 2^j < N). Adding the N writes for the insertions themselves: total < 2N + N = **3N**. (Check: N = 9 takes 24, N = 1025 takes 3072 operations; the ratio never exceeds 3.)\n\n**b.** The total cost of N pushes is O(N), so the **amortized cost per push_back is O(1)** (< 3 operations), even though a single push may cost O(N).\n\nIf the capacity grew by a constant c = 10, reallocations would occur at sizes 10, 20, 30, …, costing 10 + 20 + … ≈ N²/20 in total ⇒ O(N²) for N pushes ⇒ **amortized O(N)** per push. Geometric growth (multiplying the capacity) is what makes the cost amortized O(1).",
+      "rubric": [
+        "identifies copies at sizes 1, 2, 4, … forming a geometric series < 2N",
+        "adds the N insertions to get < 3N",
+        "concludes amortized O(1) per push_back",
+        "constant-increment growth gives total Θ(N²) (amortized O(N))"
+      ]
+    },
+    {
+      "id": "bigo-048",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "textbook-2.8",
+      "tags": [
+        "expected-time",
+        "random",
+        "worst-case",
+        "textbook-2.8",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "**(Textbook 2.8 b, e)** To generate a random permutation of 0..N−1 (stored in an array `a`), three algorithms are proposed. `randInt(i, j)` returns an integer between i and j with equal probability.\n\n1. For each i from 0 to N−1: generate random numbers until you get one that is not already in a[0..i−1] (check by scanning a[0..i−1]); store it in a[i].\n2. Same as (1), but keep a boolean array `used`, so testing whether a random number was already used takes O(1).\n3. Fill a[i] = i, then `for( i = 1; i < N; ++i ) swap( a[i], a[ randInt( 0, i ) ] );`\n\nGive an analysis of the **expected** running time of each, and the **worst-case** running time of each.",
+      "answer": "**Algorithm 1.** When filling a[i], i of the N values are already used, so a random draw is new with probability (N − i)/N and the expected number of draws is N/(N − i). Each draw costs an O(i) scan. Expected cost for position i: i·N/(N − i). Total\nN · Σ_{i=0}^{N−1} i/(N − i) = N · Σ_{j=1}^{N} (N − j)/j = N(N·H_N − N) ≈ N² ln N ⇒ expected **O(N² log N)**.\n\n**Algorithm 2.** Same expected draws, but O(1) per test: Σ_{i=0}^{N−1} N/(N − i) = N·H_N ≈ N ln N ⇒ expected **O(N log N)**.\n\n**Algorithm 3.** N − 1 iterations of O(1) work (one random number, one swap) ⇒ **O(N)** (every run, not just on average).\n\n**Worst case.** For algorithms 1 and 2 there is **no finite worst-case bound**: a random generator can keep returning already-used values forever, so the algorithm may never terminate (only the *expected* time is finite). Algorithm 3 is O(N) in the worst case too.\n\n(All three generate only legal permutations; 3 is the Fisher–Yates shuffle, and it is also the only one with a guaranteed O(N) bound.)",
+      "rubric": [
+        "algorithm 1: expected draws N/(N−i), O(i) scan each, total O(N² log N)",
+        "algorithm 2: expected O(N log N) using the harmonic series",
+        "algorithm 3: O(N)",
+        "worst case of 1 and 2 is unbounded (may never terminate); algorithm 3 is O(N)",
+        "uses/mentions the harmonic sum Σ N/(N−i) = N·H_N"
+      ]
+    },
+    {
+      "id": "bigo-049",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-2.13",
+      "tags": [
+        "horner",
+        "polynomial",
+        "exponentiation",
+        "textbook-2.13",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "**(Textbook 2.13, 2.14)** Evaluate f(x) = Σ_{i=0}^{N} a_i·x^i.\n\na. How many multiplications (Big-O) are needed using a simple routine for x^i (i − 1 multiplications each)? Using the fast exponentiation routine (O(log i))?\nb. Horner's rule: `poly = 0; for( i = n; i >= 0; --i ) poly = x * poly + a[i];` Show the values of `poly` for x = 3 and f(x) = 4x⁴ + 8x³ + x + 2, and give its running time.\nc. Explain why Horner's rule works.",
+      "answer": "**a.** Term i with a simple routine: (i − 1) multiplications for x^i plus 1 for a_i·x^i = i. Total Σ_{i=1}^{N} i = N(N+1)/2 ⇒ **O(N²)**. With fast exponentiation each term costs O(log i) ⇒ Σ log i = log N! ⇒ **O(N log N)**.\n\n**b.** Coefficients from i = 4 down to 0: 4, 8, 0 (no x²), 1, 2. With x = 3: poly = 0 → 4 → 3·4 + 8 = 20 → 3·20 + 0 = 60 → 3·60 + 1 = 181 → 3·181 + 2 = **545**. (Check: 4·81 + 8·27 + 3 + 2 = 545.) The loop runs N + 1 times with one multiplication and one addition each ⇒ **O(N)**.\n\n**c.** f(x) = (…((a_N·x + a_(N−1))·x + a_(N−2))·x + …)·x + a_0 — the polynomial rewritten in nested form. After the step for index i, `poly` holds a_N·x^(N−i) + … + a_i, and multiplying by x then adding a_(i−1) extends it by one more term; at the end `poly` = f(x).",
+      "rubric": [
+        "a: simple exponentiation totals Σ i = O(N²)",
+        "a: fast exponentiation totals O(N log N)",
+        "b: poly values 4, 20, 60, 181, 545",
+        "b: Horner is O(N)",
+        "c: nested-form / loop invariant explanation"
+      ]
+    },
+    {
+      "id": "bigo-050",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-2.20",
+      "tags": [
+        "primality",
+        "input-size",
+        "exponential",
+        "textbook-2.20",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "**(Textbook 2.20)** A program tests whether a positive integer N is prime by trying every divisor d from 2 to ⌊√N⌋.\n\na. What is the worst-case running time in terms of N?\nb. Let B be the number of bits of N. Express B in terms of N and the running time in terms of B.\nc. Compare the time to test a 20-bit number and a 40-bit number.\nd. Is it more reasonable to give the running time in terms of N or B? Why?",
+      "answer": "a. At most ⌊√N⌋ − 1 trial divisions, each O(1) (fixed-size integers): **O(√N)**.\n\nb. B = ⌊log₂ N⌋ + 1, so N ≈ 2^B and √N ≈ 2^(B/2): the running time is **O(2^(B/2))** — exponential in B.\n\nc. 20 bits: about 2^10 = 1,024 divisions; 40 bits: about 2^20 ≈ 1,048,576 divisions. The 40-bit test takes about **2^10 = 1,024 times longer** (not twice as long).\n\nd. In terms of **B**, because the true size of the input is the number of bits (digits) needed to write it down; algorithm analysis measures time against input *size*. Doubling the length of the number squares the cost. In terms of N the algorithm looks fast (O(√N)), which is misleading: it is an exponential-time algorithm in the input size (a \"pseudo-polynomial\" bound), the reason testing a 600-bit number this way is hopeless.",
+      "rubric": [
+        "a: O(√N)",
+        "b: B = ⌊log₂N⌋ + 1 and running time O(2^(B/2))",
+        "c: ratio 2^10 = 1024 between 40-bit and 20-bit",
+        "d: input size is B (bits/digits); exponential in the true input size"
+      ]
+    },
+    {
+      "id": "bigo-051",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-2.25",
+      "tags": [
+        "guarantees",
+        "big-o",
+        "constants",
+        "textbook-2.25",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "**(Textbook 2.25)** Programs A and B are analyzed and found to have worst-case running times no greater than 150·N·log₂² N and N², respectively. Answer the following if possible, justifying each (use a calculator-free estimate for the crossover point: solve N = 150·log₂² N).\n\na. Which program has the better *guarantee* on the running time for large values of N (N > 10,000)?\nb. Which has the better guarantee for small values of N (N < 100)?\nc. Which program will run faster on average for N = 1,000?\nd. Is it possible that program B will run faster than program A on all possible inputs?",
+      "answer": "Compare the bounds 150·N·log²N and N²: B's bound is smaller exactly when N < 150·log₂²N. Check: N = 10,000: 150·(13.29)² ≈ 26,500 > 10,000, so B's bound is still smaller; N = 34,000: 150·(15.05)² ≈ 33,970 ≈ N — the crossover is **N ≈ 34,000**.\n\na. **Not decidable by \"N > 10,000\" alone**: for 10,000 < N < ≈ 34,000, B (N²) still has the better guarantee (e.g. N = 20,000: A's bound is 6.1·10⁸, B's is 4·10⁸). Only for **N ≳ 34,000** is A's guarantee better (and it stays better, since N² ∈ ω(N log²N)).\n\nb. **B** — for all N below the crossover, in particular N < 100 (N = 100: A ≤ 6.6·10⁵ vs B ≤ 10⁴).\n\nc. **Cannot be determined.** Both figures are only *upper bounds* (worst-case guarantees), so they say nothing about the average running time of either program.\n\nd. **Yes.** The bounds are not tight: B might actually run in, say, O(N) time on every input (it is also bounded by N²), which would beat A (whose real time might be anywhere up to 150·N·log²N). Big-O guarantees do not rank actual running times.",
+      "rubric": [
+        "compares the two bounds and finds the crossover ≈ 34,000 (shows N = 150·log²N reasoning)",
+        "a: A is better only above the crossover; in 10,000–34,000 B's bound is better",
+        "b: B has the better guarantee for small N",
+        "c: cannot say, because these are worst-case upper bounds",
+        "d: yes, since the bounds may not be tight"
+      ]
+    },
+    {
+      "id": "bigo-052",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "textbook-2.27",
+      "tags": [
+        "matrix",
+        "search",
+        "staircase",
+        "textbook-2.27",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "**(Textbook 2.27)** The input is an N × N matrix of integers in memory (`std::vector<std::vector<int>>`). Each row is increasing from left to right and each column is increasing from top to bottom. Write a function `bool contains(const std::vector<std::vector<int>> & m, int x)` with **O(N)** worst-case time, and justify the time bound and correctness.",
+      "answer": "Start in the **top-right corner**. At cell (r, c): if m[r][c] == x, found; if m[r][c] > x, then x cannot be in column c at or below row r (those entries are even larger, being increasing downwards) — and rows above r in column c were already eliminated — so move **left** (c − 1); if m[r][c] < x, x cannot be anywhere in row r to the left of c (they are smaller), so move **down** (r + 1).\n\n```cpp\nbool contains( const std::vector<std::vector<int>> & m, int x )\n{\n    int n = static_cast<int>( m.size( ) );\n    int r = 0;\n    int c = n - 1;                       // top-right corner\n\n    while( r < n && c >= 0 )\n    {\n        if( m[ r ][ c ] == x )\n            return true;\n        else if( m[ r ][ c ] > x )\n            --c;                         // discard column c\n        else\n            ++r;                         // discard row r\n    }\n    return false;\n}\n```\nEach iteration discards one row or one column, so there are at most N + N − 1 = 2N − 1 iterations of O(1) work: **O(N)** worst case (compared with O(N²) for a full scan and O(N log N) for binary searching every row).",
+      "rubric": [
+        "starts in a corner where one direction increases and the other decreases (top-right or bottom-left)",
+        "correct move rules: larger → discard column (left); smaller → discard row (down)",
+        "loop bounds correct and returns false at the end",
+        "argues each step eliminates a row or column, at most 2N − 1 steps ⇒ O(N)"
+      ]
+    },
+    {
+      "id": "bigo-053",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "design",
+        "sorted-vectors",
+        "intersection",
+        "trade-offs",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "You have two sorted `std::vector<int>`, A with n elements and B with m elements (n ≥ m, no duplicates inside a vector). You need the list of values that appear in both.\n\na. Describe a two-pointer (\"merge-like\") solution, write it, and give its running time.\nb. Describe a solution that does a binary search in A for every element of B and give its running time.\nc. Compare: for which relation between n and m is each better? Give a concrete example for each (e.g. n = 10⁶ with m = 10 and with m = 10⁶).\nd. What is the extra space of each (beyond the output)?",
+      "answer": "**a. Two pointers — O(n + m).** Walk both vectors with iterators; advance the one with the smaller value; on equal values output and advance both. Each iterator only moves forward, so at most n + m steps.\n```cpp\nstd::vector<int> intersect( const std::vector<int> & A, const std::vector<int> & B )\n{\n    std::vector<int> out;\n    auto a = A.begin( );\n    auto b = B.begin( );\n    while( a != A.end( ) && b != B.end( ) )\n    {\n        if( *a < *b )       ++a;\n        else if( *b < *a )  ++b;\n        else { out.push_back( *a ); ++a; ++b; }\n    }\n    return out;\n}\n```\n\n**b. Binary search — O(m log n).** For each of the m elements of B do `std::binary_search(A.begin(), A.end(), x)` (O(log n) with random access) and output hits.\n\n**c.** Compare m·log₂ n with n + m. If m is small relative to n/log n — e.g. n = 10⁶, m = 10: 10·20 = 200 operations vs ≈ 10⁶ — binary search wins hugely. If m is comparable to n — e.g. n = m = 10⁶: m log n = 2·10⁷ vs n + m = 2·10⁶ — the two-pointer merge wins (linear). So use binary search when m·log n < n + m (roughly m < n / log n), two pointers otherwise.\n\n**d.** Both use O(1) extra space beyond the output (output size ≤ m). (Putting B into a `std::set` and scanning A is O(m log m + n log m) — worse than both and needs O(m) space.)",
+      "rubric": [
+        "two-pointer solution correct (advances the smaller, outputs on equal) with O(n + m)",
+        "binary-search solution with O(m log n)",
+        "compares the two using m log n vs n + m and gives the break-even idea (m about n / log n)",
+        "gives concrete examples for each case",
+        "states O(1) extra space (excluding output)"
+      ]
+    },
+    {
+      "id": "bigo-055",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "design",
+        "vector",
+        "merge",
+        "move-semantics",
+        "sorting",
+        "hw1-partC-variant",
+        "exam1"
+      ],
+      "points": 14,
+      "prompt": "Variation of HW1 Part C. `X` (size n) is a `std::vector<Book>` sorted by ISBN and `Y` (size m) is a `std::vector<Book>` sorted by title. This time there is no ISBN list: you must **move every Book published before 1950 from X to Y** (`Book` has a `year` member, a `title` member, and efficient move operations). After the operation, X must still be sorted by ISBN and Y by title. Let k be the number of books moved.\n\na. Describe the naive solution and its complexity.\nb. Describe the most efficient solution you can think of with the complexity of **each** step and the total.\nc. Discuss the issues: move vs copy, extra space, whether k matters, edge cases.",
+      "answer": "**a. Naive:** for each qualifying book in X (found by scanning X: O(n) overall): binary search Y for its place (O(log m)), shift the tail of Y to insert (O(m)), move the book (O(1)), erase it from X by shifting the tail of X (O(n)). Per book O(log m + m + n); total **O(k(n + m))** (plus the scan).\n\n**b. Efficient — batch everything:**\n1. One pass over X with a read iterator and a write iterator: books with year < 1950 are **moved** into a new vector Z (O(1) each, O(k) total), the others are moved down over the gaps; finally one `X.erase(out, X.end())`. Cost **O(n)**; the relative order (sorted by ISBN) of the remaining books is preserved.\n2. Sort Z by title: **O(k log k)**.\n3. Merge Y and Z (both sorted by title) in one merge pass, e.g. `std::merge` with move iterators into a new vector (or append Z to Y and `std::inplace_merge`): **O(m + k)**.\n4. **Total: O(n + k log k + m + k) = O(n + m + k log k)**. Since k ≤ n this is at most O(n log n + m).\n\nSketch:\n```cpp\nstd::vector<Book> Z;\nauto out = X.begin( );\nfor( auto it = X.begin( ); it != X.end( ); ++it )\n{\n    if( it->year < 1950 )\n        Z.push_back( std::move( *it ) );\n    else\n    {\n        if( out != it )\n            *out = std::move( *it );\n        ++out;\n    }\n}\nX.erase( out, X.end( ) );\nauto byTitle = []( const Book & l, const Book & r ) { return l.title < r.title; };\nstd::sort( Z.begin( ), Z.end( ), byTitle );\nstd::vector<Book> W;\nW.reserve( Y.size( ) + Z.size( ) );\nstd::merge( std::make_move_iterator( Y.begin( ) ), std::make_move_iterator( Y.end( ) ),\n            std::make_move_iterator( Z.begin( ) ), std::make_move_iterator( Z.end( ) ),\n            std::back_inserter( W ), byTitle );\nY = std::move( W );\n```\n\n**c. Issues:** (i) Move vs copy: every transfer of a Book should be a move (O(1)); with copying, each of the O(n + m + k) transfers costs O(dynamic size of a Book) — the complexity in n, m, k stays the same but the constant becomes huge for books with big text/images. (ii) Extra space O(k) for Z (and O(m + k) for W; the in-place merge variant avoids W). (iii) k matters only in k log k (sorting) and the O(k) moves; if k is small the cost is dominated by the O(n) scan and O(m) merge. (iv) Edge cases: k = 0 (no work beyond the scan), X or Y empty, all books qualify (X ends up empty), duplicate titles (use a stable merge so equal titles keep their order).",
+      "rubric": [
+        "naive solution O(k(n + m)) with shifting explained",
+        "single pass over X moving matching books to a temporary vector Z and compacting X: O(n)",
+        "sorts Z by title: O(k log k)",
+        "merges Z into Y in one merge pass: O(m + k)",
+        "total O(n + m + k log k)",
+        "discusses move vs copy cost and extra space",
+        "mentions at least one edge case (k = 0, empty vectors, all qualify, duplicates)"
+      ]
+    },
+    {
+      "id": "bigo-056",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "design",
+        "duplicates",
+        "two-sum",
+        "trade-offs",
+        "sorting",
+        "set",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "a. Given an unsorted `std::vector<int>` of N values, decide whether any value appears twice. Give three different solutions (brute force, sort-based, set-based) with time and extra-space complexity, and say which you would choose and why.\nb. Given a **sorted** vector of N distinct integers and a target T, decide whether two *different* elements sum to T. Give an O(N log N) solution and an O(N) solution.",
+      "answer": "**a.**\n1. *Brute force:* compare every pair — **O(N²)** time, O(1) space.\n2. *Sort, then scan adjacent elements:* `std::sort` is O(N log N), the scan is O(N) ⇒ **O(N log N)** time, O(1) extra space (but it modifies/reorders the vector, or needs an O(N) copy to keep the original).\n3. *Set-based:* insert each value into a `std::set<int>` (O(log N) each) and report a duplicate if `insert` says the value was already there ⇒ **O(N log N)** time, O(N) extra space; it can stop early at the first duplicate (and doesn't reorder the input).\nChoice: sorting or the set — both O(N log N) and far better than O(N²); sort if modifying the input is allowed and memory matters, set if the order must be kept or you want early exit. (Brute force is acceptable only for tiny N.)\n\n**b.**\n* O(N log N): for each element x at position i, binary search for T − x in the rest of the vector (O(log N)).\n* **O(N)** two-pointer: `lo = begin, hi = end − 1`; while lo < hi: if sum == T return true; if sum < T ++lo (need a bigger sum); else --hi. Each step moves one pointer, at most N − 1 steps, O(1) space.\n```cpp\nbool hasPairWithSum( const std::vector<int> & a, int target )\n{\n    if( a.empty( ) )\n        return false;\n    auto lo = a.begin( );\n    auto hi = a.end( ) - 1;\n    while( lo < hi )\n    {\n        int sum = *lo + *hi;\n        if( sum == target ) return true;\n        else if( sum < target ) ++lo;\n        else --hi;\n    }\n    return false;\n}\n```",
+      "rubric": [
+        "a: brute force O(N²), sort O(N log N), set O(N log N) with space for each",
+        "a: states a choice with a reason (modification of input, extra space, early exit)",
+        "b: O(N log N) with binary search per element",
+        "b: O(N) two-pointer solution that moves lo up or hi down based on the sum",
+        "b: correct loop condition lo < hi (two different elements)"
+      ]
+    },
+    {
+      "id": "bigo-057",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "design",
+        "list",
+        "vector",
+        "printLots-variant",
+        "erase",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "Variation of `printLots`. `P` contains **distinct** positions sorted in ascending order (0-based). Write `eraseLots(L, P)` that **erases** from L the elements at those positions (positions refer to L's original numbering), for (a) `std::list<int> & L` with `const std::list<int> & P`, and (b) `std::vector<int> & L` with `const std::vector<int> & P`. Give the running time of each and say why the naive vector version (calling `erase` once per position) is worse.",
+      "answer": "**(a) list:** single forward pass; `erase` on a list is O(1) given an iterator. Track the *original* index with `pos`: after `erase`, the iterator refers to the element whose original index is pos + 1.\n```cpp\nvoid eraseLots( std::list<int> & L, const std::list<int> & P )\n{\n    auto itL = L.begin( );\n    int pos = 0;\n    for( auto itP = P.begin( ); itP != P.end( ); ++itP )\n    {\n        while( itL != L.end( ) && pos < *itP )\n        {\n            ++itL;\n            ++pos;\n        }\n        if( itL == L.end( ) )\n            break;\n        itL = L.erase( itL );        // itL now refers to original index pos + 1\n        ++pos;\n    }\n}\n```\nTime **O(|L| + |P|)** (each iterator only moves forward; each erase is O(1)).\n\n**(b) vector:** one pass compaction with a read iterator, a write iterator and a pointer into P:\n```cpp\nvoid eraseLots( std::vector<int> & L, const std::vector<int> & P )\n{\n    auto itP = P.begin( );\n    auto out = L.begin( );\n    int pos = 0;\n    for( auto it = L.begin( ); it != L.end( ); ++it, ++pos )\n    {\n        if( itP != P.end( ) && *itP == pos )\n        {\n            ++itP;                    // this position is erased: skip it\n            continue;\n        }\n        if( out != it )\n            *out = std::move( *it );\n        ++out;\n    }\n    L.erase( out, L.end( ) );\n}\n```\nTime **O(|L| + |P|)** (no per-position shifting; one final erase of the tail).\n\n**Why the naive vector version is worse:** calling `erase` once per position shifts the whole tail each time: O(|L|) per erase ⇒ O(|P|·|L|) (and, if done in ascending order, the later positions would also have shifted and be wrong; one would have to erase in descending order).",
+      "rubric": [
+        "list version walks forward once and uses erase(it) (O(1)) with the correct bookkeeping of positions",
+        "list version O(|L| + |P|)",
+        "vector version compacts in one pass (write iterator) and erases the tail once",
+        "vector version O(|L| + |P|)",
+        "explains naive vector erase is O(|P|·|L|) (shifting; also index shifting issue)"
+      ]
+    }
+  ]
+}

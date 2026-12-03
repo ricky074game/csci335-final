@@ -1,0 +1,524 @@
+{
+  "topic": "mst",
+  "title": "Minimum spanning trees: Prim, Kruskal (9.5)",
+  "questions": [
+    {
+      "id": "mst-001",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "practice",
+      "tags": [
+        "prim",
+        "partial-mst",
+        "fig-9.51",
+        "tables"
+      ],
+      "points": 12,
+      "prompt": "(Professor's sample trace question; textbook Fig 9.50, p. 415) Undirected weighted graph on v1..v7:\n\n`v1-v2:2, v1-v3:4, v1-v4:1, v2-v4:3, v2-v5:10, v3-v4:2, v3-v6:5, v4-v5:7, v4-v6:8, v4-v7:4, v5-v7:6, v6-v7:1`\n\n(v1-v2 2, v1-v3 4, v1-v4 1, v2-v4 3, v2-v5 10, v3-v4 2, v3-v6 5, v4-v5 7, v4-v6 8, v4-v7 4, v5-v7 6, v6-v7 1.)\n\nStarting from v1, draw out the **partial minimum spanning tree as it would be after each step of Prim's algorithm** (list the edges in the tree after each step), and show the table (known, dv, pv) after each vertex is declared known. Conventions: adjacency lists in alphabetical (numeric) order; if two unknown vertices tie for the smallest dv, take the alphabetically first; Kruskal sorts equal-weight edges alphabetically (as Fig 9.58 does).",
+      "answer": "Prim = Dijkstra's table with a different meaning of dv: **dv = weight of the cheapest edge joining v to a known (tree) vertex**, and the update rule after v is selected is dw = min(dw, cw,v) for each unknown w adjacent to v.\n\n**Partial MST after each step (Fig 9.51):**\n\n| step | vertex added | edge added | weight | tree edges so far |\n|---|---|---|---|---|\n| 0 | v1 (root) | - | - | (none) |\n| 1 | v4 | (v1, v4) | 1 | (v1,v4) |\n| 2 | v2 | (v1, v2) | 2 | (v1,v4), (v1,v2) |\n| 3 | v3 | (v4, v3) | 2 | (v1,v4), (v1,v2), (v4,v3) |\n| 4 | v7 | (v4, v7) | 4 | (v1,v4), (v1,v2), (v4,v3), (v4,v7) |\n| 5 | v6 | (v7, v6) | 1 | (v1,v4), (v1,v2), (v4,v3), (v4,v7), (v7,v6) |\n| 6 | v5 | (v7, v5) | 6 | (v1,v4), (v1,v2), (v4,v3), (v4,v7), (v7,v6), (v7,v5) |\n\n```\nFinal tree (total cost 16):     v1 --2-- v2\n                                 |\n                                 1\n                                 |\n                  v3 ----2----- v4\n                                 |\n                                 4\n                                 |\n                  v6 ----1----- v7 ----6---- v5\n```\n\n**Tables (Figs 9.52-9.57):**\n\n```\nInitial configuration        After v1 is declared known   After v4 is declared known   After v2 is declared known\nv   known  dv  pv            v   known  dv  pv            v   known  dv  pv            v   known  dv  pv\nv1  F      0   0             v1  T      0   0             v1  T      0   0             v1  T      0   0\nv2  F      ∞   0             v2  F      2   v1            v2  F      2   v1            v2  T      2   v1\nv3  F      ∞   0             v3  F      4   v1            v3  F      2   v4            v3  F      2   v4\nv4  F      ∞   0             v4  F      1   v1            v4  T      1   v1            v4  T      1   v1\nv5  F      ∞   0             v5  F      ∞   0             v5  F      7   v4            v5  F      7   v4\nv6  F      ∞   0             v6  F      ∞   0             v6  F      8   v4            v6  F      8   v4\nv7  F      ∞   0             v7  F      ∞   0             v7  F      4   v4            v7  F      4   v4\n\nAfter v3 is declared known   After v7 is declared known   After v6 is declared known   After v5 is declared known\nv   known  dv  pv            v   known  dv  pv            v   known  dv  pv            v   known  dv  pv\nv1  T      0   0             v1  T      0   0             v1  T      0   0             v1  T      0   0\nv2  T      2   v1            v2  T      2   v1            v2  T      2   v1            v2  T      2   v1\nv3  T      2   v4            v3  T      2   v4            v3  T      2   v4            v3  T      2   v4\nv4  T      1   v1            v4  T      1   v1            v4  T      1   v1            v4  T      1   v1\nv5  F      7   v4            v5  F      6   v7            v5  F      6   v7            v5  T      6   v7\nv6  F      5   v3            v6  F      1   v7            v6  T      1   v7            v6  T      1   v7\nv7  F      4   v4            v7  T      4   v4            v7  T      4   v4            v7  T      4   v4\n```\n\nAfter v4: every vertex is adjacent to v4; v2 stays 2 (edge v4-v2 costs 3 > 2), v3 drops 4 -> 2, v5 = 7, v6 = 8, v7 = 4. v2 and v3 tie at 2 (v2 first, \"arbitrarily breaking a tie\" as the book does); v2 changes nothing, v3 lowers v6 to 5. v7 lowers v6 to 1 and v5 to 6. Then v6, then v5.\n\nEdges from the final table (pv, v): (v1,v2), (v4,v3), (v1,v4), (v7,v5), (v7,v6), (v4,v7); **total cost 2+2+1+6+1+4 = 16**.",
+      "rubric": [
+        "Selection order v1, v4, v2, v3, v7, v6, v5 (v2/v3 tie either way)",
+        "Partial tree after each step lists the correct accumulated edges",
+        "Uses Prim's update dw = min(dw, cvw) - NOT dv + cvw",
+        "Tables correct (v3 4->2, v6 8->5->1, v5 7->6)",
+        "Final MST edges and total cost 16"
+      ]
+    },
+    {
+      "id": "mst-002",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "textbook-9.5.2",
+      "tags": [
+        "kruskal",
+        "fig-9.58",
+        "union-find"
+      ],
+      "points": 10,
+      "prompt": "(Textbook Fig 9.58) Same undirected graph as Fig 9.50:\n\n`v1-v2:2, v1-v3:4, v1-v4:1, v2-v4:3, v2-v5:10, v3-v4:2, v3-v6:5, v4-v5:7, v4-v6:8, v4-v7:4, v5-v7:6, v6-v7:1`\n\nRun **Kruskal's algorithm**. Write the single table of Fig 9.58: each edge considered in order of weight, its weight, and whether it is Accepted or Rejected. Also show the union/find sets (trees of the forest) after each edge. Equal weights in alphabetical (numeric) order.",
+      "answer": "Sort the edges by weight; accept an edge if its endpoints are in **different** trees (find(u) != find(v)), then union the two trees; reject it if they are already in the same tree (it would form a cycle). Stop after |V| - 1 = 6 edges are accepted.\n\n```\nEdge      Weight  Action          Forest afterwards (extra column, not in Fig 9.58)\n(v1, v4)  1       Accepted        {v1,v4} {v2} {v3} {v5} {v6} {v7}\n(v6, v7)  1       Accepted        {v1,v4} {v2} {v3} {v5} {v6,v7}\n(v1, v2)  2       Accepted        {v1,v2,v4} {v3} {v5} {v6,v7}\n(v3, v4)  2       Accepted        {v1,v2,v3,v4} {v5} {v6,v7}\n(v2, v4)  3       Rejected        {v1,v2,v3,v4} {v5} {v6,v7}\n(v1, v3)  4       Rejected        {v1,v2,v3,v4} {v5} {v6,v7}\n(v4, v7)  4       Accepted        {v1,v2,v3,v4,v6,v7} {v5}\n(v3, v6)  5       Rejected        {v1,v2,v3,v4,v6,v7} {v5}\n(v5, v7)  6       Accepted        {v1,v2,v3,v4,v5,v6,v7}\n```\n\nThe algorithm stops after (v5, v7) because 6 = |V| - 1 edges have been accepted; the remaining edges are never examined. MST: (v1,v4), (v6,v7), (v1,v2), (v3,v4), (v4,v7), (v5,v7), **cost 16** (the same tree Prim finds; the MST of this graph is unique).\n\nWhy the rejections: (v2,v4) - v2 and v4 are already joined through v1; (v1,v3) - joined through v4; (v3,v6) - joined through v4-v7-v6.",
+      "rubric": [
+        "Edges in nondecreasing weight order",
+        "Accept/reject decisions correct (v2-v4, v1-v3, v3-v6 rejected)",
+        "Sets/forest correctly merged after each acceptance",
+        "Stops after |V|-1 = 6 accepted edges",
+        "MST cost 16"
+      ]
+    },
+    {
+      "id": "mst-003",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "prim",
+        "tables"
+      ],
+      "points": 12,
+      "prompt": "Undirected weighted graph on A..G (all weights distinct):\n\n`A-B:4, A-C:3, B-C:6, B-D:5, C-D:7, C-E:8, D-E:2, D-F:9, E-F:1, E-G:10, F-G:11`\n\n(A-B 4, A-C 3, B-C 6, B-D 5, C-D 7, C-E 8, D-E 2, D-F 9, E-F 1, E-G 10, F-G 11.)\n\nRun **Prim's algorithm** starting at A. Show the table (known, dv, pv) after each vertex is declared known, list the MST edges in the order they are added, and give the total weight.",
+      "answer": "```\nInitial configuration       After A is declared known   After C is declared known   After B is declared known\nv   known  dv  pv           v   known  dv  pv           v   known  dv  pv           v   known  dv  pv\nA   F      0   0            A   T      0   0            A   T      0   0            A   T      0   0\nB   F      ∞   0            B   F      4   A            B   F      4   A            B   T      4   A\nC   F      ∞   0            C   F      3   A            C   T      3   A            C   T      3   A\nD   F      ∞   0            D   F      ∞   0            D   F      7   C            D   F      5   B\nE   F      ∞   0            E   F      ∞   0            E   F      8   C            E   F      8   C\nF   F      ∞   0            F   F      ∞   0            F   F      ∞   0            F   F      ∞   0\nG   F      ∞   0            G   F      ∞   0            G   F      ∞   0            G   F      ∞   0\n\nAfter D is declared known   After E is declared known   After F is declared known   After G is declared known\nv   known  dv  pv           v   known  dv  pv           v   known  dv  pv           v   known  dv  pv\nA   T      0   0            A   T      0   0            A   T      0   0            A   T      0   0\nB   T      4   A            B   T      4   A            B   T      4   A            B   T      4   A\nC   T      3   A            C   T      3   A            C   T      3   A            C   T      3   A\nD   T      5   B            D   T      5   B            D   T      5   B            D   T      5   B\nE   F      2   D            E   T      2   D            E   T      2   D            E   T      2   D\nF   F      9   D            F   F      1   E            F   T      1   E            F   T      1   E\nG   F      ∞   0            G   F      10  E            G   F      10  E            G   T      10  E\n```\n\nOrder added: A; C via (A,C) 3; B via (A,B) 4; D via (B,D) 5; E via (D,E) 2; F via (E,F) 1; G via (E,G) 10.\n\nKey updates: after C, D = 7 (C) and E = 8 (C); after B, D drops to 5 (B); after D, E drops to 2 (D) and F = 9 (D); after E, F drops to 1 (E) and G = 10 (E); F-G (11) does not beat 10.\n\nMST edges: (A,C) 3, (A,B) 4, (B,D) 5, (D,E) 2, (E,F) 1, (E,G) 10. **Total 25.** Note that Prim adds the edges in tree-growing order, not in weight order (E-F, weight 1, comes 5th).",
+      "rubric": [
+        "Selection order A, C, B, D, E, F, G",
+        "dv = edge weight to the tree (not path length)",
+        "Table updates correct (D 7->5, E 8->2, F 9->1, G 10)",
+        "MST edges and total 25"
+      ]
+    },
+    {
+      "id": "mst-004",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "kruskal",
+        "union-find",
+        "tables"
+      ],
+      "points": 10,
+      "prompt": "Same graph as the previous Prim question:\n\n`A-B:4, A-C:3, B-C:6, B-D:5, C-D:7, C-E:8, D-E:2, D-F:9, E-F:1, E-G:10, F-G:11`\n\nRun **Kruskal's algorithm**: give the Fig 9.58-style table (edge, weight, Accepted/Rejected) and the union/find sets after each step. Which edges are never examined? Compare the result with Prim's.",
+      "answer": "```\nEdge      Weight  Action          Forest afterwards (extra column, not in Fig 9.58)\n(E, F)    1       Accepted        {A} {B} {C} {D} {E,F} {G}\n(D, E)    2       Accepted        {A} {B} {C} {D,E,F} {G}\n(A, C)    3       Accepted        {A,C} {B} {D,E,F} {G}\n(A, B)    4       Accepted        {A,B,C} {D,E,F} {G}\n(B, D)    5       Accepted        {A,B,C,D,E,F} {G}\n(B, C)    6       Rejected        {A,B,C,D,E,F} {G}\n(C, D)    7       Rejected        {A,B,C,D,E,F} {G}\n(C, E)    8       Rejected        {A,B,C,D,E,F} {G}\n(D, F)    9       Rejected        {A,B,C,D,E,F} {G}\n(E, G)    10      Accepted        {A,B,C,D,E,F,G}\n```\n\nAfter 5 acceptances the forest is {A,B,C,D,E,F} and {G}; the next four edges (B,C), (C,D), (C,E), (D,F) all have both endpoints in the big tree and are rejected; (E,G) joins G and makes |V| - 1 = 6 edges, so **(F,G) is never examined**.\n\nMST: (E,F) 1, (D,E) 2, (A,C) 3, (A,B) 4, (B,D) 5, (E,G) 10 - **total 25, the same tree as Prim's** (all weights are distinct, so the MST is unique), found in a different order (Kruskal: by weight; Prim: by growing one tree).",
+      "rubric": [
+        "Edges sorted by weight",
+        "Accept/reject decisions correct",
+        "Union/find sets correct",
+        "Stops after 6 edges; (F,G) not examined",
+        "Same MST and total 25 as Prim; explains uniqueness"
+      ]
+    },
+    {
+      "id": "mst-005",
+      "type": "trace",
+      "difficulty": 3,
+      "source": "textbook-9.15",
+      "tags": [
+        "prim",
+        "kruskal",
+        "exercise-9.15",
+        "hw8"
+      ],
+      "points": 15,
+      "prompt": "(Textbook Exercise 9.15a, Fig 9.84; HW8 Q4) Undirected weighted graph on A..J:\n\n`A-B:3, B-C:10, A-D:4, A-E:4, B-E:2, B-F:3, C-F:6, C-G:1, D-E:5, E-F:11, F-G:2, D-H:6, E-H:2, E-I:1, F-I:3, F-J:11, G-J:8, H-I:4, I-J:7`\n\n(A-B 3, B-C 10, A-D 4, A-E 4, B-E 2, B-F 3, C-F 6, C-G 1, D-E 5, E-F 11, F-G 2, D-H 6, E-H 2, E-I 1, F-I 3, F-J 11, G-J 8, H-I 4, I-J 7.)\n\nFind a minimum spanning tree using (a) Prim's algorithm starting at A - write out the tables as on pp. 415-417 - and (b) Kruskal's algorithm - write out the single table as on p. 417. Conventions: adjacency lists in alphabetical (numeric) order; if two unknown vertices tie for the smallest dv, take the alphabetically first; Kruskal sorts equal-weight edges alphabetically (as Fig 9.58 does). (c) Is the MST unique? (Exercise 9.15b)",
+      "answer": "**(a) Prim from A** (order known: A, B, E, I, H, F, G, C, D, J):\n\n```\nInitial configuration       After A is declared known   After B is declared known   After E is declared known\nv   known  dv  pv           v   known  dv  pv           v   known  dv  pv           v   known  dv  pv\nA   F      0   0            A   T      0   0            A   T      0   0            A   T      0   0\nB   F      ∞   0            B   F      3   A            B   T      3   A            B   T      3   A\nC   F      ∞   0            C   F      ∞   0            C   F      10  B            C   F      10  B\nD   F      ∞   0            D   F      4   A            D   F      4   A            D   F      4   A\nE   F      ∞   0            E   F      4   A            E   F      2   B            E   T      2   B\nF   F      ∞   0            F   F      ∞   0            F   F      3   B            F   F      3   B\nG   F      ∞   0            G   F      ∞   0            G   F      ∞   0            G   F      ∞   0\nH   F      ∞   0            H   F      ∞   0            H   F      ∞   0            H   F      2   E\nI   F      ∞   0            I   F      ∞   0            I   F      ∞   0            I   F      1   E\nJ   F      ∞   0            J   F      ∞   0            J   F      ∞   0            J   F      ∞   0\n\nAfter I is declared known   After H is declared known   After F is declared known   After G is declared known\nv   known  dv  pv           v   known  dv  pv           v   known  dv  pv           v   known  dv  pv\nA   T      0   0            A   T      0   0            A   T      0   0            A   T      0   0\nB   T      3   A            B   T      3   A            B   T      3   A            B   T      3   A\nC   F      10  B            C   F      10  B            C   F      6   F            C   F      1   G\nD   F      4   A            D   F      4   A            D   F      4   A            D   F      4   A\nE   T      2   B            E   T      2   B            E   T      2   B            E   T      2   B\nF   F      3   B            F   F      3   B            F   T      3   B            F   T      3   B\nG   F      ∞   0            G   F      ∞   0            G   F      2   F            G   T      2   F\nH   F      2   E            H   T      2   E            H   T      2   E            H   T      2   E\nI   T      1   E            I   T      1   E            I   T      1   E            I   T      1   E\nJ   F      7   I            J   F      7   I            J   F      7   I            J   F      7   I\n\nAfter C is declared known   After D is declared known   After J is declared known\nv   known  dv  pv           v   known  dv  pv           v   known  dv  pv\nA   T      0   0            A   T      0   0            A   T      0   0\nB   T      3   A            B   T      3   A            B   T      3   A\nC   T      1   G            C   T      1   G            C   T      1   G\nD   F      4   A            D   T      4   A            D   T      4   A\nE   T      2   B            E   T      2   B            E   T      2   B\nF   T      3   B            F   T      3   B            F   T      3   B\nG   T      2   F            G   T      2   F            G   T      2   F\nH   T      2   E            H   T      2   E            H   T      2   E\nI   T      1   E            I   T      1   E            I   T      1   E\nJ   F      7   I            J   F      7   I            J   T      7   I\n```\n\nEdges (pv, v): (A,B) 3, (B,E) 2, (E,I) 1, (E,H) 2, (B,F) 3, (F,G) 2, (G,C) 1, (A,D) 4, (I,J) 7. **Total 25.**\n(Equal-weight updates do not change pv: the update is strictly `cvw < dw`, so when I becomes known, F-I 3 does not replace F's dv = 3 from B, and F keeps pv = B.)\n\n**(b) Kruskal:**\n\n```\nEdge      Weight  Action          Forest afterwards (extra column, not in Fig 9.58)\n(C, G)    1       Accepted        {A} {B} {C,G} {D} {E} {F} {H} {I} {J}\n(E, I)    1       Accepted        {A} {B} {C,G} {D} {E,I} {F} {H} {J}\n(B, E)    2       Accepted        {A} {B,E,I} {C,G} {D} {F} {H} {J}\n(E, H)    2       Accepted        {A} {B,E,H,I} {C,G} {D} {F} {J}\n(F, G)    2       Accepted        {A} {B,E,H,I} {C,F,G} {D} {J}\n(A, B)    3       Accepted        {A,B,E,H,I} {C,F,G} {D} {J}\n(B, F)    3       Accepted        {A,B,C,E,F,G,H,I} {D} {J}\n(F, I)    3       Rejected        {A,B,C,E,F,G,H,I} {D} {J}\n(A, D)    4       Accepted        {A,B,C,D,E,F,G,H,I} {J}\n(A, E)    4       Rejected        {A,B,C,D,E,F,G,H,I} {J}\n(H, I)    4       Rejected        {A,B,C,D,E,F,G,H,I} {J}\n(D, E)    5       Rejected        {A,B,C,D,E,F,G,H,I} {J}\n(C, F)    6       Rejected        {A,B,C,D,E,F,G,H,I} {J}\n(D, H)    6       Rejected        {A,B,C,D,E,F,G,H,I} {J}\n(I, J)    7       Accepted        {A,B,C,D,E,F,G,H,I,J}\n```\n\nAccepted: (C,G) 1, (E,I) 1, (B,E) 2, (E,H) 2, (F,G) 2, (A,B) 3, (B,F) 3, (A,D) 4, (I,J) 7 - 9 = |V| - 1 edges, **total 25**, the same tree as Prim's here.\n\n**(c) Not unique.** Equal weights allow a swap: (F,I) 3 was rejected only because (B,F) 3 was considered first (alphabetical tie order). The non-tree edge (F,I) closes the cycle F-I-E-B-F whose tree edges are I-E 1, E-B 2, B-F 3; since (B,F) has the **same** weight 3, replacing (B,F) by (F,I) gives a different spanning tree of the same cost 25. (Distinct weights would guarantee uniqueness; here they are not distinct.)",
+      "rubric": [
+        "(a) Prim selection order and table updates correct",
+        "(a) MST edges and total 25",
+        "(b) Kruskal table in weight order with correct accept/reject",
+        "(b) Stops after 9 edges, total 25",
+        "(c) Not unique, with a correct equal-weight swap (B-F vs F-I)"
+      ]
+    },
+    {
+      "id": "mst-006",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "prim",
+        "start-vertex"
+      ],
+      "points": 8,
+      "prompt": "Graph: `A-B:4, A-C:3, B-C:6, B-D:5, C-D:7, C-E:8, D-E:2, D-F:9, E-F:1, E-G:10, F-G:11` (undirected; A-B 4, A-C 3, B-C 6, B-D 5, C-D 7, C-E 8, D-E 2, D-F 9, E-F 1, E-G 10, F-G 11).\n\nRun Prim's algorithm starting at **G** instead of A. In what order are the vertices added, with which edges? Is the resulting tree the same as when starting at A (total 25)? Why or why not?",
+      "answer": "Final table:\n\n```\nv   known  dv  pv  \nA   T      4   B\nB   T      5   D\nC   T      3   A\nD   T      2   E\nE   T      10  G\nF   T      1   E\nG   T      0   0\n```\n\nOrder: G; E via (G,E) 10 (cheaper than F-G 11); F via (E,F) 1; D via (E,D) 2; B via (D,B) 5; A via (B,A) 4; C via (A,C) 3.\n\nSame edge set {(E,G), (E,F), (D,E), (B,D), (A,B), (A,C)}, **total 25**. The start vertex only changes the order in which edges are added (and which vertex is the root of the pv pointers). Since all weights are distinct the MST is unique, so every start vertex gives the same tree; with ties different starts may give different (equal-cost) trees.",
+      "rubric": [
+        "Order G, E, F, D, B, A, C with the right edges",
+        "Picks E-G 10 over F-G 11 first",
+        "Same tree / total 25",
+        "Explains: start vertex changes order only; unique MST with distinct weights"
+      ]
+    },
+    {
+      "id": "mst-007",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "prim",
+        "kruskal",
+        "ties",
+        "partial-mst"
+      ],
+      "points": 12,
+      "prompt": "Undirected weighted graph on A..F:\n\n`A-B:6, A-C:1, A-D:5, B-C:5, B-E:3, C-D:5, C-E:6, C-F:4, D-F:2, E-F:6`\n\n(A-B 6, A-C 1, A-D 5, B-C 5, B-E 3, C-D 5, C-E 6, C-F 4, D-F 2, E-F 6.)\n\n(a) Run Prim's algorithm from A: show the table after each vertex is declared known and the partial tree after each step.\n(b) Run Kruskal's algorithm (equal weights alphabetically) and give the edge table.\n(c) Several edges have equal weights. Is the MST unique anyway?",
+      "answer": "**(a) Prim from A**\n\n```\nInitial configuration       After A is declared known   After C is declared known   After F is declared known\nv   known  dv  pv           v   known  dv  pv           v   known  dv  pv           v   known  dv  pv\nA   F      0   0            A   T      0   0            A   T      0   0            A   T      0   0\nB   F      ∞   0            B   F      6   A            B   F      5   C            B   F      5   C\nC   F      ∞   0            C   F      1   A            C   T      1   A            C   T      1   A\nD   F      ∞   0            D   F      5   A            D   F      5   A            D   F      2   F\nE   F      ∞   0            E   F      ∞   0            E   F      6   C            E   F      6   C\nF   F      ∞   0            F   F      ∞   0            F   F      4   C            F   T      4   C\n\nAfter D is declared known   After B is declared known   After E is declared known\nv   known  dv  pv           v   known  dv  pv           v   known  dv  pv\nA   T      0   0            A   T      0   0            A   T      0   0\nB   F      5   C            B   T      5   C            B   T      5   C\nC   T      1   A            C   T      1   A            C   T      1   A\nD   T      2   F            D   T      2   F            D   T      2   F\nE   F      6   C            E   F      3   B            E   T      3   B\nF   T      4   C            F   T      4   C            F   T      4   C\n```\n\nPartial trees: {A} -> +(A,C) 1 -> +(C,F) 4 -> +(F,D) 2 -> +(C,B) 5 -> +(B,E) 3. Total **15**.\nTies in dw are not updates: after C is known, D stays 5 with pv A (C-D 5 is not < 5) and E gets 6 via C; later F-E 6 does not replace it. These ties never decide a selection here.\n\n**(b) Kruskal**\n\n```\nEdge      Weight  Action\n(A, C)    1       Accepted\n(D, F)    2       Accepted\n(B, E)    3       Accepted\n(C, F)    4       Accepted\n(A, D)    5       Rejected\n(B, C)    5       Accepted\n```\n\nSame tree, total 15.\n\n**(c) Yes, unique.** For each non-tree edge, every tree edge on the cycle it closes is strictly lighter: A-D 5 closes A-C-F-D (1, 4, 2); C-D 5 closes C-F-D (4, 2); A-B 6, C-E 6 and E-F 6 close cycles whose heaviest tree edge is B-C 5 or less. So no equal-cost swap exists. Distinct weights are *sufficient* for uniqueness, not *necessary*.",
+      "rubric": [
+        "(a) Order A, C, F, D, B, E with correct table updates",
+        "(a) Strict < for updates (D keeps pv A at 5; E keeps pv C at 6)",
+        "(b) Kruskal table correct, (A,D) rejected and (B,C) accepted",
+        "Total 15 both ways",
+        "(c) Unique, justified with the cycle argument"
+      ]
+    },
+    {
+      "id": "mst-008",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-9.5",
+      "tags": [
+        "definition",
+        "spanning-tree"
+      ],
+      "points": 5,
+      "prompt": "(a) Define spanning tree and minimum spanning tree. (b) How many edges does a spanning tree of a graph with |V| vertices have, and why? (c) When does a minimum spanning tree exist? (d) Give a real application.",
+      "answer": "(a) A **spanning tree** of an undirected graph G is a subgraph that is a tree (connected and acyclic) and includes **all** vertices of G. A **minimum spanning tree** is a spanning tree whose total edge weight is as small as possible (a subset of the edges of a connected, edge-weighted undirected graph that connects all vertices without cycles at minimum total weight).\n\n(b) Exactly **|V| - 1** edges: a tree on n vertices always has n - 1 edges (start with n isolated vertices; each edge that does not create a cycle joins two components, and we need n - 1 joins to get one component; one more edge would create a cycle).\n\n(c) Iff G is **connected** (otherwise no tree can contain all the vertices; you get a minimum spanning *forest*).\n\n(d) Wiring a house with minimum cable; designing computer, telephone, road, water or electrical networks at minimum cost (electrical grids were the first application); also cluster analysis and approximation algorithms (TSP).",
+      "rubric": [
+        "Spanning tree = tree containing all vertices; MST = minimum total weight",
+        "|V| - 1 edges with a reason",
+        "Exists iff connected",
+        "Valid application"
+      ]
+    },
+    {
+      "id": "mst-009",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-9.15",
+      "tags": [
+        "uniqueness",
+        "ties"
+      ],
+      "points": 6,
+      "prompt": "(a) Prove that if all edge weights are distinct, the MST is unique. (b) Give a small graph with two different MSTs. (c) (Exercise 9.15b) How can you decide whether an MST you found is unique?",
+      "answer": "(a) Suppose T1 != T2 are both MSTs. Let e be the **lightest** edge that is in exactly one of them, say e in T1, not in T2. Adding e to T2 creates a cycle; that cycle contains some edge f not in T1 (otherwise T1 would contain the whole cycle). f is in exactly one of the trees, so by the choice of e and distinct weights, w(f) > w(e). Then T2 + e - f is a spanning tree lighter than T2: contradiction. So the MST is unique.\n\n(b) Triangle A-B 1, B-C 1, A-C 1: any two of the three edges form an MST of cost 2 (three different MSTs).\n\n(c) For every non-tree edge (u, v), look at the cycle it forms with the tree path from u to v. If some tree edge on that cycle has the **same** weight as (u, v), swapping them gives another MST, so it is not unique. If every such cycle's tree edges are strictly lighter, the MST is unique. (Equivalently: run Kruskal; if at some weight an edge is rejected while an equal-weight edge connecting the same two trees was accepted, there is a choice.)",
+      "rubric": [
+        "(a) Exchange/contradiction argument using the lightest differing edge",
+        "(b) Valid example with equal weights",
+        "(c) Equal-weight swap test on the cycle formed by a non-tree edge"
+      ]
+    },
+    {
+      "id": "mst-010",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-9.5",
+      "tags": [
+        "undirected",
+        "connected",
+        "definition"
+      ],
+      "points": 5,
+      "prompt": "Why does the textbook's MST problem require the graph to be (a) **undirected** and (b) **connected**? What do Prim's and Kruskal's algorithms do if the graph is not connected?",
+      "answer": "(a) A spanning tree is defined with undirected edges (it only has to connect the vertices). For a directed graph the analogous problem (\"minimum spanning arborescence\": every vertex reachable from a root along directed edges) \"makes sense ... but appears to be more difficult\" (textbook), and Prim/Kruskal do not solve it - greedy choices can leave vertices unreachable in the required direction. Also, Prim relies on putting every edge in **both** adjacency lists.\n\n(b) A spanning tree must reach every vertex, so it exists **iff** G is connected.\n\nIf G is disconnected: **Kruskal** never reaches |V| - 1 accepted edges (its loop condition would have to stop when the edges run out) and produces a minimum spanning **forest** - one MST per component. **Prim** only grows the tree of the start vertex's component; the vertices in other components keep dv = ∞ and are never selected (a robust implementation reports \"not connected\").",
+      "rubric": [
+        "(a) Undirected: tree/connectivity defined on undirected edges; directed version is a different, harder problem",
+        "(b) Spanning tree exists iff connected",
+        "Kruskal -> spanning forest",
+        "Prim -> only the start component (others stay ∞)"
+      ]
+    },
+    {
+      "id": "mst-011",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "mst-vs-shortest-path",
+        "dijkstra",
+        "prim"
+      ],
+      "points": 6,
+      "prompt": "Undirected graph: `A-B:2, B-C:2, A-C:3`. (a) Give the MST and its cost. (b) Give the shortest-path tree from A (Dijkstra's pv edges) and its total edge weight. (c) Explain in one or two sentences why the two problems differ, and why the Dijkstra and Prim tables differ only in the update rule.",
+      "answer": "(a) MST = {A-B, B-C}, cost **4** (the heaviest edge A-C, 3, is left out).\n\n(b) Dijkstra from A: dB = 2 (A-B), dC = min(3 via A-C, 2+2 = 4 via B) = 3, so the shortest-path tree = {A-B, A-C}, total edge weight **5** - more than the MST.\n\n(c) The MST minimizes the **total weight of the tree**; the shortest-path tree minimizes **each vertex's distance from the source** (sum of weights along the path from s). Prim's dv is the weight of the single cheapest edge connecting v to the tree (dw = min(dw, cvw)); Dijkstra's dv is the length of the whole path from s (dw = min(dw, dv + cvw)). Everything else (known, pv, selection of the minimum unknown vertex) is identical. The MST also does not depend on a source vertex; the shortest-path tree does.",
+      "rubric": [
+        "(a) MST {A-B, B-C} cost 4",
+        "(b) SPT {A-B, A-C}, total 5, dC = 3",
+        "(c) Different objectives (total weight vs per-vertex distance)",
+        "(c) Update rule min(dw, cvw) vs min(dw, dv + cvw)"
+      ]
+    },
+    {
+      "id": "mst-012",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-9.16",
+      "tags": [
+        "negative-weights",
+        "exercise-9.16"
+      ],
+      "points": 5,
+      "prompt": "(Textbook Exercise 9.16) Does either Prim's or Kruskal's algorithm work if there are negative edge weights? Contrast with Dijkstra. What happens to the MST if you add the same constant to every edge weight?",
+      "answer": "**Both work.** Neither algorithm ever adds weights along a path: they only **compare individual edge weights** (Prim: cheapest edge leaving the tree; Kruskal: edges in sorted order). The greedy argument (an edge on a cycle can be replaced by a cheaper one) holds for any real weights.\n\nDijkstra fails with negative edges because it compares sums of weights along paths and assumes extending a path cannot make it cheaper.\n\nAdding a constant c to every weight adds exactly (|V| - 1)·c to **every** spanning tree (they all have |V| - 1 edges), so the ranking of spanning trees does not change: the MST is the same. (This is precisely why the same trick fails for shortest paths, where paths have different numbers of edges.)",
+      "rubric": [
+        "Both work; reason: only compare edge weights, no path sums",
+        "Contrast with Dijkstra's path-sum assumption",
+        "Constant shift adds (V-1)c to every spanning tree -> same MST"
+      ]
+    },
+    {
+      "id": "mst-013",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "textbook-9.5",
+      "tags": [
+        "greedy",
+        "correctness",
+        "proof",
+        "cut-property"
+      ],
+      "points": 10,
+      "prompt": "Explain why the greedy strategy works for the minimum spanning tree problem: (a) give the textbook's argument (add an edge to a spanning tree -> cycle -> remove an edge), and (b) prove by contradiction that Kruskal's algorithm produces an MST (assume distinct weights).",
+      "answer": "(a) **Textbook argument.** For any spanning tree T, adding an edge e not in T creates exactly one cycle; removing any edge of that cycle gives a spanning tree again, and the cost drops if e is cheaper than the removed edge. If, as the tree is built, the edge added is always the **minimum-cost edge that does not create a cycle**, the resulting tree cannot be improved: any replacement edge would cost at least as much as an edge already in the tree. So greed works.\n\n(b) **Kruskal by contradiction.** Let K be Kruskal's tree and T* the MST (unique, since weights are distinct), and suppose K != T*. Both have |V| - 1 edges, so K has an edge not in T*; let e be the **lightest** edge of K that is not in T*.\n- T* + e contains a cycle C. K is acyclic, so C contains some edge f that is **not in K**.\n- Suppose w(f) < w(e). Then Kruskal examined f before e and rejected it, so f's endpoints were already connected by accepted edges, all lighter than f and hence lighter than e. By the choice of e, all K-edges lighter than e are in T*; so T* contains a path joining f's endpoints, and together with f (which is in T*) that is a cycle inside T*: impossible. Hence w(f) > w(e).\n- Then T* + e - f is a spanning tree (removing an edge of the only cycle) of weight w(T*) + w(e) - w(f) < w(T*): contradiction with T* being minimum. Therefore K = T*.\n\n(The slides: \"For each, we can prove they're optimal using a proof by contradiction: assuming that a lower-weight MST exists, we contradict the original algorithm.\")",
+      "rubric": [
+        "(a) Adding a non-tree edge creates a cycle; removing a cycle edge restores a spanning tree",
+        "(a) Choosing the minimum edge that avoids a cycle means no replacement can lower the cost",
+        "(b) Sets up the contradiction with the first differing edge e and the cycle in T* + e",
+        "(b) Finds f on the cycle with w(f) > w(e) and builds a cheaper tree T* + e - f",
+        "Conclusion stated clearly"
+      ]
+    },
+    {
+      "id": "mst-014",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-9.5.2",
+      "tags": [
+        "kruskal",
+        "union-find",
+        "termination"
+      ],
+      "points": 6,
+      "prompt": "(a) What invariant does Kruskal's algorithm maintain with the union/find structure, and how does it decide to accept or reject edge (u, v)? (b) When does the loop stop? Give an example where **every** edge has to be examined. (c) Why does the textbook suggest building a heap of the edges instead of sorting them?",
+      "answer": "(a) Invariant: two vertices are in the **same set iff they are connected in the current spanning forest**. Initially each vertex is its own set (|V| one-vertex trees). For edge (u, v): if find(u) == find(v), u and v are already connected, so the edge would form a cycle: **reject**. Otherwise **accept** it and union(find(u), find(v)) (the two trees merge; the invariant still holds).\n\n(b) It stops when |V| - 1 edges have been accepted (`while (mst.size() != numVertices - 1)`). Usually only a fraction of the edges is examined, but if the heaviest edge is the only connection to some vertex - e.g. Fig 9.50 plus a new vertex v8 joined only by (v5, v8) of cost 100 - every edge must be tried.\n\n(c) buildHeap is **O(|E|)**, and each deleteMin is O(log |E|); since the algorithm usually stops early, it pays O(log |E|) only for the edges actually examined. Sorting costs Θ(|E| log |E|) up front even if only a few edges are needed. Worst case both are O(|E| log |E|).",
+      "rubric": [
+        "(a) Invariant: same set iff connected in the forest",
+        "(a) Reject when find(u) == find(v), else accept + union",
+        "(b) Stop at V-1 accepted edges; example needing all edges",
+        "(c) buildHeap O(E) + deleteMins only as needed vs full sort"
+      ]
+    },
+    {
+      "id": "mst-015",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-9.5.1",
+      "tags": [
+        "prim",
+        "dijkstra",
+        "comparison"
+      ],
+      "points": 5,
+      "prompt": "Compare Prim's algorithm with Dijkstra's algorithm: what is the same, and what is different (meaning of dv, update rule, kind of graph, what the pv column gives you at the end)?",
+      "answer": "**Same:** the table (known, dv, pv); each stage selects the unknown vertex with the smallest dv and declares it known; the unknown neighbors are then updated; the same implementations and analysis (O(|V|^2) with a table, O(|E| log |V|) with a binary heap).\n\n**Different:**\n- dv: Prim - weight of the **shortest edge** connecting v to a known vertex; Dijkstra - length of the shortest **path** from s to v through known vertices.\n- Update: Prim dw = min(dw, cw,v); Dijkstra dw = min(dw, dv + cv,w).\n- Graph: Prim runs on **undirected** graphs (put every edge in two adjacency lists); Dijkstra on directed or undirected graphs with nonnegative weights.\n- Result: Prim's pv column lists the MST edges (pv, v), total = Σ dv; Dijkstra's pv column gives the shortest-path tree, and dv are distances.\n- Prim works with negative weights; Dijkstra does not.",
+      "rubric": [
+        "Same table/selection/complexity",
+        "dv meaning differs (edge vs path)",
+        "Update rule differs",
+        "Undirected for Prim / what pv yields",
+        "Negative weights OK for Prim, not Dijkstra (bonus)"
+      ]
+    },
+    {
+      "id": "mst-016",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "prim",
+        "complexity",
+        "heap",
+        "update-table"
+      ],
+      "points": 10,
+      "prompt": "(Slides: \"Why is Prim's O(|V|^2) without heaps? Why is it O(|E| log |V|) with heaps?\") Answer both questions with a step-by-step justification, and say which is better for dense and for sparse graphs.",
+      "answer": "**Without heaps (update table, adjacency list or matrix).** There are |V| stages (one vertex becomes known per stage). In each stage: find the unknown vertex with the smallest dv by **scanning the table**: O(|V|); mark it known: O(1); examine its neighbors and update dw = min(dw, cvw) in O(1) each. Over all stages the scans cost |V| × O(|V|) = O(|V|^2), and the updates cost O(|E|) total with adjacency lists (each edge examined twice in an undirected graph) or O(|V|^2) with a matrix. Total **O(|V|^2 + |E|) = O(|V|^2)** since |E| <= |V|^2.\n\n**With a binary heap (adjacency list).** The minimum is a deleteMin: O(log |V|). Each successful update is a decreaseKey, O(log |V|) (or a push of a new entry with lazy deletion: O(log |E|) = O(log |V|)). There are |V| deleteMins (|E| with lazy deletion) and at most O(|E|) updates (each edge is examined from both ends). Total O((|V| + |E|) log |V|) = **O(|E| log |V|)** for a connected graph (|E| >= |V| - 1).\n\n**Dense** (|E| = Θ(|V|^2)): the table is O(|V|^2) - optimal, since every edge must be looked at - while the heap would be O(|V|^2 log |V|). **Sparse** (|E| = O(|V|)): the heap is O(|V| log |V|), much better than O(|V|^2). (Fibonacci heaps: O(|E| + |V| log |V|), not covered.)",
+      "rubric": [
+        "Table: |V| stages × O(V) scan = O(V^2)",
+        "Updates O(1) each, O(E) total, absorbed in V^2",
+        "Heap: deleteMin and decreaseKey/push O(log V); O(E) updates -> O(E log V)",
+        "Uses connectivity / log E = O(log V)",
+        "Dense -> table, sparse -> heap, with reasons"
+      ]
+    },
+    {
+      "id": "mst-017",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-9.5.2",
+      "tags": [
+        "kruskal",
+        "complexity"
+      ],
+      "points": 8,
+      "prompt": "Analyze Kruskal's algorithm: show that it is O(|E| log |E|), explain why that equals O(|E| log |V|), and account for the union/find operations. Which data structure dominates?",
+      "answer": "Steps:\n1. Order the edges: sort, Θ(|E| log |E|) - or buildHeap O(|E|) plus one deleteMin O(log |E|) per examined edge, at most |E| of them: O(|E| log |E|).\n2. For each examined edge (u, v): two finds and possibly one union. With union-by-rank/size and path compression these cost nearly O(1) each (O(α(|V|)) amortized); even with only union-by-size, a find is O(log |V|). At most |E| edges: O(|E| log |V|) at worst, O(|E| α(|V|)) with both heuristics.\n3. At most |V| - 1 unions and |V| - 1 push_backs into the MST: O(|V|).\n\nTotal **O(|E| log |E|)**, \"dominated by the heap operations\" (or the sort). Since |E| <= |V|^2, log |E| <= 2 log |V|, so O(|E| log |E|) = **O(|E| log |V|)**. In practice Kruskal is faster than the bound because it usually stops long before all edges are examined.",
+      "rubric": [
+        "Sorting/heap: O(E log E)",
+        "Union/find cost per edge stated and shown not to dominate",
+        "log E <= 2 log V -> O(E log V)",
+        "Says the sort/heap dominates; early termination in practice"
+      ]
+    },
+    {
+      "id": "mst-018",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "prim",
+        "kruskal",
+        "dense",
+        "sparse",
+        "design"
+      ],
+      "points": 10,
+      "prompt": "Choose the best MST algorithm + data structure for each graph and justify with the bounds:\n(a) 10,000 vertices, about 50,000,000 edges (almost complete); (b) 10,000 vertices, 30,000 edges; (c) the edges are given already sorted by weight, |E| = Θ(|V|).",
+      "answer": "(a) Dense: |E| ≈ |V|^2/2. **Prim with an update table** (adjacency matrix is fine): O(|V|^2) = 10^8 basic steps. Prim with a heap: O(|E| log |V|) ≈ 5·10^7 × 14 ≈ 7·10^8; Kruskal: O(|E| log |E|) ≈ 5·10^7 × 26 ≈ 1.3·10^9. The table version is linear in the input size, i.e. optimal for dense graphs.\n\n(b) Sparse: **Prim with a binary heap** O(|E| log |V|) ≈ 30,000 × 14 ≈ 4·10^5, or **Kruskal** O(|E| log |E|) ≈ 30,000 × 15 ≈ 4.5·10^5 - both far better than the table's |V|^2 = 10^8. Adjacency list required for Prim.\n\n(c) **Kruskal**: the sort is already done, so the cost is just the union/find work, nearly O(|E|) (O(|E| α(|V|)) with union by rank + path compression), i.e. essentially linear. Prim gains nothing from sorted edges.",
+      "rubric": [
+        "(a) Prim table O(V^2) for dense, with comparison",
+        "(b) Prim-heap or Kruskal for sparse with numbers",
+        "(c) Kruskal, near-linear with presorted edges",
+        "Bounds substituted correctly"
+      ]
+    },
+    {
+      "id": "mst-019",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "design",
+        "kruskal",
+        "prim",
+        "network"
+      ],
+      "points": 12,
+      "prompt": "**Design.** A campus wants to connect its n buildings with fiber. An engineer lists m possible cable runs between pairs of buildings with their cost (some pairs cannot be connected). Design a program that finds the cheapest set of cable runs that connects every building, or reports that it is impossible. Specify the algorithm, the C++ data structures, how impossibility is detected, and the complexity.",
+      "answer": "**Model:** undirected weighted graph (buildings = vertices, possible runs = edges with cost). Cheapest connecting set = **minimum spanning tree** (any cheapest connecting set is a tree: a cycle could drop its most expensive edge).\n\n**Algorithm: Kruskal** (natural since the input is an edge list):\n- `struct Edge { int u, v, cost; };` in a `vector<Edge>`; map building names to 0..n-1 with an `unordered_map<string,int>` if needed.\n- `sort(edges.begin(), edges.end(), byCost)` - O(m log m).\n- Union/find: `vector<int> parent(n)` with path compression (and union by size).\n- Scan edges in order; accept (u, v) if find(u) != find(v), then union; stop at n - 1 accepted edges.\n\n**Impossible:** if the edges run out with fewer than **n - 1** accepted edges, the graph is not connected: report which buildings are in different sets (they need new possible runs).\n\n**Complexity:** O(m log m) = O(m log n) for the sort, plus near-constant amortized union/find per edge: **O(m log n)** time, O(n + m) space. (Prim with a binary heap, O(m log n), is equally good; with dense data, m ≈ n^2, Prim's O(n^2) table version is better. Prim would detect disconnection when the next minimum dv is ∞.)",
+      "rubric": [
+        "Recognizes MST (undirected, weighted, connect all at min cost)",
+        "Kruskal (or Prim) described correctly",
+        "Union/find (or heap) data structures in C++",
+        "Impossibility: fewer than n-1 edges / dv = ∞",
+        "Complexity O(m log n) justified",
+        "Mentions dense alternative or why a tree is optimal"
+      ]
+    },
+    {
+      "id": "mst-020",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "design",
+        "maximum-spanning-tree",
+        "kruskal"
+      ],
+      "points": 8,
+      "prompt": "**Design.** A network of n routers has m links, each with a bandwidth. You want a spanning tree that **maximizes** the total bandwidth (a maximum spanning tree). How do you adapt Prim's or Kruskal's algorithm? Does the greedy proof still work? Complexity?",
+      "answer": "Either negate every weight and run an ordinary MST algorithm (the minimum of the negated weights = the maximum of the originals; negative weights are fine for Prim/Kruskal), or directly reverse the comparisons:\n- **Kruskal:** sort edges in **decreasing** bandwidth and accept each edge that does not create a cycle (union/find), until n - 1 edges.\n- **Prim:** dv = **largest** edge weight connecting v to the tree, update dw = max(dw, cwv), select the unknown vertex with the **largest** dv (max-heap).\n\nThe greedy argument is symmetric: adding a non-tree edge creates a cycle, and removing the **lightest** edge on it can only increase the total, so always taking the heaviest edge that does not form a cycle is optimal.\n\nComplexity unchanged: **O(m log n)** (sort / heap), or O(n^2) for Prim with a table on dense graphs.",
+      "rubric": [
+        "Negate weights or reverse the order (decreasing sort / max-heap)",
+        "Cycle check unchanged (union/find)",
+        "Greedy argument still holds (symmetric)",
+        "Complexity unchanged O(m log n)"
+      ]
+    },
+    {
+      "id": "mst-021",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "generated",
+      "tags": [
+        "design",
+        "kruskal",
+        "clustering"
+      ],
+      "points": 10,
+      "prompt": "**Design.** Given n data points and the distance between every pair, split the points into k clusters so that the **minimum distance between points in different clusters is as large as possible** (single-linkage clustering, one of the MST applications in the slides). Show how a modified Kruskal's algorithm solves this, and give the complexity.",
+      "answer": "Build the complete graph (points = vertices, distance = weight; m = n(n-1)/2 edges). Run **Kruskal's algorithm but stop after n - k edges have been accepted** (i.e. when the union/find structure has exactly k sets). The k sets are the clusters.\n\nWhy it is optimal (greedy): every accepted edge joined the two closest points that were still in different sets. When we stop, the next edge Kruskal would accept, of length d*, is the smallest distance between points in different clusters, so our spacing is d*. Any other partition into k clusters must separate two points p, q that our algorithm joined through edges of length <= d* (otherwise it would be the same partition); somewhere along that path two consecutive points lie in different clusters of the other partition at distance <= d*, so its spacing is <= d*.\n\n**Complexity:** m = Θ(n^2) edges; sorting O(n^2 log n); union/find nearly O(1) per edge: **O(n^2 log n)**. (Alternatively compute the full MST with Prim's O(n^2) table version - optimal for this dense graph - and delete its k - 1 heaviest edges: O(n^2 + n log n) = O(n^2).)",
+      "rubric": [
+        "Stop Kruskal at n - k accepted edges / k sets",
+        "Clusters = union/find sets",
+        "Justification: spacing = next edge Kruskal would accept; any other partition is no better",
+        "Complexity O(n^2 log n), or O(n^2) via Prim + removing k-1 heaviest MST edges"
+      ]
+    },
+    {
+      "id": "mst-022",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-9.5.1",
+      "tags": [
+        "coding",
+        "prim",
+        "priority_queue"
+      ],
+      "points": 14,
+      "prompt": "Implement Prim's algorithm from vertex 0 with `std::priority_queue` (binary heap, lazy deletion) on a connected undirected graph. `adj[v]` holds {w, cost} pairs and every edge appears in both lists. Return the total MST weight and fill `parent` (parent[v] = tree neighbor that v was attached by; -1 for the root). State the complexity.\n\n```cpp\nint primMST(const vector<vector<pair<int,int>>>& adj, vector<int>& parent) {\n    // code here\n}\n```",
+      "answer": "```cpp\n// Connected, undirected graph: adj[v] = {w, cost} pairs, and every edge appears in BOTH lists.\n// Prim's algorithm from vertex 0 with a binary heap (lazy deletion).\n// Returns the total MST weight; parent[v] = the tree vertex v was attached to (-1 for the root).\nint primMST(const vector<vector<pair<int,int>>>& adj, vector<int>& parent) {\n    int n = adj.size();\n    vector<int> dist(n, INT_MAX);              // dv = cheapest edge from v to a known vertex\n    vector<bool> known(n, false);\n    parent.assign(n, -1);\n    priority_queue<pair<int,int>, vector<pair<int,int>>, greater<pair<int,int>>> pq;\n    int total = 0;\n    dist[0] = 0;\n    pq.push({0, 0});\n    while (!pq.empty()) {\n        int d = pq.top().first, v = pq.top().second;\n        pq.pop();\n        if (known[v]) continue;                // stale entry\n        known[v] = true;\n        total += d;                            // add edge (parent[v], v) of cost dv\n        for (const auto& e : adj[v]) {\n            int w = e.first, cvw = e.second;\n            if (!known[w] && cvw < dist[w]) {  // Prim's rule: dw = min(dw, cvw)  (NOT dv + cvw)\n                dist[w] = cvw;\n                parent[w] = v;\n                pq.push({cvw, w});\n            }\n        }\n    }\n    return total;\n}\n```\n\n**O(|E| log |V|)**: at most one push per edge examination (2|E| for undirected), each push/pop O(log |E|) = O(log |V|); each adjacency list is scanned once. The only difference from Dijkstra is the update `cvw < dist[w]` / `dist[w] = cvw` instead of `dist[v] + cvw`.",
+      "rubric": [
+        "Min-heap priority_queue with greater<>",
+        "Skip popped vertices that are already known",
+        "Adds dv (the connecting edge weight) to the total when a vertex becomes known",
+        "Update rule cvw < dist[w] (Prim), not dist[v] + cvw (Dijkstra)",
+        "Sets parent on update",
+        "O(E log V) stated"
+      ]
+    },
+    {
+      "id": "mst-023",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-9.5.2",
+      "tags": [
+        "coding",
+        "kruskal",
+        "union-find",
+        "sort"
+      ],
+      "points": 14,
+      "prompt": "Implement Kruskal's algorithm (Fig 9.60) for a connected undirected graph with vertices 0..numVertices-1. Use `std::sort` on the edges and a simple union/find array to detect cycles. Return the edges of the MST. Define the `Edge` struct you use. State the complexity.\n\n```cpp\nvector<Edge> kruskal(vector<Edge> edges, int numVertices) {\n    // code here\n}\n```",
+      "answer": "```cpp\nstruct Edge {\n    int u, v, weight;\n    bool operator<(const Edge& rhs) const { return weight < rhs.weight; }\n};\n\n// Simple union/find (disjoint sets): s[x] = parent of x, or -1 if x is a root.\nint findSet(vector<int>& s, int x) {\n    if (s[x] < 0) return x;\n    return s[x] = findSet(s, s[x]);               // path compression\n}\n\n// Kruskal's algorithm on a connected undirected graph with vertices 0 .. numVertices-1.\nvector<Edge> kruskal(vector<Edge> edges, int numVertices) {\n    sort(edges.begin(), edges.end());          // O(|E| log |E|)\n    vector<int> s(numVertices, -1);            // every vertex starts in its own tree\n    vector<Edge> mst;\n    for (size_t i = 0; i < edges.size() && (int)mst.size() != numVertices - 1; ++i) {\n        int uset = findSet(s, edges[i].u);\n        int vset = findSet(s, edges[i].v);\n        if (uset != vset) {                    // different trees: no cycle -> accept\n            mst.push_back(edges[i]);\n            s[vset] = uset;                    // union the two trees\n        }                                      // same tree: edge would form a cycle -> reject\n    }\n    return mst;\n}\n```\n\n**O(|E| log |E|) = O(|E| log |V|)**: the sort dominates; each find is nearly O(1) amortized with path compression; at most |V| - 1 unions. The loop also stops early once |V| - 1 edges are accepted, like Fig 9.60's `while (mst.size() != numVertices - 1)`.",
+      "rubric": [
+        "Edge struct with weight comparison (operator< or comparator)",
+        "Sorts edges by weight",
+        "Union/find initialized with every vertex in its own set; correct find",
+        "Accept iff find(u) != find(v), then union; else reject",
+        "Stops at numVertices - 1 edges (and does not run past the edge list)",
+        "O(E log E) = O(E log V) stated"
+      ]
+    },
+    {
+      "id": "mst-024",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "coding",
+        "prim",
+        "adjacency-matrix",
+        "update-table"
+      ],
+      "points": 12,
+      "prompt": "Implement Prim's algorithm with an **update table** (no heap) for a connected undirected graph given as an adjacency matrix: `w[u][v] = w[v][u]` = cost of the edge, or 0 if there is no edge. Start at vertex 0 and return the total MST weight. State the complexity and when to prefer this version.\n\n```cpp\nint primTable(const vector<vector<int>>& w) {\n    // code here\n}\n```",
+      "answer": "```cpp\n// w[u][v] = w[v][u] = cost of the undirected edge, or 0 if there is none.  Graph is connected.\n// Prim's algorithm with an update table, O(|V|^2).  Returns the total MST weight.\nint primTable(const vector<vector<int>>& w) {\n    int n = w.size();\n    vector<int> dist(n, INT_MAX);\n    vector<bool> known(n, false);\n    int total = 0;\n    dist[0] = 0;\n    for (int round = 0; round < n; ++round) {\n        int v = -1;\n        for (int u = 0; u < n; ++u)                       // findMin over the table: O(|V|)\n            if (!known[u] && (v == -1 || dist[u] < dist[v]))\n                v = u;\n        known[v] = true;\n        total += dist[v];\n        for (int x = 0; x < n; ++x)                       // row v of the matrix: O(|V|)\n            if (w[v][x] != 0 && !known[x] && w[v][x] < dist[x])\n                dist[x] = w[v][x];\n    }\n    return total;\n}\n```\n\n**O(|V|^2)**: |V| rounds × (O(|V|) scan for the minimum + O(|V|) scan of one matrix row). Best for **dense** graphs, where it is linear in the number of edges.",
+      "rubric": [
+        "dist/known arrays; dist[0] = 0",
+        "Each round: linear scan for the unknown vertex with minimum dist",
+        "Adds dist[v] to the total and marks v known",
+        "Updates dist[x] = w[v][x] when there is an edge, x unknown and w[v][x] < dist[x]",
+        "O(V^2) and dense-graph use stated"
+      ]
+    },
+    {
+      "id": "mst-025",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "coding",
+        "union-find",
+        "cycle-detection"
+      ],
+      "points": 10,
+      "prompt": "Using a union/find array (the same idea Kruskal uses), write a function that returns true if an **undirected** graph with vertices 0..n-1, given as an edge list (each edge once), contains a cycle. State the complexity.\n\n```cpp\nbool hasCycle(int n, const vector<pair<int,int>>& edges) {\n    // code here\n}\n```",
+      "answer": "```cpp\nint findRoot(vector<int>& parent, int x) {\n    while (parent[x] != x)\n        x = parent[x];\n    return x;\n}\n\n// Undirected graph on vertices 0 .. n-1 given as an edge list (each edge once).\n// Returns true if the graph contains a cycle.\nbool hasCycle(int n, const vector<pair<int,int>>& edges) {\n    vector<int> parent(n);\n    for (int v = 0; v < n; ++v)\n        parent[v] = v;                         // n one-vertex trees\n    for (const auto& e : edges) {\n        int ru = findRoot(parent, e.first);\n        int rv = findRoot(parent, e.second);\n        if (ru == rv)                          // already connected: this edge closes a cycle\n            return true;\n        parent[rv] = ru;                       // union\n    }\n    return false;\n}\n```\n\nEach edge does two finds and at most one union. With this plain version a find can take O(n) (the trees can become chains), so the worst case is **O(n + m·n)**; with union by size (attach the smaller tree under the larger) finds are O(log n): O(n + m log n); adding path compression makes it nearly O(n + m). (BFS/DFS also detects undirected cycles in O(n + m).)",
+      "rubric": [
+        "parent[v] = v initially",
+        "find follows parents to the root",
+        "Edge with both endpoints in the same set -> cycle (return true)",
+        "Otherwise union the roots",
+        "Complexity stated, mentions union by size / path compression improvement"
+      ]
+    }
+  ]
+}

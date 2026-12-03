@@ -1,0 +1,708 @@
+{
+  "topic": "analysis",
+  "title": "Math Review & Proofs (from Exam 1)",
+  "questions": [
+    {
+      "id": "math-001",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "textbook-1.2",
+      "tags": [
+        "induction",
+        "series",
+        "sum-of-squares",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Prove by induction that for all integers N >= 1,\n\n    1^2 + 2^2 + ... + N^2 = N(N+1)(2N+1)/6.",
+      "answer": "**Proof by induction on N.**\n\n*Base case* N = 1: left side = 1^2 = 1; right side = 1*2*3/6 = 1. They are equal.\n\n*Inductive hypothesis:* assume the formula holds for some N >= 1.\n\n*Inductive step:* we show it holds for N+1.\n\nsum_{i=1}^{N+1} i^2 = sum_{i=1}^{N} i^2 + (N+1)^2\n= N(N+1)(2N+1)/6 + (N+1)^2          (by the inductive hypothesis)\n= (N+1) [ N(2N+1)/6 + (N+1) ]\n= (N+1) (2N^2 + N + 6N + 6)/6\n= (N+1)(2N^2 + 7N + 6)/6\n= (N+1)(N+2)(2N+3)/6.\n\nThis is exactly the formula with N replaced by N+1: (N+1)[(N+1)+1][2(N+1)+1]/6. By induction the formula holds for all N >= 1. QED",
+      "rubric": [
+        "base case N=1 verified with both sides computed",
+        "inductive hypothesis stated",
+        "splits off the (N+1)^2 term and uses the hypothesis explicitly",
+        "algebra correct, factors to (N+1)(N+2)(2N+3)/6",
+        "concludes the formula for N+1 / by induction for all N >= 1"
+      ]
+    },
+    {
+      "id": "math-002",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "textbook-1.2",
+      "tags": [
+        "induction",
+        "strong-induction",
+        "fibonacci",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Throughout, Fibonacci numbers follow the textbook's indexing: F0 = 1, F1 = 1, F2 = 2, F3 = 3, F4 = 5, ..., Fi = F(i-1) + F(i-2).\n\nProve that F_i < (5/3)^i for all integers i >= 1.",
+      "answer": "**Proof by (strong) induction on i.** The recurrence uses the two previous terms, so we need two base cases and a hypothesis covering all smaller values.\n\n*Base cases:* F1 = 1 < 5/3. F2 = 2 < 25/9 (about 2.78).\n\n*Inductive hypothesis:* assume F_i < (5/3)^i for i = 1, 2, ..., k, where k >= 2.\n\n*Inductive step:* show F_{k+1} < (5/3)^{k+1}. By definition F_{k+1} = F_k + F_{k-1}. Applying the hypothesis to both terms (k and k-1 are both in 1..k):\n\nF_{k+1} < (5/3)^k + (5/3)^{k-1}\n= (3/5)(5/3)^{k+1} + (3/5)^2 (5/3)^{k+1}\n= (3/5 + 9/25)(5/3)^{k+1}\n= (24/25)(5/3)^{k+1}\n< (5/3)^{k+1}.\n\nSo the claim holds for k+1, and by induction for all i >= 1. QED\n\n(Key algebra: (5/3)^k = (3/5)(5/3)^{k+1} and (5/3)^{k-1} = (3/5)^2 (5/3)^{k+1}.)",
+      "rubric": [
+        "two base cases F1 and F2 checked numerically",
+        "strong inductive hypothesis (all i <= k) stated",
+        "uses F_{k+1} = F_k + F_{k-1} and applies the hypothesis to both terms",
+        "rewrites in terms of (5/3)^{k+1} correctly (3/5 and 9/25 factors)",
+        "obtains 24/25 < 1 and concludes"
+      ]
+    },
+    {
+      "id": "math-003",
+      "type": "proof",
+      "difficulty": 1,
+      "source": "textbook-1.12",
+      "tags": [
+        "induction",
+        "series",
+        "odd-numbers",
+        "exam1"
+      ],
+      "points": 5,
+      "prompt": "Prove that the sum of the first N odd numbers is N^2: sum_{i=1}^{N} (2i - 1) = N^2 for all N >= 1. (Textbook exercise 1.12a.)",
+      "answer": "**Induction on N.** *Base:* N = 1: left = 2*1 - 1 = 1 = 1^2. *Hypothesis:* sum_{i=1}^{N}(2i-1) = N^2 for some N >= 1. *Step:*\n\nsum_{i=1}^{N+1}(2i-1) = sum_{i=1}^{N}(2i-1) + (2(N+1) - 1) = N^2 + 2N + 1 = (N+1)^2.\n\nBy induction the formula holds for all N >= 1. QED\n\n(Direct check: sum(2i-1) = 2*N(N+1)/2 - N = N^2 + N - N = N^2.)",
+      "rubric": [
+        "base case verified",
+        "uses the hypothesis for the first N terms and adds the (N+1)th term 2(N+1)-1",
+        "simplifies to (N+1)^2 and concludes"
+      ]
+    },
+    {
+      "id": "math-004",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "textbook-1.12",
+      "tags": [
+        "induction",
+        "series",
+        "sum-of-cubes",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Prove that for all N >= 1: sum_{i=1}^{N} i^3 = ( sum_{i=1}^{N} i )^2 = ( N(N+1)/2 )^2. (Textbook exercise 1.12b; you may use sum_{i=1}^{N} i = N(N+1)/2.)",
+      "answer": "Since sum_{i=1}^{N} i = N(N+1)/2, it suffices to prove sum_{i=1}^{N} i^3 = (N(N+1)/2)^2 by induction.\n\n*Base:* N = 1: left = 1, right = (1*2/2)^2 = 1.\n\n*Hypothesis:* sum_{i=1}^{N} i^3 = (N(N+1)/2)^2.\n\n*Step:* sum_{i=1}^{N+1} i^3 = (N(N+1)/2)^2 + (N+1)^3\n= (N+1)^2 [ N^2/4 + (N+1) ]\n= (N+1)^2 (N^2 + 4N + 4)/4\n= (N+1)^2 (N+2)^2 / 4\n= ( (N+1)(N+2)/2 )^2,\n\nwhich is the formula for N+1. By induction it holds for all N >= 1. QED",
+      "rubric": [
+        "reduces the claim to the closed form (N(N+1)/2)^2 using the known sum of i",
+        "base case verified",
+        "uses the hypothesis and adds (N+1)^3",
+        "factors (N+1)^2 correctly and recognises (N^2+4N+4) = (N+2)^2",
+        "concludes with the N+1 form"
+      ]
+    },
+    {
+      "id": "math-005",
+      "type": "proof",
+      "difficulty": 1,
+      "source": "textbook-1.2",
+      "tags": [
+        "induction",
+        "geometric-series",
+        "powers-of-two",
+        "exam1"
+      ],
+      "points": 5,
+      "prompt": "Prove by induction that sum_{i=0}^{N} 2^i = 2^(N+1) - 1 for all N >= 0.",
+      "answer": "*Base:* N = 0: left = 2^0 = 1; right = 2^1 - 1 = 1.\n\n*Hypothesis:* sum_{i=0}^{N} 2^i = 2^(N+1) - 1.\n\n*Step:* sum_{i=0}^{N+1} 2^i = (2^(N+1) - 1) + 2^(N+1) = 2*2^(N+1) - 1 = 2^(N+2) - 1,\n\nwhich is the claim for N+1. By induction it holds for all N >= 0. QED",
+      "rubric": [
+        "base case N=0 correct (both sides = 1)",
+        "uses the hypothesis for the sum up to N and adds 2^(N+1)",
+        "simplifies 2*2^(N+1) = 2^(N+2) and concludes"
+      ]
+    },
+    {
+      "id": "math-006",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "induction",
+        "inequality",
+        "exponential-vs-polynomial",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Prove that 2^n > n^2 for all integers n >= 5. Also show that the statement is false for n = 3 and n = 4 (so the base case cannot be smaller).",
+      "answer": "*Failures for small n:* n = 3: 2^3 = 8 < 9 = 3^2. n = 4: 2^4 = 16 = 4^2 (not strictly greater). So the base case must be n = 5.\n\n**Induction on n >= 5.** *Base:* n = 5: 2^5 = 32 > 25 = 5^2.\n\n*Hypothesis:* 2^k > k^2 for some k >= 5.\n\n*Step:* 2^(k+1) = 2 * 2^k > 2k^2 (by the hypothesis). We claim 2k^2 >= (k+1)^2 = k^2 + 2k + 1, i.e. k^2 >= 2k + 1, i.e. (k-1)^2 >= 2, which is true for all k >= 3, and in particular for k >= 5. Hence\n\n2^(k+1) > 2k^2 >= (k+1)^2.\n\nBy induction 2^n > n^2 for all n >= 5. QED",
+      "rubric": [
+        "shows n=3 (8<9) and n=4 (16=16) fail",
+        "base case n = 5 verified (32 > 25)",
+        "multiplies the hypothesis by 2 to get 2^(k+1) > 2k^2",
+        "proves 2k^2 >= (k+1)^2 for k >= 5 (e.g. k^2 >= 2k+1)",
+        "concludes strict inequality for k+1 and for all n >= 5"
+      ]
+    },
+    {
+      "id": "math-007",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "textbook-1.11",
+      "tags": [
+        "induction",
+        "fibonacci",
+        "series",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Throughout, Fibonacci numbers follow the textbook's indexing: F0 = 1, F1 = 1, F2 = 2, F3 = 3, F4 = 5, ..., Fi = F(i-1) + F(i-2).\n\nProve that for all N >= 2: sum_{i=1}^{N-2} F_i = F_N - 2. (Textbook exercise 1.11a. For N = 2 the sum is empty and equals 0.)",
+      "answer": "**Induction on N >= 2.**\n\n*Base:* N = 2: the sum is empty, so it equals 0, and F_2 - 2 = 2 - 2 = 0. (Check also N = 3: F_1 = 1 and F_3 - 2 = 3 - 2 = 1.)\n\n*Hypothesis:* sum_{i=1}^{N-2} F_i = F_N - 2 for some N >= 2.\n\n*Step:* for N+1 the sum runs to (N+1) - 2 = N - 1:\n\nsum_{i=1}^{N-1} F_i = ( sum_{i=1}^{N-2} F_i ) + F_{N-1} = (F_N - 2) + F_{N-1} = F_{N+1} - 2,\n\nusing the hypothesis and the Fibonacci recurrence F_{N+1} = F_N + F_{N-1}. This is the claim for N+1. By induction it holds for all N >= 2. QED",
+      "rubric": [
+        "base case (N=2 empty sum = 0, or N=3 verified)",
+        "peels off the last term F_{N-1} and applies the hypothesis",
+        "uses the Fibonacci recurrence to get F_{N+1} - 2",
+        "concludes"
+      ]
+    },
+    {
+      "id": "math-008",
+      "type": "proof",
+      "difficulty": 3,
+      "source": "textbook-1.11",
+      "tags": [
+        "induction",
+        "strong-induction",
+        "fibonacci",
+        "golden-ratio",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Throughout, Fibonacci numbers follow the textbook's indexing: F0 = 1, F1 = 1, F2 = 2, F3 = 3, F4 = 5, ..., Fi = F(i-1) + F(i-2).\n\nLet phi = (1 + sqrt(5))/2 (about 1.618). Prove that F_N < phi^N for all N >= 1 (textbook exercise 1.11b). Hint: phi satisfies phi^2 = phi + 1. Explain why the statement needs N >= 1 with this indexing.",
+      "answer": "First, phi^2 = ((1+sqrt5)/2)^2 = (6 + 2 sqrt5)/4 = (3 + sqrt5)/2 = phi + 1, since phi + 1 = (3 + sqrt5)/2.\n\n*Why N >= 1:* F_0 = 1 = phi^0, so F_0 < phi^0 is false.\n\n**Strong induction.** *Base cases:* F_1 = 1 < phi (about 1.618). F_2 = 2 < phi^2 = phi + 1 (about 2.618).\n\n*Hypothesis:* F_i < phi^i for i = 1, ..., k, with k >= 2.\n\n*Step:* F_{k+1} = F_k + F_{k-1} < phi^k + phi^{k-1} = phi^{k-1}(phi + 1) = phi^{k-1} * phi^2 = phi^{k+1}.\n\nSo the claim holds for k+1, and by induction for all N >= 1. QED",
+      "rubric": [
+        "states/derives phi^2 = phi + 1",
+        "notes N = 0 fails because F_0 = 1 = phi^0 (so N >= 1)",
+        "two base cases (N=1 and N=2) verified",
+        "strong hypothesis and uses it on both F_k and F_{k-1}",
+        "factors phi^{k-1}(phi+1) = phi^{k+1} and concludes"
+      ]
+    },
+    {
+      "id": "math-009",
+      "type": "proof",
+      "difficulty": 3,
+      "source": "textbook-1.11",
+      "tags": [
+        "induction",
+        "fibonacci",
+        "closed-form",
+        "golden-ratio",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Throughout, Fibonacci numbers follow the textbook's indexing: F0 = 1, F1 = 1, F2 = 2, F3 = 3, F4 = 5, ..., Fi = F(i-1) + F(i-2).\n\nLet phi = (1 + sqrt5)/2 and psi = (1 - sqrt5)/2. Prove the closed form F_N = ( phi^(N+1) - psi^(N+1) ) / sqrt5 for all N >= 0. (Textbook exercise 1.11c.) You may use that phi and psi are the roots of x^2 = x + 1, and that phi + psi = 1, phi - psi = sqrt5.",
+      "answer": "Both phi and psi satisfy x^2 = x + 1, so for every j >= 0: x^(j+2) = x^(j+1) + x^j. (Multiply x^2 = x + 1 by x^j.)\n\nLet G_N = ( phi^(N+1) - psi^(N+1) ) / sqrt5. We show G_N = F_N by strong induction.\n\n*Base cases:* G_0 = (phi - psi)/sqrt5 = sqrt5/sqrt5 = 1 = F_0. G_1 = (phi^2 - psi^2)/sqrt5 = (phi - psi)(phi + psi)/sqrt5 = 1 * 1 = 1 = F_1.\n\n*Hypothesis:* G_j = F_j for j = 0, ..., k, with k >= 1.\n\n*Step:* using the identity x^(k+2) = x^(k+1) + x^k for x = phi and x = psi,\n\nG_{k+1} = (phi^(k+2) - psi^(k+2))/sqrt5 = (phi^(k+1) - psi^(k+1))/sqrt5 + (phi^k - psi^k)/sqrt5 = G_k + G_{k-1} = F_k + F_{k-1} = F_{k+1}.\n\nBy induction F_N = G_N for all N >= 0. QED\n\n(With the other common indexing F_0 = 0, F_1 = 1 this becomes Binet's formula (phi^N - psi^N)/sqrt5; the book's F_N is shifted by one.)",
+      "rubric": [
+        "uses x^2 = x+1 to get x^(j+2) = x^(j+1) + x^j for phi and psi",
+        "base cases N = 0 and N = 1 both verified (uses phi - psi = sqrt5 and phi + psi = 1)",
+        "strong hypothesis for k and k-1",
+        "step shows the closed form satisfies the same recurrence and equals F_k + F_{k-1} = F_{k+1}",
+        "concludes"
+      ]
+    },
+    {
+      "id": "math-010",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "induction",
+        "series",
+        "weighted-sum",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Prove by induction that for all N >= 1: sum_{i=1}^{N} i * 2^i = (N - 1) * 2^(N+1) + 2.",
+      "answer": "*Base:* N = 1: left = 1*2 = 2; right = 0 * 2^2 + 2 = 2.\n\n*Hypothesis:* sum_{i=1}^{N} i 2^i = (N-1) 2^(N+1) + 2.\n\n*Step:*\nsum_{i=1}^{N+1} i 2^i = [ (N-1) 2^(N+1) + 2 ] + (N+1) 2^(N+1)\n= 2^(N+1) [ (N - 1) + (N + 1) ] + 2\n= 2N * 2^(N+1) + 2\n= N * 2^(N+2) + 2\n= ((N+1) - 1) * 2^((N+1)+1) + 2,\n\nwhich is the claim for N+1. By induction it holds for all N >= 1. QED",
+      "rubric": [
+        "base case N=1 verified (2 = 2)",
+        "adds the (N+1)th term (N+1)2^(N+1) to the hypothesis",
+        "factors 2^(N+1) and simplifies (N-1)+(N+1) = 2N",
+        "rewrites 2N*2^(N+1) = N*2^(N+2) and matches the N+1 form"
+      ]
+    },
+    {
+      "id": "math-011",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "strong-induction",
+        "number-theory",
+        "multiple-base-cases",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Prove that every integer amount n >= 8 (cents) can be paid using only 3-cent and 5-cent stamps, i.e. n = 3a + 5b for some integers a, b >= 0. (Use strong induction.)",
+      "answer": "**Strong induction on n >= 8.** Because the step will go back by 3, we need **three** base cases.\n\n*Base cases:* 8 = 3 + 5; 9 = 3 + 3 + 3; 10 = 5 + 5.\n\n*Hypothesis:* every m with 8 <= m <= k can be paid with 3s and 5s, where k >= 10.\n\n*Step:* consider k+1 >= 11. Then m = (k+1) - 3 = k - 2 satisfies 8 <= m <= k, so by the hypothesis m = 3a + 5b for some a, b >= 0. Then k + 1 = 3(a+1) + 5b, so k+1 can be paid too.\n\nBy strong induction every n >= 8 can be paid. QED\n\n(Weak induction on k alone does not work directly - the step needs the case k-2, not k. Also note 7 cannot be paid, which is why the claim starts at 8.)",
+      "rubric": [
+        "base cases 8, 9, 10 all given with explicit decompositions",
+        "strong hypothesis (all m between 8 and k)",
+        "step: (k+1) - 3 >= 8 so it is covered, add one 3-cent stamp",
+        "explains why three base cases / strong induction are needed"
+      ]
+    },
+    {
+      "id": "math-012",
+      "type": "proof",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "induction",
+        "divisibility",
+        "modular-arithmetic",
+        "exam1"
+      ],
+      "points": 5,
+      "prompt": "Prove that 8^n - 1 is divisible by 7 for every integer n >= 1: (a) by induction; (b) in one line using modular arithmetic.",
+      "answer": "(a) *Base:* n = 1: 8 - 1 = 7 = 7*1. *Hypothesis:* 7 divides 8^k - 1. *Step:* 8^(k+1) - 1 = 8*(8^k - 1) + 8 - 1 = 8*(8^k - 1) + 7. The first term is divisible by 7 by the hypothesis and the second is 7, so the sum is divisible by 7. By induction it holds for all n >= 1. QED\n\n(b) 8 is congruent to 1 (mod 7), so 8^n is congruent to 1^n = 1 (mod 7), hence 8^n - 1 is congruent to 0 (mod 7).",
+      "rubric": [
+        "(a) base case and hypothesis",
+        "(a) rewrites 8^(k+1) - 1 as 8(8^k - 1) + 7 and uses the hypothesis",
+        "(b) 8 = 1 (mod 7) so 8^n = 1 (mod 7)"
+      ]
+    },
+    {
+      "id": "math-013",
+      "type": "proof",
+      "difficulty": 1,
+      "source": "textbook-1.2",
+      "tags": [
+        "counterexample",
+        "fibonacci",
+        "disproof",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Throughout, Fibonacci numbers follow the textbook's indexing: F0 = 1, F1 = 1, F2 = 2, F3 = 3, F4 = 5, ..., Fi = F(i-1) + F(i-2).\n\nDisprove each statement with a counterexample (show the arithmetic that verifies it really fails):\n(a) F_k <= k^2 for all k >= 1.\n(b) 2^n >= n^2 for all n >= 1.\n(c) n^2 + n + 41 is prime for every integer n >= 0.",
+      "answer": "(a) The Fibonacci numbers (book indexing) are 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144. For k = 11: F_11 = 144 > 121 = 11^2. So the statement is false. (It is true for smaller k, e.g. F_10 = 89 <= 100, so we need this specific value.)\n\n(b) n = 3: 2^3 = 8 < 9 = 3^2. False.\n\n(c) n = 40: 40^2 + 40 + 41 = 1600 + 81 = 1681 = 41 * 41, which is not prime. (The expression is prime for n = 0, ..., 39.)\n\nOne verified counterexample per statement is enough - examples can disprove a \"for all\" claim but never prove one.",
+      "rubric": [
+        "(a) k = 11 with F_11 = 144 > 121 shown",
+        "(b) n = 3 (8 < 9) or another valid value (n=3 is the only one)",
+        "(c) n = 40 giving 1681 = 41^2 (n = 41 also works: 41*43)",
+        "each counterexample's arithmetic shown and the statement concluded false"
+      ]
+    },
+    {
+      "id": "math-014",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "textbook-1.2",
+      "tags": [
+        "contradiction",
+        "primes",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Prove by contradiction that there are infinitely many prime numbers.",
+      "answer": "**Proof by contradiction.** Assume the theorem is false: there are only finitely many primes, so there is a largest prime P_k. Let P_1, P_2, ..., P_k be all the primes, and consider\n\nN = P_1 * P_2 * ... * P_k + 1.\n\nClearly N > P_k, so by our assumption N is not prime. But no P_i divides N: dividing N by any P_i leaves remainder 1 (the product part is divisible by P_i, the +1 is not). Yet every integer greater than 1 is either prime or a product of primes, so some prime must divide N, and that prime would have to be one of P_1, ..., P_k. This is a contradiction. Therefore the assumption that there is a largest prime is false, and there are infinitely many primes. QED",
+      "rubric": [
+        "assumes the negation (finitely many primes / a largest prime)",
+        "constructs N = product of all primes + 1",
+        "shows no listed prime divides N (remainder 1) and N is larger than the largest prime",
+        "uses that N is prime or a product of primes to reach the contradiction, and concludes"
+      ]
+    },
+    {
+      "id": "math-015",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "contradiction",
+        "logarithms",
+        "parity",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Prove by contradiction that log base 2 of 3 is irrational.",
+      "answer": "**Proof.** Suppose log_2 3 is rational. Since 3 > 1 we have log_2 3 > 0, so we can write log_2 3 = p/q with positive integers p and q. By the definition of the logarithm, 2^(p/q) = 3. Raising both sides to the power q gives\n\n2^p = 3^q.\n\nNow 2^p is even (p >= 1), while 3^q is odd (a product of odd numbers). An even number cannot equal an odd number - a contradiction. Hence log_2 3 is irrational. QED",
+      "rubric": [
+        "assumes log_2 3 = p/q with positive integers",
+        "converts to 2^p = 3^q using the definition of log / exponent rules",
+        "parity argument: even = odd contradiction",
+        "concludes irrational"
+      ]
+    },
+    {
+      "id": "math-016",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "textbook-1.2.2",
+      "tags": [
+        "logarithms",
+        "change-of-base",
+        "proof",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Prove the change-of-base formula: log_A B = (log_C B) / (log_C A) for A, B, C > 0 and A != 1. (Use only the definition: X^A = B iff log_X B = A.)",
+      "answer": "Let X = log_C B, Y = log_C A and Z = log_A B. By the definition of logarithms, C^X = B, C^Y = A and A^Z = B.\n\nCombining these: B = C^X, and also B = A^Z = (C^Y)^Z = C^(YZ). So C^X = C^(YZ), which gives X = YZ, and therefore Z = X/Y, i.e.\n\nlog_A B = (log_C B)/(log_C A). QED",
+      "rubric": [
+        "introduces X, Y, Z and translates each into exponential form using the definition",
+        "substitutes A = C^Y into A^Z = B to get C^(YZ) = C^X",
+        "concludes X = YZ, so Z = X/Y"
+      ]
+    },
+    {
+      "id": "math-017",
+      "type": "proof",
+      "difficulty": 1,
+      "source": "textbook-1.7",
+      "tags": [
+        "logarithms",
+        "power-rule",
+        "proof",
+        "exam1"
+      ],
+      "points": 4,
+      "prompt": "Prove that log(A^B) = B log A for A > 0 (logarithms base 2). (Textbook exercise 1.7b.)",
+      "answer": "Let Y = log A, so 2^Y = A by definition. Then A^B = (2^Y)^B = 2^(YB). By the definition of the logarithm, log(A^B) = YB = B log A. QED",
+      "rubric": [
+        "sets Y = log A so that 2^Y = A",
+        "uses (2^Y)^B = 2^(YB)",
+        "applies the definition of log to conclude log(A^B) = YB = B log A"
+      ]
+    },
+    {
+      "id": "math-018",
+      "type": "proof",
+      "difficulty": 3,
+      "source": "textbook-1.7",
+      "tags": [
+        "logarithms",
+        "inequality",
+        "proof",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Prove that log X < X for all real X > 0 (logarithms base 2). (Textbook exercise 1.7a.)",
+      "answer": "Because 2^t is strictly increasing, log X < X is equivalent to X < 2^X. We prove X < 2^X for all X > 0.\n\n*Case 0 < X <= 1:* 2^X > 2^0 = 1 >= X.\n\n*Case X > 1:* let n = floor(X) >= 1, so X < n + 1. We first show n + 1 <= 2^n for all integers n >= 1 by induction: n = 1: 2 <= 2. If n + 1 <= 2^n then n + 2 <= 2^n + 1 <= 2^n + 2^n = 2^(n+1). Now, since n <= X, 2^n <= 2^X, so\n\nX < n + 1 <= 2^n <= 2^X.\n\nIn both cases X < 2^X, hence log X < X. QED",
+      "rubric": [
+        "reduces log X < X to X < 2^X (exp is increasing)",
+        "handles 0 < X <= 1",
+        "for X > 1 uses n = floor(X) and proves n+1 <= 2^n by induction",
+        "chains X < n+1 <= 2^n <= 2^X and concludes"
+      ]
+    },
+    {
+      "id": "math-019",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-1.8",
+      "tags": [
+        "series",
+        "geometric-series",
+        "infinite-series",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Evaluate the following infinite sums (textbook exercise 1.8 a-c). Show how you derive each value.\n\n(a) sum_{i=0}^{inf} 1/4^i\n(b) sum_{i=0}^{inf} i/4^i\n(c) sum_{i=0}^{inf} i^2/4^i",
+      "answer": "(a) Geometric series with A = 1/4 (0 < A < 1): sum A^i = 1/(1 - A) = 1/(3/4) = **4/3**. (Derivation: S = 1 + A + A^2 + ...; AS = A + A^2 + ...; S - AS = 1.)\n\n(b) Let S = sum_{i>=1} i/4^i = 1/4 + 2/16 + 3/64 + ... Multiply by 4: 4S = 1 + 2/4 + 3/16 + 4/64 + ... Subtract: 4S - S = 1 + 1/4 + 1/16 + 1/64 + ... = 4/3 (part a). So 3S = 4/3 and **S = 4/9**.\n\n(c) Let T = sum_{i>=1} i^2/4^i. Then 4T = sum_{i>=1} i^2/4^(i-1) = sum_{j>=0} (j+1)^2/4^j = sum j^2/4^j + 2 sum j/4^j + sum 1/4^j = T + 2(4/9) + 4/3. So 3T = 8/9 + 12/9 = 20/9 and **T = 20/27**.",
+      "rubric": [
+        "(a) 4/3 via 1/(1-A) with A = 1/4",
+        "(b) 4/9 via the S, 4S subtraction trick (or an equivalent valid derivation)",
+        "(c) 20/27, using (b) and (a) after shifting the index",
+        "work shown for (b) and (c), not only final numbers"
+      ]
+    },
+    {
+      "id": "math-020",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "textbook-1.8",
+      "tags": [
+        "series",
+        "recurrence",
+        "infinite-series",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(Textbook exercise 1.8d.) Let S_N = sum_{i=0}^{inf} i^N / 4^i (with 0^0 = 1, so S_0 = 4/3). Derive a recurrence that expresses S_N in terms of S_0, ..., S_{N-1}, and use it to compute S_1, S_2 and S_3.",
+      "answer": "For N >= 1 the i = 0 term is 0. Multiply by 4 and shift the index (j = i - 1):\n\n4 S_N = sum_{i>=1} i^N / 4^(i-1) = sum_{j>=0} (j+1)^N / 4^j = sum_{j>=0} sum_{k=0}^{N} C(N,k) j^k / 4^j = sum_{k=0}^{N} C(N,k) S_k.\n\nThe k = N term is S_N, so 4 S_N - S_N gives\n\n**3 S_N = sum_{k=0}^{N-1} C(N,k) S_k**  (with S_0 = 4/3).\n\n- S_1: 3 S_1 = C(1,0) S_0 = 4/3, so S_1 = 4/9.\n- S_2: 3 S_2 = S_0 + 2 S_1 = 4/3 + 8/9 = 20/9, so S_2 = 20/27.\n- S_3: 3 S_3 = S_0 + 3 S_1 + 3 S_2 = 4/3 + 4/3 + 20/9 = 44/9, so S_3 = 44/27.\n\n(Numerically: 4/3 = 1.333, 4/9 = 0.444, 20/27 = 0.741, 44/27 = 1.630.)",
+      "rubric": [
+        "shifts the index to relate 4 S_N to sums of (j+1)^N / 4^j",
+        "expands (j+1)^N by the binomial theorem into S_k terms",
+        "isolates S_N: 3 S_N = sum_{k<N} C(N,k) S_k",
+        "S_1 = 4/9 and S_2 = 20/27",
+        "S_3 = 44/27"
+      ]
+    },
+    {
+      "id": "math-021",
+      "type": "analysis",
+      "difficulty": 1,
+      "source": "textbook-1.2.3",
+      "tags": [
+        "series",
+        "closed-form",
+        "arithmetic-series",
+        "geometric-series",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Give a closed form for each, and check your formula for the stated small case.\n\n(a) 4 + 9 + 14 + ... + (5k - 1)     (check k = 3)\n(b) sum_{i=0}^{n} 3^i               (check n = 2)\n(c) sum_{i=1}^{n} i(i+1)            (check n = 2)\n(d) sum_{i=0}^{inf} (2/3)^i\n(e) 1 + 2 + 4 + 8 + ... + N, where N is a power of 2 (express in terms of N)",
+      "answer": "(a) = 5(1 + 2 + ... + k) - k = 5k(k+1)/2 - k = k(5k + 3)/2. Check k = 3: 4 + 9 + 14 = 27 and 3*18/2 = 27.\n\n(b) Geometric: (3^(n+1) - 1)/(3 - 1) = (3^(n+1) - 1)/2. Check n = 2: 1 + 3 + 9 = 13 and (27 - 1)/2 = 13.\n\n(c) sum i^2 + sum i = n(n+1)(2n+1)/6 + n(n+1)/2 = n(n+1)[(2n+1) + 3]/6 = n(n+1)(2n+4)/6 = n(n+1)(n+2)/3. Check n = 2: 1*2 + 2*3 = 8 and 2*3*4/3 = 8.\n\n(d) 0 < A = 2/3 < 1: 1/(1 - 2/3) = 3.\n\n(e) With N = 2^k the sum is 2^0 + ... + 2^k = 2^(k+1) - 1 = 2N - 1.",
+      "rubric": [
+        "(a) k(5k+3)/2 (or equivalent) with check",
+        "(b) (3^(n+1)-1)/2 with check",
+        "(c) n(n+1)(n+2)/3 using sums of i^2 and i",
+        "(d) 3",
+        "(e) 2N - 1"
+      ]
+    },
+    {
+      "id": "math-022",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-1.9",
+      "tags": [
+        "harmonic-numbers",
+        "approximation",
+        "series",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "(a) Estimate sum_{i=ceil(N/2)}^{N} 1/i for large N (textbook exercise 1.9). (b) Give the tight asymptotic growth of N/1 + N/2 + N/3 + ... + N/N. (c) Give the leading-term approximation of sum_{i=1}^{N} i^3.",
+      "answer": "(a) The harmonic numbers satisfy H_N = sum_{i=1}^{N} 1/i ~ ln N (error tends to Euler's constant, about 0.577). So the sum is H_N - H_{N/2 - 1} ~ ln N - ln(N/2) = ln 2, about 0.693 (independent of N).\n\n(b) The sum is N * H_N ~ N ln N, which is Theta(N log N).\n\n(c) sum_{i=1}^{N} i^k ~ N^(k+1)/(k+1), so sum i^3 ~ N^4/4 (exactly (N(N+1)/2)^2 = N^2(N+1)^2/4).",
+      "rubric": [
+        "(a) ln 2 via H_N ~ ln N and subtraction",
+        "(b) N H_N = Theta(N log N)",
+        "(c) N^4/4"
+      ]
+    },
+    {
+      "id": "math-023",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-1.10",
+      "tags": [
+        "modular-arithmetic",
+        "cycles",
+        "exponentiation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Compute, showing the cycle/argument you use: (a) 2^100 mod 5 (textbook exercise 1.10); (b) 3^50 mod 7; (c) the last decimal digit of 7^2026.",
+      "answer": "(a) Powers of 2 mod 5: 2, 4, 3, 1, then repeat (period 4); equivalently 2^4 = 16 is congruent to 1 (mod 5). Since 100 = 4*25, 2^100 = (2^4)^25 is congruent to 1^25 = **1** (mod 5).\n\n(b) Powers of 3 mod 7: 3, 2, 6, 4, 5, 1 (period 6). 50 = 6*8 + 2, so 3^50 is congruent to 3^2 = 9 = **2** (mod 7).\n\n(c) The last digit is 7^2026 mod 10. Powers of 7 mod 10: 7, 9, 3, 1 (period 4). 2026 = 4*506 + 2, so 7^2026 is congruent to 7^2 = 49, i.e. last digit **9**.",
+      "rubric": [
+        "(a) 1 with the period-4 cycle / 2^4 = 1 mod 5 argument",
+        "(b) 2 with cycle length 6 and 50 mod 6 = 2",
+        "(c) 9 using mod 10 and cycle length 4"
+      ]
+    },
+    {
+      "id": "math-024",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-1.2.4",
+      "tags": [
+        "modular-arithmetic",
+        "prime-modulus",
+        "inverse",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "(a) State the three theorems the textbook gives for modular arithmetic with a prime modulus N. (b) In mod 7, find the multiplicative inverse of 4, solve x^2 = 2 (mod 7) and x^2 = 5 (mod 7). (c) Why do the theorems fail for N = 6? Give an example.",
+      "answer": "(a) For N prime: (1) ab is congruent to 0 (mod N) iff a is congruent to 0 or b is congruent to 0 (mod N) (a prime dividing a product divides one factor). (2) ax congruent to 1 (mod N) has a unique solution 0 < x < N for every 0 < a < N (the multiplicative inverse). (3) x^2 congruent to a (mod N) has either two solutions or no solutions (mod N), for 0 < a < N.\n\n(b) 4 * 2 = 8 is congruent to 1 (mod 7), so the inverse of 4 is **2**. Squares mod 7: 1, 4, 2, 2, 4, 1 for x = 1..6, so x^2 = 2 has the two solutions **x = 3 and x = 4** (9 and 16 are congruent to 2), and x^2 = 5 has **no solution**.\n\n(c) 6 is not prime. Example: 2 * 3 = 6 is congruent to 0 (mod 6) although neither 2 nor 3 is congruent to 0 - theorem 1 fails (and 2 has no inverse mod 6).",
+      "rubric": [
+        "(a) all three theorems stated correctly",
+        "(b) inverse of 4 is 2; x = 3, 4 for x^2 = 2; none for x^2 = 5",
+        "(c) counterexample such as 2*3 = 0 mod 6"
+      ]
+    },
+    {
+      "id": "math-025",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "logarithms",
+        "exponents",
+        "simplification",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Simplify using the exponent and logarithm rules (all logs base 2 unless stated):\n\n(a) log(8 N^2)\n(b) 2^(2 log N)\n(c) log_4 N in terms of log N\n(d) log(N/16)\n(e) How many bits are needed to write 1,000,000 in binary?\n(f) Is (log N)^2 the same as log(N^2)? Explain.",
+      "answer": "(a) log 8 + log N^2 = 3 + 2 log N (product rule, then power rule).\n\n(b) 2^(2 log N) = (2^(log N))^2 = N^2.\n\n(c) Change of base: log_4 N = (log_2 N)/(log_2 4) = (log N)/2.\n\n(d) log N - log 16 = log N - 4 (quotient rule).\n\n(e) Bits = floor(log_2 N) + 1. 2^19 = 524,288 <= 1,000,000 < 1,048,576 = 2^20, so floor(log_2 1,000,000) = 19 and 20 bits are needed.\n\n(f) No. log(N^2) = 2 log N (linear in log N), while (log N)^2 is the square of the log (grows faster than any constant multiple of log N). E.g. N = 16: log(N^2) = 8 but (log N)^2 = 16.",
+      "rubric": [
+        "(a) 3 + 2 log N",
+        "(b) N^2",
+        "(c) (log N)/2 via change of base",
+        "(d) log N - 4",
+        "(e) 20 bits (floor(log2 n) + 1 with 2^19 < 10^6 < 2^20)",
+        "(f) not equal; correct explanation/example"
+      ]
+    },
+    {
+      "id": "math-026",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-1.3",
+      "tags": [
+        "recursion",
+        "four-rules",
+        "exam1"
+      ],
+      "points": 4,
+      "prompt": "State the four basic rules of recursion (with their names) from the textbook.",
+      "answer": "1. **Base cases.** You must always have some base cases, which can be solved without recursion.\n2. **Making progress.** For the cases that are to be solved recursively, the recursive call must always be to a case that makes progress toward a base case.\n3. **Design rule.** Assume that all the recursive calls work.\n4. **Compound interest rule.** Never duplicate work by solving the same instance of a problem in separate recursive calls.",
+      "rubric": [
+        "base cases (solvable without recursion)",
+        "making progress toward a base case",
+        "design rule: assume the recursive calls work",
+        "compound interest rule: never duplicate work / solve the same instance in separate calls"
+      ]
+    },
+    {
+      "id": "math-027",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "recursion",
+        "rule-violations",
+        "debugging",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "For each recursive function, say which of the four rules of recursion (base cases, making progress, design rule, compound interest rule) it violates - or say that it is correct. Explain what happens when it runs and fix any bug.\n\n```cpp\nint sumTo(int n) {                                // (a)  intended: 1 + 2 + ... + n, n >= 0\n    return n + sumTo(n - 1);\n}\n\nint countDown(int n) {                            // (b)  called as countDown(7)\n    if (n == 0) return 0;\n    return countDown(n - 2);\n}\n\nint grow(int n) {                                 // (c)\n    if (n <= 1) return 1;\n    return grow(n + 1) + 1;\n}\n\nlong fibonacci(int n) {                           // (d)\n    if (n < 2) return n;\n    return fibonacci(n - 1) + fibonacci(n - 2);\n}\n\nbool isEven(int n) {                              // (e)  n >= 0\n    if (n == 0) return true;\n    if (n == 1) return false;\n    return isEven(n - 2);\n}\n\nlong power(long x, int n) {                       // (f)  x^n, n >= 0\n    if (n == 0) return 1;\n    if (n == 1) return x;\n    if (n % 2 == 0) return power(x, n / 2) * power(x, n / 2);\n    else            return power(x, n / 2) * power(x, n / 2) * x;\n}\n```",
+      "answer": "(a) **Violates rule 1 (no base case).** `sumTo(0)` calls `sumTo(-1)`, `sumTo(-2)`, ... forever -> stack overflow. Fix: `if (n == 0) return 0;` first.\n\n(b) **Violates rule 2 (progress toward a base case).** There is a base case, but the calls go 7, 5, 3, 1, -1, -3, ... and never hit 0 (n decreases by 2 and skips it for odd n) - infinite recursion. Fix: use `n - 1`, or add base cases `n <= 0` / handle odd n.\n\n(c) **Violates rule 2 (makes no progress - it moves away from the base case).** For n >= 2 it calls `grow(n+1)`, which calls `grow(n+2)`, ... forever. Fix: recurse on `n - 1`.\n\n(d) **Violates rule 4 (compound interest).** It is correct, but `fibonacci(n-1)` recomputes `fibonacci(n-2)` which the second call computes again; the information is thrown away and recomputed at every level. The running time satisfies T(N) = T(N-1) + T(N-2) + c, which is **exponential** (book: fib(N) >= (3/2)^N for N > 4). Fix: loop with two variables (O(N)) or memoise.\n\n(e) **Correct** for n >= 0: base cases 0 and 1 handle both parities, and each call n-2 makes progress toward them. (It fails/never terminates for negative n, which is outside the stated contract.)\n\n(f) **Violates rule 4 (duplicated work).** The result is correct, but `power(x, n/2)` is computed **twice** per call, so T(n) = 2 T(n/2) + O(1) = Theta(n) multiplications instead of Theta(log n). Fix: compute it once: `long half = power(x, n / 2); return (n % 2 == 0) ? half * half : half * half * x;` giving T(n) = T(n/2) + O(1) = O(log n).",
+      "rubric": [
+        "(a) rule 1: missing base case; infinite recursion",
+        "(b) rule 2: base case 0 is skipped for odd n (not reachable)",
+        "(c) rule 2: moves away from the base case",
+        "(d) rule 4: recomputes the same subproblems; exponential time",
+        "(e) correct (identifies it as a non-violation)",
+        "(f) rule 4: duplicated power(x, n/2) call; fix by storing the half result; Theta(n) -> O(log n)"
+      ]
+    },
+    {
+      "id": "math-028",
+      "type": "proof",
+      "difficulty": 3,
+      "source": "textbook-1.3",
+      "tags": [
+        "recursion",
+        "induction",
+        "closed-form",
+        "recurrence",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "The textbook's function f is defined by f(0) = 0 and f(x) = 2 f(x-1) + x^2 for x >= 1 (Figure 1.2).\n\n(a) Compute f(1), ..., f(5). (b) Prove by induction that f(x) = 6 * 2^x - x^2 - 4x - 6 for all x >= 0.",
+      "answer": "(a) f(1) = 2*0 + 1 = 1; f(2) = 2*1 + 4 = 6; f(3) = 2*6 + 9 = 21; f(4) = 2*21 + 16 = 58; f(5) = 2*58 + 25 = 141.\n\n(b) **Induction on x.** *Base:* x = 0: 6*1 - 0 - 0 - 6 = 0 = f(0).\n\n*Hypothesis:* f(k) = 6*2^k - k^2 - 4k - 6.\n\n*Step:* f(k+1) = 2 f(k) + (k+1)^2 = 2(6*2^k - k^2 - 4k - 6) + k^2 + 2k + 1\n= 6*2^(k+1) - 2k^2 - 8k - 12 + k^2 + 2k + 1\n= 6*2^(k+1) - k^2 - 6k - 11.\n\nThe claimed formula at k+1: 6*2^(k+1) - (k+1)^2 - 4(k+1) - 6 = 6*2^(k+1) - k^2 - 2k - 1 - 4k - 4 - 6 = 6*2^(k+1) - k^2 - 6k - 11. These are equal, so the formula holds for k+1. By induction it holds for all x >= 0. QED (Check: x = 5: 192 - 25 - 20 - 6 = 141.)",
+      "rubric": [
+        "(a) f(1..5) = 1, 6, 21, 58, 141",
+        "(b) base case x = 0 verified",
+        "uses the recurrence f(k+1) = 2f(k) + (k+1)^2 and the hypothesis",
+        "algebra expands and matches the formula at k+1",
+        "concludes"
+      ]
+    },
+    {
+      "id": "math-029",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "recursion",
+        "induction",
+        "correctness",
+        "design-rule",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "```cpp\nint sumDigits(int n) {          // n >= 0\n    if (n < 10) return n;\n    return n % 10 + sumDigits(n / 10);\n}\n```\nProve by induction on the number of digits of n that `sumDigits(n)` returns the sum of the decimal digits of n. Which rule of recursion does your proof illustrate?",
+      "answer": "**Strong induction on the number d of digits of n.**\n\n*Base case* d = 1 (0 <= n <= 9): the function returns n, which is its single digit - correct.\n\n*Hypothesis:* `sumDigits` is correct for all numbers with at most k digits.\n\n*Step:* let n have k+1 >= 2 digits. Then n >= 10, so the function returns (n % 10) + sumDigits(n / 10). Here n % 10 is the last digit of n, and n / 10 (integer division) is the number formed by the first k digits, which has k digits, so by the hypothesis sumDigits(n/10) is the sum of those k digits. The total is the sum of all k+1 digits of n.\n\nBy induction the function is correct for every n >= 0. QED\n\nThis illustrates the **design rule**: assume the recursive call works on the smaller instance and just combine its result with the last digit. (The base case n < 10 and the call on n/10, which has fewer digits, satisfy rules 1 and 2.)",
+      "rubric": [
+        "base case: one-digit numbers return themselves",
+        "hypothesis for numbers with up to k digits",
+        "identifies n % 10 as the last digit and n / 10 as the remaining k digits and applies the hypothesis",
+        "concludes; names the design rule"
+      ]
+    },
+    {
+      "id": "math-030",
+      "type": "proof",
+      "difficulty": 3,
+      "source": "textbook-2.4",
+      "tags": [
+        "recursion",
+        "fibonacci",
+        "compound-interest-rule",
+        "induction",
+        "complexity",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Throughout, Fibonacci numbers follow the textbook's indexing: F0 = 1, F1 = 1, F2 = 2, F3 = 3, F4 = 5, ..., Fi = F(i-1) + F(i-2).\n\n```cpp\nlong fib(int n) {\n    if (n <= 1) return 1;\n    return fib(n - 1) + fib(n - 2);\n}\n```\nLet C(n) be the total number of calls to `fib` (including the first call) made by evaluating `fib(n)`. (a) Write the recurrence for C(n) with base cases. (b) Prove by induction that C(n) = 2 F_n - 1. (c) Compute C(30) given F_30 = 1,346,269, and explain which rule of recursion is violated and what it means for the running time.",
+      "answer": "(a) C(0) = C(1) = 1 (one call, no further calls). For n >= 2: C(n) = 1 + C(n-1) + C(n-2) (this call, plus the calls made by fib(n-1) and fib(n-2)).\n\n(b) **Strong induction.** *Base:* C(0) = 1 = 2*F_0 - 1 and C(1) = 1 = 2*F_1 - 1 (F_0 = F_1 = 1). *Hypothesis:* C(j) = 2F_j - 1 for all j < n, where n >= 2. *Step:*\n\nC(n) = 1 + C(n-1) + C(n-2) = 1 + (2F_{n-1} - 1) + (2F_{n-2} - 1) = 2(F_{n-1} + F_{n-2}) - 1 = 2F_n - 1.\n\nBy induction the formula holds for all n >= 0. QED\n\n(c) C(30) = 2 * 1,346,269 - 1 = **2,692,537** calls to compute one number. This violates rule 4, the **compound interest rule** (never duplicate work): `fib(n-1)` already computes `fib(n-2)` but the result is thrown away and recomputed by the second call. Since F_n grows exponentially (F_n < (5/3)^n and, for n > 4, F_n >= (3/2)^n), the running time is exponential. A loop keeping the last two values computes fib(n) in O(n).",
+      "rubric": [
+        "recurrence C(n) = C(n-1) + C(n-2) + 1 with C(0) = C(1) = 1",
+        "strong induction with both base cases",
+        "step algebra yields 2F_n - 1",
+        "C(30) = 2,692,537",
+        "names the compound interest rule and states exponential growth / O(n) loop fix"
+      ]
+    },
+    {
+      "id": "math-031",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "counting",
+        "subarrays",
+        "subsets",
+        "series",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "(Slide \"Algorithm Analysis Process\".) Let X be an array of n distinct elements. (a) How many non-empty **subarrays** (contiguous) does X have? Prove your formula. (b) How many subsets (including the empty set) does X have, and how many non-empty subsequences? (c) Use (a) to explain why the brute-force maximum subarray sum algorithm is O(n^3).",
+      "answer": "(a) A subarray is determined by its start index i and end index j with 1 <= i <= j <= n. For each start i there are n - i + 1 choices of end, so the count is sum_{i=1}^{n} (n - i + 1) = n + (n-1) + ... + 1 = **n(n+1)/2**. (Equivalently n choices with i = j plus C(n,2) with i < j: n + n(n-1)/2 = n(n+1)/2.)\n\n(b) Each element is either in or out of a subset: 2 * 2 * ... * 2 = **2^n** subsets (including the empty set). A subsequence is determined by the set of positions it keeps, so there are 2^n subsequences including the empty one and **2^n - 1** non-empty ones.\n\n(c) There are Theta(n^2) subarrays, and computing the sum of each takes O(n) in the worst case, so the total is Theta(n^2) * O(n) = O(n^3).",
+      "rubric": [
+        "(a) n(n+1)/2 with a valid counting argument (start/end pairs or sum)",
+        "(b) 2^n subsets and 2^n - 1 non-empty subsequences",
+        "(c) n^2 subarrays times O(n) each gives O(n^3)"
+      ]
+    },
+    {
+      "id": "math-032",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "big-o",
+        "formal-definition",
+        "contradiction",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Using the formal definition (f(n) is O(g(n)) if there are positive constants c and N0 such that f(n) <= c g(n) for all n >= N0):\n\n(a) Prove 3n^2 + 10n is O(n^2) by giving explicit c and N0 and verifying the inequality.\n(b) Prove by contradiction that n^2 is not O(n).",
+      "answer": "(a) For n >= 10 we have 10n <= n^2 (since 10 <= n). Hence for n >= 10: 3n^2 + 10n <= 3n^2 + n^2 = 4n^2. Take **c = 4 and N0 = 10**; then 3n^2 + 10n <= 4 n^2 for all n >= N0. QED\n\n(b) Suppose n^2 is O(n): there exist c > 0 and N0 such that n^2 <= c n for all n >= N0. Dividing by n > 0: n <= c for all n >= N0. But take n = max(N0, ceil(c)) + 1, which is >= N0 and larger than c - contradiction. So n^2 is not O(n). QED",
+      "rubric": [
+        "(a) explicit c and N0 (e.g. c = 4, N0 = 10) and the inequality justified",
+        "(b) assumes n^2 <= c n for n >= N0 and reduces to n <= c",
+        "(b) picks a concrete n exceeding both N0 and c to contradict, and concludes"
+      ]
+    },
+    {
+      "id": "math-033",
+      "type": "proof",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "induction",
+        "telescoping",
+        "series",
+        "exam1"
+      ],
+      "points": 5,
+      "prompt": "Prove by induction that for all N >= 1: sum_{i=1}^{N} 1 / (i(i+1)) = N/(N+1).",
+      "answer": "*Base:* N = 1: left = 1/(1*2) = 1/2; right = 1/2.\n\n*Hypothesis:* sum_{i=1}^{N} 1/(i(i+1)) = N/(N+1).\n\n*Step:* sum_{i=1}^{N+1} 1/(i(i+1)) = N/(N+1) + 1/((N+1)(N+2))\n= [ N(N+2) + 1 ] / ((N+1)(N+2))\n= (N+1)^2 / ((N+1)(N+2))\n= (N+1)/(N+2),\n\nwhich is the claim for N+1. By induction it holds for all N >= 1. QED\n\n(Direct proof: 1/(i(i+1)) = 1/i - 1/(i+1), so the sum telescopes to 1 - 1/(N+1) = N/(N+1).)",
+      "rubric": [
+        "base case N = 1 verified",
+        "adds the (N+1)th term to the hypothesis with a common denominator",
+        "simplifies N(N+2) + 1 = (N+1)^2 and concludes"
+      ]
+    }
+  ]
+}

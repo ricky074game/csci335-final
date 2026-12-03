@@ -1,0 +1,637 @@
+{
+  "topic": "paths",
+  "title": "Shortest paths: unweighted, Dijkstra, negative edges, all-pairs (9.3)",
+  "questions": [
+    {
+      "id": "paths-001",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "textbook-9.3.1",
+      "tags": [
+        "unweighted",
+        "bfs",
+        "fig-9.19"
+      ],
+      "points": 10,
+      "prompt": "(Textbook Fig 9.10 / 9.19) Unweighted directed graph on v1..v7:\n\n`v1>v2, v1>v4, v2>v4, v2>v5, v3>v1, v3>v6, v4>v3, v4>v5, v4>v6, v4>v7, v5>v7, v7>v6`\n\n(v1 points to v2, v4; v2 to v4, v5; v3 to v1, v6; v4 to v3, v5, v6, v7; v5 to v7; v7 to v6.)\n\nRun the textbook's queue-based **unweighted shortest-path** algorithm (Fig 9.18) from s = v3. Show the table (v, known, dv, pv) and the queue Q in the initial state and after each dequeue, as in Fig 9.19. Adjacency lists are in numeric order.",
+      "answer": "Initially dv = ∞ for all vertices except dv3 = 0, every pv = 0 (no parent) and Q = [v3]. Each dequeued vertex v is marked known; every w adjacent to v with dw = ∞ gets dw = dv + 1, pw = v, and is enqueued.\n\n```\nInitial State         v3 Dequeued           v1 Dequeued           v6 Dequeued\nv   known  dv  pv     v   known  dv  pv     v   known  dv  pv     v   known  dv  pv\nv1  F      ∞   0      v1  F      1   v3     v1  T      1   v3     v1  T      1   v3\nv2  F      ∞   0      v2  F      ∞   0      v2  F      2   v1     v2  F      2   v1\nv3  F      0   0      v3  T      0   0      v3  T      0   0      v3  T      0   0\nv4  F      ∞   0      v4  F      ∞   0      v4  F      2   v1     v4  F      2   v1\nv5  F      ∞   0      v5  F      ∞   0      v5  F      ∞   0      v5  F      ∞   0\nv6  F      ∞   0      v6  F      1   v3     v6  F      1   v3     v6  T      1   v3\nv7  F      ∞   0      v7  F      ∞   0      v7  F      ∞   0      v7  F      ∞   0\nQ: v3                 Q: v1, v6             Q: v6, v2, v4         Q: v2, v4\n\nv2 Dequeued           v4 Dequeued           v5 Dequeued           v7 Dequeued\nv   known  dv  pv     v   known  dv  pv     v   known  dv  pv     v   known  dv  pv\nv1  T      1   v3     v1  T      1   v3     v1  T      1   v3     v1  T      1   v3\nv2  T      2   v1     v2  T      2   v1     v2  T      2   v1     v2  T      2   v1\nv3  T      0   0      v3  T      0   0      v3  T      0   0      v3  T      0   0\nv4  F      2   v1     v4  T      2   v1     v4  T      2   v1     v4  T      2   v1\nv5  F      3   v2     v5  F      3   v2     v5  T      3   v2     v5  T      3   v2\nv6  T      1   v3     v6  T      1   v3     v6  T      1   v3     v6  T      1   v3\nv7  F      ∞   0      v7  F      3   v4     v7  F      3   v4     v7  T      3   v4\nQ: v4, v5             Q: v5, v7             Q: v7                 Q: empty\n```\n\nFinal distances from v3: v1 1, v2 2, v3 0, v4 2, v5 3, v6 1, v7 3. Note that when v1 is dequeued v4 gets distance 2 via v1, and later v2 -> v4 is ignored because dv4 is no longer ∞. This is exactly Fig 9.19 (the known column is shown even though Fig 9.18's code does not need it).",
+      "rubric": [
+        "Initial state: dv3 = 0, others ∞, Q = v3",
+        "Each dequeue updates only vertices with dv = ∞ (dv + 1, pv = v)",
+        "Queue contents after each dequeue correct (v1, v6 | v6, v2, v4 | v2, v4 | v4, v5 | v5, v7 | v7 | empty)",
+        "Known column set when a vertex is dequeued",
+        "Final dv/pv: v1 1/v3, v2 2/v1, v4 2/v1, v5 3/v2, v6 1/v3, v7 3/v4"
+      ]
+    },
+    {
+      "id": "paths-002",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "unweighted",
+        "bfs",
+        "tables"
+      ],
+      "points": 10,
+      "prompt": "Unweighted directed graph on A..H:\n\n`A>B, A>D, B>C, B>E, C>F, D>E, E>C, E>G, G>F, F>H, D>G`\n\n(A points to B, D; B to C, E; C to F; D to E, G; E to C, G; F to H; G to F.)\n\nRun the textbook's unweighted shortest-path algorithm (Fig 9.18) from A. Show the table (known, dv, pv) and the queue after each dequeue (Fig 9.19 format), then give the shortest path from A to H. Adjacency lists in alphabetical order.",
+      "answer": "```\nInitial State         A Dequeued            B Dequeued\nv   known  dv  pv     v   known  dv  pv     v   known  dv  pv\nA   F      0   0      A   T      0   0      A   T      0   0\nB   F      ∞   0      B   F      1   A      B   T      1   A\nC   F      ∞   0      C   F      ∞   0      C   F      2   B\nD   F      ∞   0      D   F      1   A      D   F      1   A\nE   F      ∞   0      E   F      ∞   0      E   F      2   B\nF   F      ∞   0      F   F      ∞   0      F   F      ∞   0\nG   F      ∞   0      G   F      ∞   0      G   F      ∞   0\nH   F      ∞   0      H   F      ∞   0      H   F      ∞   0\nQ: A                  Q: B, D               Q: D, C, E\n\nD Dequeued            C Dequeued            E Dequeued\nv   known  dv  pv     v   known  dv  pv     v   known  dv  pv\nA   T      0   0      A   T      0   0      A   T      0   0\nB   T      1   A      B   T      1   A      B   T      1   A\nC   F      2   B      C   T      2   B      C   T      2   B\nD   T      1   A      D   T      1   A      D   T      1   A\nE   F      2   B      E   F      2   B      E   T      2   B\nF   F      ∞   0      F   F      3   C      F   F      3   C\nG   F      2   D      G   F      2   D      G   F      2   D\nH   F      ∞   0      H   F      ∞   0      H   F      ∞   0\nQ: C, E, G            Q: E, G, F            Q: G, F\n\nG Dequeued            F Dequeued            H Dequeued\nv   known  dv  pv     v   known  dv  pv     v   known  dv  pv\nA   T      0   0      A   T      0   0      A   T      0   0\nB   T      1   A      B   T      1   A      B   T      1   A\nC   T      2   B      C   T      2   B      C   T      2   B\nD   T      1   A      D   T      1   A      D   T      1   A\nE   T      2   B      E   T      2   B      E   T      2   B\nF   F      3   C      F   T      3   C      F   T      3   C\nG   T      2   D      G   T      2   D      G   T      2   D\nH   F      ∞   0      H   F      4   F      H   T      4   F\nQ: F                  Q: H                  Q: empty\n```\n\nShortest path to H (follow pv back from H: H <- F <- C <- B <- A): **A to B to C to F to H**, length 4.\n\nPoints to watch: when D is dequeued, E already has dv = 2 (from B), so D -> E changes nothing; when E is dequeued both C and G are already reached. G -> F is never used because F got dv = 3 from C first.",
+      "rubric": [
+        "Initial table and Q = A",
+        "Updates only when dw = ∞, with dv + 1 and pv",
+        "Queue after each dequeue correct",
+        "Final dv: B 1, C 2, D 1, E 2, F 3, G 2, H 4 with correct pv",
+        "Path A, B, C, F, H"
+      ]
+    },
+    {
+      "id": "paths-003",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "textbook-9.3.2",
+      "tags": [
+        "dijkstra",
+        "tables",
+        "fig-9.21",
+        "printPath"
+      ],
+      "points": 12,
+      "prompt": "(Textbook Fig 9.20) Weighted directed graph on v1..v7:\n\n`v1>v2:2, v1>v4:1, v2>v4:3, v2>v5:10, v3>v1:4, v3>v6:5, v4>v3:2, v4>v5:2, v4>v6:8, v4>v7:4, v5>v7:6, v7>v6:1`\n\n(v1->v2 cost 2, v1->v4 cost 1, v2->v4 cost 3, v2->v5 cost 10, v3->v1 cost 4, v3->v6 cost 5, v4->v3 cost 2, v4->v5 cost 2, v4->v6 cost 8, v4->v7 cost 4, v5->v7 cost 6, v7->v6 cost 1.)\n\nRun **Dijkstra's algorithm** from v1. Show the initial table and the table (v, known, dv, pv) after each vertex is declared known (the format of Figs 9.21-9.27). Then give the output of `printPath(v6)`.",
+      "answer": "At each stage the unknown vertex with the smallest dv is declared known, and for each unknown w adjacent to v, if dv + cv,w < dw then dw = dv + cv,w and pw = v.\n\n```\nInitial configuration        After v1 is declared known   After v4 is declared known   After v2 is declared known\nv   known  dv  pv            v   known  dv  pv            v   known  dv  pv            v   known  dv  pv\nv1  F      0   0             v1  T      0   0             v1  T      0   0             v1  T      0   0\nv2  F      ∞   0             v2  F      2   v1            v2  F      2   v1            v2  T      2   v1\nv3  F      ∞   0             v3  F      ∞   0             v3  F      3   v4            v3  F      3   v4\nv4  F      ∞   0             v4  F      1   v1            v4  T      1   v1            v4  T      1   v1\nv5  F      ∞   0             v5  F      ∞   0             v5  F      3   v4            v5  F      3   v4\nv6  F      ∞   0             v6  F      ∞   0             v6  F      9   v4            v6  F      9   v4\nv7  F      ∞   0             v7  F      ∞   0             v7  F      5   v4            v7  F      5   v4\n\nAfter v5 is declared known   After v3 is declared known   After v7 is declared known   After v6 is declared known\nv   known  dv  pv            v   known  dv  pv            v   known  dv  pv            v   known  dv  pv\nv1  T      0   0             v1  T      0   0             v1  T      0   0             v1  T      0   0\nv2  T      2   v1            v2  T      2   v1            v2  T      2   v1            v2  T      2   v1\nv3  F      3   v4            v3  T      3   v4            v3  T      3   v4            v3  T      3   v4\nv4  T      1   v1            v4  T      1   v1            v4  T      1   v1            v4  T      1   v1\nv5  T      3   v4            v5  T      3   v4            v5  T      3   v4            v5  T      3   v4\nv6  F      9   v4            v6  F      8   v3            v6  F      6   v7            v6  T      6   v7\nv7  F      5   v4            v7  F      5   v4            v7  T      5   v4            v7  T      5   v4\n```\n\n- v1 known: v2 = 0+2, v4 = 0+1. v4 known: v3 = 1+2, v5 = 1+2, v6 = 1+8, v7 = 1+4.\n- v2 known: v4 is known (skipped); v5 via v2 would be 2+10 = 12 > 3, no change.\n- v5 and v3 are tied at 3 (the textbook takes v5 first; taking v3 first gives the same tables after both are known). v5: 3+6 = 9 > 5, no change. v3: v6 = 3+5 = 8 < 9 -> **v6 = 8, pv = v3**.\n- v7 known: v6 = 5+1 = 6 < 8 -> **v6 = 6, pv = v7**. v6 known: done.\n\nFinal: v1 0, v2 2 (v1), v3 3 (v4), v4 1 (v1), v5 3 (v4), v6 6 (v7), v7 5 (v4) = Fig 9.27.\n\n`printPath(v6)` follows pv recursively: v6 <- v7 <- v4 <- v1, printed from the start: **v1 to v4 to v7 to v6** (cost 1 + 4 + 1 = 6).",
+      "rubric": [
+        "Initial table: v1 dv 0, all others ∞, pv 0, all unknown",
+        "Selection order v1, v4, v2, {v5, v3}, v7, v6 (tie either way)",
+        "v6 lowered twice: 9 (v4) -> 8 (v3) -> 6 (v7)",
+        "No updates to known vertices; v5 not changed via v2 (12 > 3)",
+        "Final table matches Fig 9.27",
+        "printPath: v1 to v4 to v7 to v6"
+      ]
+    },
+    {
+      "id": "paths-004",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "dijkstra",
+        "tables"
+      ],
+      "points": 12,
+      "prompt": "Weighted directed graph on A..F:\n\n`A>B:4, A>C:1, C>B:2, B>D:1, C>D:6, C>E:9, D>E:3, D>F:7, E>F:1, B>F:12`\n\n(A->B 4, A->C 1, C->B 2, B->D 1, C->D 6, C->E 9, D->E 3, D->F 7, E->F 1, B->F 12.)\n\nRun Dijkstra's algorithm from A. Show the initial table and the table after each vertex is declared known (textbook format: v, known, dv, pv). Give the shortest path and its cost from A to F.",
+      "answer": "```\nInitial configuration       After A is declared known   After C is declared known   After B is declared known\nv   known  dv  pv           v   known  dv  pv           v   known  dv  pv           v   known  dv  pv\nA   F      0   0            A   T      0   0            A   T      0   0            A   T      0   0\nB   F      ∞   0            B   F      4   A            B   F      3   C            B   T      3   C\nC   F      ∞   0            C   F      1   A            C   T      1   A            C   T      1   A\nD   F      ∞   0            D   F      ∞   0            D   F      7   C            D   F      4   B\nE   F      ∞   0            E   F      ∞   0            E   F      10  C            E   F      10  C\nF   F      ∞   0            F   F      ∞   0            F   F      ∞   0            F   F      15  B\n\nAfter D is declared known   After E is declared known   After F is declared known\nv   known  dv  pv           v   known  dv  pv           v   known  dv  pv\nA   T      0   0            A   T      0   0            A   T      0   0\nB   T      3   C            B   T      3   C            B   T      3   C\nC   T      1   A            C   T      1   A            C   T      1   A\nD   T      4   B            D   T      4   B            D   T      4   B\nE   F      7   D            E   T      7   D            E   T      7   D\nF   F      11  D            F   F      8   E            F   T      8   E\n```\n\nOrder declared known: A (0), C (1), B (3), D (4), E (7), F (8).\n- C known: B improves 4 -> 3 via C; D = 1+6 = 7; E = 1+9 = 10.\n- B known: D improves 7 -> 4; F = 3+12 = 15.\n- D known: E improves 10 -> 7; F improves 15 -> 11.\n- E known: F improves 11 -> 8.\n\nPath to F (pv chain F <- E <- D <- B <- C <- A): **A to C to B to D to E to F**, cost 1+2+1+3+1 = **8**. Note the direct-looking routes (A->B->F = 16, A->C->E->F = 11) are worse.",
+      "rubric": [
+        "Initial table correct",
+        "Selection order A, C, B, D, E, F",
+        "Every improvement recorded with the new pv (B via C; D 7->4; E 10->7; F 15->11->8)",
+        "Final dv/pv correct",
+        "Path A-C-B-D-E-F with cost 8"
+      ]
+    },
+    {
+      "id": "paths-005",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "dijkstra",
+        "undirected",
+        "tables"
+      ],
+      "points": 10,
+      "prompt": "Weighted **undirected** graph on A..F (each edge can be used in both directions):\n\n`A-B:3, A-C:7, A-D:2, B-C:2, B-E:6, C-E:1, C-F:5, D-C:6, D-F:9, E-F:3`\n\n(A-B 3, A-C 7, A-D 2, B-C 2, B-E 6, C-E 1, C-F 5, D-C 6, D-F 9, E-F 3.)\n\nRun Dijkstra's algorithm from A, showing the table after each vertex is declared known. Then list the shortest path to every vertex.",
+      "answer": "Undirected: every edge is in both adjacency lists (e.g. C's list holds A 7, B 2, D 6, E 1, F 5).\n\n```\nInitial configuration       After A is declared known   After D is declared known   After B is declared known\nv   known  dv  pv           v   known  dv  pv           v   known  dv  pv           v   known  dv  pv\nA   F      0   0            A   T      0   0            A   T      0   0            A   T      0   0\nB   F      ∞   0            B   F      3   A            B   F      3   A            B   T      3   A\nC   F      ∞   0            C   F      7   A            C   F      7   A            C   F      5   B\nD   F      ∞   0            D   F      2   A            D   T      2   A            D   T      2   A\nE   F      ∞   0            E   F      ∞   0            E   F      ∞   0            E   F      9   B\nF   F      ∞   0            F   F      ∞   0            F   F      11  D            F   F      11  D\n\nAfter C is declared known   After E is declared known   After F is declared known\nv   known  dv  pv           v   known  dv  pv           v   known  dv  pv\nA   T      0   0            A   T      0   0            A   T      0   0\nB   T      3   A            B   T      3   A            B   T      3   A\nC   T      5   B            C   T      5   B            C   T      5   B\nD   T      2   A            D   T      2   A            D   T      2   A\nE   F      6   C            E   T      6   C            E   T      6   C\nF   F      10  C            F   F      9   E            F   T      9   E\n```\n\nOrder known: A 0, D 2, B 3, C 5, E 6, F 9.\n- D known: C = min(7, 2+6=8) stays 7; F = 2+9 = 11.\n- B known: C = 3+2 = 5 < 7 -> pv C = B; E = 3+6 = 9.\n- C known: E = 5+1 = 6 < 9 -> pv E = C; F = 5+5 = 10 < 11 -> pv F = C.\n- E known: F = 6+3 = 9 < 10 -> pv F = E.\n\nPaths: B: A-B (3); C: A-B-C (5); D: A-D (2); E: A-B-C-E (6); F: A-B-C-E-F (9).",
+      "rubric": [
+        "Uses both directions of each edge",
+        "Selection order A, D, B, C, E, F",
+        "Updates: C 7->5, E 9->6, F 11->10->9 with correct pv",
+        "Final table correct",
+        "Paths listed correctly"
+      ]
+    },
+    {
+      "id": "paths-006",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "textbook-9.5",
+      "tags": [
+        "dijkstra",
+        "tables",
+        "exercise-9.5",
+        "hw8"
+      ],
+      "points": 12,
+      "prompt": "(Textbook Exercise 9.5a, Fig 9.82; HW8 Q2) Weighted directed graph on A..G:\n\n`A>B:5, A>C:3, B>C:2, B>E:3, B>G:1, C>D:7, C>E:7, D>A:2, D>F:6, E>D:2, E>F:1, G>E:1`\n\n(A->B 5, A->C 3, B->C 2, B->E 3, B->G 1, C->D 7, C->E 7, D->A 2, D->F 6, E->D 2, E->F 1, G->E 1.)\n\nFind the shortest path from A to all other vertices with Dijkstra's algorithm. Write out the full sequence of tables (pages 394-396 format).",
+      "answer": "```\nInitial configuration       After A is declared known   After C is declared known   After B is declared known\nv   known  dv  pv           v   known  dv  pv           v   known  dv  pv           v   known  dv  pv\nA   F      0   0            A   T      0   0            A   T      0   0            A   T      0   0\nB   F      ∞   0            B   F      5   A            B   F      5   A            B   T      5   A\nC   F      ∞   0            C   F      3   A            C   T      3   A            C   T      3   A\nD   F      ∞   0            D   F      ∞   0            D   F      10  C            D   F      10  C\nE   F      ∞   0            E   F      ∞   0            E   F      10  C            E   F      8   B\nF   F      ∞   0            F   F      ∞   0            F   F      ∞   0            F   F      ∞   0\nG   F      ∞   0            G   F      ∞   0            G   F      ∞   0            G   F      6   B\n\nAfter G is declared known   After E is declared known   After F is declared known   After D is declared known\nv   known  dv  pv           v   known  dv  pv           v   known  dv  pv           v   known  dv  pv\nA   T      0   0            A   T      0   0            A   T      0   0            A   T      0   0\nB   T      5   A            B   T      5   A            B   T      5   A            B   T      5   A\nC   T      3   A            C   T      3   A            C   T      3   A            C   T      3   A\nD   F      10  C            D   F      9   E            D   F      9   E            D   T      9   E\nE   F      7   G            E   T      7   G            E   T      7   G            E   T      7   G\nF   F      ∞   0            F   F      8   E            F   T      8   E            F   T      8   E\nG   T      6   B            G   T      6   B            G   T      6   B            G   T      6   B\n```\n\nOrder known: A 0, C 3, B 5, G 6, E 7, F 8, D 9.\n- C known: D = 3+7 = 10, E = 3+7 = 10 (B->C would be 5+2 = 7 > 3, and C is known anyway when B is processed).\n- B known: E = 5+3 = 8 < 10 (pv B); G = 5+1 = 6.\n- G known: E = 6+1 = 7 < 8 (pv G).\n- E known: D = 7+2 = 9 < 10 (pv E); F = 7+1 = 8.\n- F, then D (D->A: A known, ignored).\n\nShortest paths: B: A-B (5); C: A-C (3); D: A-B-G-E-D (9); E: A-B-G-E (7); F: A-B-G-E-F (8); G: A-B-G (6).",
+      "rubric": [
+        "Initial table",
+        "Selection order A, C, B, G, E, F, D",
+        "E lowered 10 -> 8 -> 7 and D 10 -> 9 with the right pv",
+        "Final dv: B 5, C 3, D 9, E 7, F 8, G 6",
+        "Paths read correctly from pv"
+      ]
+    },
+    {
+      "id": "paths-007",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "textbook-9.5",
+      "tags": [
+        "unweighted",
+        "bfs",
+        "exercise-9.5",
+        "hw8"
+      ],
+      "points": 8,
+      "prompt": "(Textbook Exercise 9.5b, Fig 9.82) Same directed graph as Exercise 9.5a, **ignoring the weights**:\n\n`A>B:5, A>C:3, B>C:2, B>E:3, B>G:1, C>D:7, C>E:7, D>A:2, D>F:6, E>D:2, E>F:1, G>E:1`\n\nFind the shortest **unweighted** path from B to all other vertices (textbook Fig 9.18 algorithm, adjacency lists in alphabetical order). Show the queue after each dequeue and the final table.",
+      "answer": "Dequeue order and queue after each dequeue:\n\n| dequeued | newly reached (dv, pv) | Q afterwards |\n|---|---|---|\n| (start) | B (0) | B |\n| B | C (1, B), E (1, B), G (1, B) | C, E, G |\n| C | D (2, C) (E already reached) | E, G, D |\n| E | F (2, E) (D already reached) | G, D, F |\n| G | - (E already reached) | D, F |\n| D | A (3, D) (F already reached) | F, A |\n| F | - | A |\n| A | - (B, C already reached) | empty |\n\nFinal table:\n\n```\nv   known  dv  pv  \nA   T      3   D\nB   T      0   0\nC   T      1   B\nD   T      2   C\nE   T      1   B\nF   T      2   E\nG   T      1   B\n```\n\nPaths: C: B-C; E: B-E; G: B-G; D: B-C-D; F: B-E-F; A: B-C-D-A (3 edges).",
+      "rubric": [
+        "Queue processed in FIFO order with adjacency in alphabetical order",
+        "Only unreached vertices updated",
+        "Final dv: A 3, C 1, D 2, E 1, F 2, G 1",
+        "pv: D from C (not E), F from E, A from D"
+      ]
+    },
+    {
+      "id": "paths-008",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "practice",
+      "tags": [
+        "dijkstra",
+        "priority-queue",
+        "lazy-deletion",
+        "heap"
+      ],
+      "points": 10,
+      "prompt": "Graph: `A>B:4, A>C:1, C>B:2, B>D:1, C>D:6, C>E:9, D>E:3, D>F:7, E>F:1, B>F:12` (directed; A->B 4, A->C 1, C->B 2, B->D 1, C->D 6, C->E 9, D->E 3, D->F 7, E->F 1, B->F 12).\n\nDijkstra's algorithm is implemented with `std::priority_queue<pair<int,char>, vector<...>, greater<...>>` holding (distance, vertex) pairs and **no decreaseKey**: whenever dw improves, a new pair (dw, w) is pushed; a popped vertex that is already known is discarded. Starting from A, list every pop in order, what is pushed after it, and which pops are discarded. How many pushes and pops in total? Relate this to the heap size bound in the professor's analysis.",
+      "answer": "```\npush (0,A)\npop (0,A) -> A known; push (4,B), (1,C)   heap now: {(1,C), (4,B)}\npop (1,C) -> C known; push (3,B), (7,D), (10,E)   heap now: {(3,B), (4,B), (7,D), (10,E)}\npop (3,B) -> B known; push (4,D), (15,F)   heap now: {(4,B), (4,D), (7,D), (10,E), (15,F)}\npop (4,B) -> stale, skip\npop (4,D) -> D known; push (7,E), (11,F)   heap now: {(7,D), (7,E), (10,E), (11,F), (15,F)}\npop (7,D) -> stale, skip\npop (7,E) -> E known; push (8,F)   heap now: {(8,F), (10,E), (11,F), (15,F)}\npop (8,F) -> F known; push nothing   heap now: {(10,E), (11,F), (15,F)}\npop (10,E) -> stale, skip\npop (11,F) -> stale, skip\npop (15,F) -> stale, skip\n```\n\n**Pushes: 11, pops: 11, of which 5 are stale** ((4,B), (7,D), (10,E), (11,F), (15,F)) and are simply skipped because the vertex is already known. (If we only need all distances we still have to empty the heap or stop when all |V| vertices are known.)\n\nRelation to the analysis: one push per successful update, and there is at most one update per edge (plus the source), so the heap holds **O(|E|)** entries (here 11 pushes for 10 edges + 1), every push and pop costs O(log |E|) and there are O(|E|) of them: O(|E| log |E|) = **O(|E| log |V|)** since |E| <= |V|^2 => log |E| <= 2 log |V|.",
+      "rubric": [
+        "Correct pop order including ties (4,B) before (4,D)",
+        "Correct pushes after each real pop (only improvements)",
+        "Identifies the 5 stale pops and discards them",
+        "11 pushes / 11 pops",
+        "Explains heap size O(E) and O(E log E) = O(E log V)"
+      ]
+    },
+    {
+      "id": "paths-009",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "textbook-9.3.3",
+      "tags": [
+        "negative-edges",
+        "fig-9.32",
+        "queue"
+      ],
+      "points": 10,
+      "prompt": "Directed graph with a negative edge (no negative-cost cycle):\n\n`A>B:5, A>C:2, C>B:-4, B>D:3, C>D:6`\n\n(A->B 5, A->C 2, C->B -4, B->D 3, C->D 6.)\n\nRun the textbook's algorithm for **negative edge costs** (Fig 9.32: a queue, no \"known\" flags, a vertex is enqueued when its distance improves and it is not already in the queue) from A. Show, after each dequeue, the updates, the queue, and dA..dD. How many times is each vertex dequeued?",
+      "answer": "Start: dA = 0, others ∞, Q = [A].\n\n| dequeued | updates | Q afterwards | dA | dB | dC | dD |\n|---|---|---|---|---|---|---|\n| A | dB=5, dC=2 | B, C | 0 | 5 | 2 | ∞ |\n| B | dD=8 | C, D | 0 | 5 | 2 | 8 |\n| C | dB=-2 | D, B | 0 | -2 | 2 | 8 |\n| D | - | B | 0 | -2 | 2 | 8 |\n| B | dD=1 | D | 0 | -2 | 2 | 1 |\n| D | - | empty | 0 | -2 | 2 | 1 |\n\nFinal: dA 0, dB -2 (A->C->B), dC 2, dD 1 (A->C->B->D).\n\nB and D are each **dequeued twice**: the algorithm \"changes its mind\" - B first got 5 (direct), then -2 through C, which forced D to be re-examined (8 -> 1). This is why there is no \"known\" flag and why the bound is O(|E|·|V|) instead of Dijkstra's O(|E| log |V|): a vertex can be dequeued up to |V| times.",
+      "rubric": [
+        "Uses a FIFO queue and re-enqueues improved vertices not already in the queue",
+        "Order of dequeues A, B, C, D, B, D",
+        "C lowers B to -2 and B (second time) lowers D to 1",
+        "Final distances 0, -2, 2, 1",
+        "Notes B and D dequeued twice / no known flags"
+      ]
+    },
+    {
+      "id": "paths-010",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "textbook-9.7",
+      "tags": [
+        "dijkstra",
+        "negative-edges",
+        "exercise-9.7"
+      ],
+      "points": 8,
+      "prompt": "(Textbook Exercise 9.7a, HW8) Graph: `A>B:2, A>C:3, C>B:-2, B>D:1` (directed; A->B 2, A->C 3, C->B -2, B->D 1). There is no negative-cost cycle.\n\n(a) Run Dijkstra's algorithm (textbook version: known vertices are never updated) from A and show the final table.\n(b) What are the true shortest distances? Explain exactly where Dijkstra goes wrong.",
+      "answer": "(a) A known: B = 2, C = 3. B is the smallest unknown (2): declared known, D = 2+1 = 3. Now C and D are tied at 3; C known: C->B gives 3 + (-2) = 1 < 2, **but B is already known, so it is not updated**. D known.\n\n```\nFinal table (Dijkstra)\nv   known  dv  pv  \nA   T      0   0\nB   T      2   A\nC   T      3   A\nD   T      3   B\n```\n\n(b) True distances: **B = 1** (A->C->B: 3 - 2), **D = 2** (A->C->B->D), C = 3. Dijkstra reports B = 2 and D = 3.\n\nWhere it fails: when B was declared known with dB = 2, the greedy argument assumed no later path can be shorter, because any other path must leave the known set through an unknown vertex whose distance is already >= 2 and then **add nonnegative edges**. With the edge C->B of cost -2, a path through C (dC = 3 >= 2) comes back to B cheaper. Once B is known it is never revisited, and its wrong distance propagates to D.",
+      "rubric": [
+        "(a) Correct trace: B declared known at 2 before C",
+        "(a) Final table B 2, D 3",
+        "(b) True distances B 1, D 2",
+        "(b) Explains that the known vertex is not reconsidered and the greedy assumption needs nonnegative edges"
+      ]
+    },
+    {
+      "id": "paths-011",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-9.3.3",
+      "tags": [
+        "dijkstra",
+        "negative-edges"
+      ],
+      "points": 6,
+      "prompt": "Why does Dijkstra's algorithm not work when the graph has negative edge costs (even without negative-cost cycles)? Give a 3-vertex counterexample.",
+      "answer": "Dijkstra declares the unknown vertex u with the smallest du **known**, i.e. final. That is valid only if every other path to u must be at least as long. Any other path leaves the known set through some unknown vertex v with dv >= du and then continues with more edges; with **nonnegative** costs the rest of the path cannot make it shorter than dv >= du. With a negative edge, the rest of the path can *subtract* cost: \"once a vertex u is declared known, it is possible that from some other unknown vertex v there is a path back to u that is very negative\" (textbook 9.3.3).\n\nCounterexample: s->u cost 1, s->v cost 2, v->u cost -2. Dijkstra declares u known with du = 1, then v (2); the edge v->u would give 0 but u is known. True du = 0.",
+      "rubric": [
+        "States that known vertices are final and never revisited",
+        "Explains why the greedy choice relies on nonnegative edges",
+        "Valid counterexample with the wrong and right answers"
+      ]
+    },
+    {
+      "id": "paths-012",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-9.3",
+      "tags": [
+        "negative-cycle",
+        "definitions"
+      ],
+      "points": 5,
+      "prompt": "(a) What is a negative-cost cycle, and why are shortest paths undefined when one is reachable? (b) What does the textbook's negative-edge algorithm (Fig 9.32) do on such a graph, and how can it be made to terminate?",
+      "answer": "(a) A cycle whose edge costs sum to a negative number. Going around it once more always lowers the path cost, so for any vertex reachable through the cycle there is no minimum (\"we could stay in the loop arbitrarily long\") - the shortest path is undefined (-∞).\n\n(b) As written it **loops forever**: the distances on the cycle keep decreasing, so those vertices keep being re-enqueued. Fix: count dequeues per vertex and stop when any vertex has been dequeued **|V| + 1 times** (without a negative cycle each vertex is dequeued at most |V| times), reporting a negative-cost cycle.",
+      "rubric": [
+        "Definition: total cost of the cycle < 0",
+        "Path cost unbounded below / undefined",
+        "Algorithm loops forever as written",
+        "Stop after a vertex dequeues |V|+1 times"
+      ]
+    },
+    {
+      "id": "paths-013",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-9.3.3",
+      "tags": [
+        "negative-edges",
+        "reweighting"
+      ],
+      "points": 6,
+      "prompt": "A \"tempting solution\" for negative edge costs is to add a constant c to every edge (enough to make all costs nonnegative), run Dijkstra, and use those paths in the original graph. Show with a concrete example why this does not work.",
+      "answer": "Adding c to every edge adds c·(number of edges) to a path, so paths with **many edges are penalized more** than paths with few edges and the ranking of paths changes (textbook: \"paths with many edges become more weighty than paths with few edges\").\n\nExample: A->B -2, B->C -2, A->C -3. True shortest A to C: A->B->C = -4 (beats -3). Add c = 3: A->B 1, B->C 1, A->C 0. Now A->C (0) beats A->B->C (2), so Dijkstra on the shifted graph picks the direct edge, which costs -3 in the original graph: wrong.\n\n(Johnson's algorithm fixes this correctly by reweighting with *vertex potentials* h: w'(u,v) = w(u,v) + h(u) - h(v), which changes every s-t path by the same amount h(s) - h(t).)",
+      "rubric": [
+        "Explains that the shift is proportional to the number of edges on the path",
+        "Concrete example where the shortest path changes",
+        "Correct numbers before and after shifting"
+      ]
+    },
+    {
+      "id": "paths-014",
+      "type": "proof",
+      "difficulty": 3,
+      "source": "textbook-9.3.2",
+      "tags": [
+        "dijkstra",
+        "greedy",
+        "correctness",
+        "proof"
+      ],
+      "points": 10,
+      "prompt": "Prove (by contradiction, as the textbook suggests) that when Dijkstra's algorithm declares a vertex v known, dv is the true shortest-path distance from s, provided all edge costs are nonnegative. Also explain what \"greedy\" means here.",
+      "answer": "**Greedy:** at each stage Dijkstra does what looks best right now - it commits to the unknown vertex with the smallest tentative distance and never revisits the decision.\n\n**Invariant:** dw is always the length of the shortest path from s to w that uses only **known** vertices as intermediates (and it is >= the true distance δ(w)).\n\n**Proof.** Suppose v is the first vertex declared known with dv > δ(v). Let P be a true shortest path from s to v, of cost δ(v). P starts at s (known) and ends at v (not yet known), so it contains a first vertex u that is not known; let x be the vertex before u on P (x is known). When x was declared known, the edge (x, u) was relaxed, so du <= δ(x) + c(x,u) = δ(u) (x was correct, because v is the *first* wrong one, and the prefix of a shortest path is a shortest path). So du = δ(u).\n\nAll costs are nonnegative, so the rest of P from u to v costs >= 0: δ(u) <= δ(v). Hence du = δ(u) <= δ(v) < dv. But Dijkstra chose v because dv was the **smallest** among unknown vertices, and u is unknown: dv <= du. Contradiction (dv <= du < dv). So dv = δ(v).\n\nThe step \"rest of the path costs >= 0\" is exactly where a negative edge breaks the proof.",
+      "rubric": [
+        "States the greedy choice and the invariant (dv = shortest path through known vertices)",
+        "Sets up the contradiction: first wrong vertex v, shortest path P, first unknown vertex u on P",
+        "du = δ(u) because its known predecessor relaxed the edge",
+        "Uses nonnegative costs: δ(u) <= δ(v)",
+        "Contradiction with v being the minimum unknown vertex"
+      ]
+    },
+    {
+      "id": "paths-015",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-9.3.2",
+      "tags": [
+        "dijkstra",
+        "tables",
+        "printPath"
+      ],
+      "points": 5,
+      "prompt": "In the textbook's Dijkstra table, what exactly do the columns *known*, *dv* and *pv* mean during the algorithm (not just at the end)? What does pv = 0 mean? How does `printPath` use pv, and why does it print the path in the right order?",
+      "answer": "- **known**: true once the vertex has been selected (smallest dv among unknown vertices); its dv is then final.\n- **dv**: tentative distance = length of the shortest path from s to v that uses **only known vertices as intermediates**; ∞ if none found yet. At the end it is the true distance.\n- **pv**: the last vertex that caused a change to dv, i.e. the vertex before v on that best path so far. pv = 0 means \"no predecessor\": either v is the source or v has not been reached.\n- `printPath(v)`: if pv exists, first recursively print the path to pv, then print \" to \" and v. The recursion goes back to the source first and prints on the way out of the recursion, so the vertices come out from s to v (a stack reversing the pv chain). It works because the pv chain is a simple path that ends at s.",
+      "rubric": [
+        "known = selected/final",
+        "dv = best path using only known intermediates (tentative)",
+        "pv = predecessor / last vertex to change dv; 0 = none",
+        "printPath recurses on pv first, then prints v"
+      ]
+    },
+    {
+      "id": "paths-016",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-9.3.1",
+      "tags": [
+        "unweighted",
+        "bfs",
+        "queue"
+      ],
+      "points": 6,
+      "prompt": "(a) Why does the unweighted shortest-path algorithm only need a plain FIFO queue, while Dijkstra needs a priority queue? (b) Why is the `known` field unnecessary in Fig 9.18? (c) Why is Fig 9.16 (the double loop over currDist and all vertices) O(|V|^2)?",
+      "answer": "(a) In the unweighted case every edge adds exactly 1, so the queue only ever holds vertices with distance currDist followed by vertices with distance currDist + 1 (new ones are added at the rear). FIFO order is therefore already nondecreasing distance order, which is what Dijkstra's priority queue provides when edges have different weights (a vertex found later can have a smaller distance).\n\n(b) A vertex is enqueued only when its dist changes from ∞, which happens once; once processed it can never enter the queue again, so \"known\" is implicit.\n\n(c) The outer loop runs |V| times (currDist = 0..|V|-1) and each time scans all |V| vertices looking for unknown ones with dist == currDist: |V| × |V| = O(|V|^2), even when all vertices become known early (Fig 9.17: a chain started at the far end).",
+      "rubric": [
+        "(a) Queue holds only distances d and d+1 -> FIFO = distance order",
+        "(a) Weighted edges break this -> priority queue",
+        "(b) Each vertex enqueued once (only from ∞)",
+        "(c) |V| passes × |V| scans"
+      ]
+    },
+    {
+      "id": "paths-017",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "practice",
+      "tags": [
+        "dijkstra",
+        "complexity",
+        "update-table",
+        "heap"
+      ],
+      "points": 12,
+      "prompt": "(Professor's sample analysis question) Analyze the complexity of Dijkstra's algorithm: (a) using an update table and iterating through it each time you need to find the next shortest-path node, and (b) keeping unvisited nodes in a min heap ordered by their dv (shortest known path). State and prove the complexity of each. Which is better for sparse graphs, and why?",
+      "answer": "**(a) Update table.** With an update table (a lookup table indexed by vertex), finding the next node to visit means iterating through the table looking for the unvisited node with the shortest potential path: **O(|V|)**. Marking that node N as visited: O(1). Then we look at all edges going out of N and possibly update unvisited nodes with an incoming edge from N; each update is **O(1)** (O(1) lookup and O(1) modify in the table). These steps happen once per iteration and there are |V| iterations. The search for the minimum dominates: |V| iterations × O(|V|) = **O(|V|^2)**. Looking at all outgoing edges of all nodes with an adjacency list is O(|E|) in total, which is not more than O(|V|^2). (An adjacency matrix also works here without increasing the complexity: it adds another O(|V|^2).) Total **O(|V|^2)**.\n\n**(b) Min heap.** A deleteMin is O(log N), replacing the O(|V|) search. Heaps are not efficient at modifying arbitrary elements, so instead each time a new shorter path to an unvisited node is found we **push** the node again with that path's information rather than finding and modifying the old entry. We always pop a node with its shortest path first; if we pop a node already visited we discard it. So the heap can hold **O(|E|)** entries (an insert and a removal per edge) instead of one per node: O(|E|) heap operations of O(log |E|) each = **O(|E| log |E|)**. Since |E| <= |V|^2, log |E| <= 2 log |V|, so O(|E| log |E|) = **O(|E| log |V|)**. This needs an adjacency list (an adjacency matrix would cost O(|V|^2) just to iterate through the neighbors).\n\n**Sparse graphs:** the heap is better. If |E| = O(|V|), the heap version is O(|V| log |V|), which beats O(|V|^2). (For dense graphs, |E| = Θ(|V|^2), the heap version is O(|V|^2 log |V|) and the table version's O(|V|^2) is better.)",
+      "rubric": [
+        "(a) findMin by scanning the table O(V), |V| iterations -> O(V^2)",
+        "(a) Updates O(1) each, all edges O(E) total <= O(V^2); total O(V^2)",
+        "(b) Push a new entry per improvement (or decreaseKey), discard visited pops; heap size O(E)",
+        "(b) O(E) operations × O(log E) = O(E log E) = O(E log V) with the log E <= 2 log V argument",
+        "(b) Needs an adjacency list",
+        "Sparse: E = O(V) gives O(V log V) < O(V^2), so the heap wins"
+      ]
+    },
+    {
+      "id": "paths-018",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-9.3.2",
+      "tags": [
+        "dijkstra",
+        "decreaseKey",
+        "lazy-deletion",
+        "heap"
+      ],
+      "points": 8,
+      "prompt": "The textbook describes two ways to implement Dijkstra's \"update dw\" step with a binary heap: (1) **decreaseKey** and (2) **inserting a new copy** of w each time dw changes. For each, give the maximum heap size, the number of deleteMins, the time bound, and the practical pros and cons. Why does `std::priority_queue` force option (2)?",
+      "answer": "| | decreaseKey | insert duplicates (lazy) |\n|---|---|---|\n| Heap size | at most |V| (one entry per vertex) | up to |E| (+1) entries |\n| deleteMins | |V| | up to |E| (stale ones are discarded) |\n| Updates | decreaseKey O(log |V|) each, <= |E| of them | insert O(log |E|) each, <= |E| |\n| Time | O(|E| log |V| + |V| log |V|) = O(|E| log |V|) | O(|E| log |E|) = O(|E| log |V|) |\n| Space | O(|V|) heap + **position map** | O(|E|) heap |\n\n**decreaseKey**: binary heaps don't support *find*, so you must keep and update the position of each vertex in the heap every time an element moves (messy with a binary heap). Fewer heap entries and fewer deleteMins, so a bit faster and less memory.\n\n**Duplicates**: \"superior from a software point of view, and certainly much easier to code\", same asymptotic bound because log |E| <= 2 log |V|, but more space (O(|E|)) and |E| deleteMins instead of |V|, so likely slower in practice. When a vertex is popped, check whether it is already known; if so ignore it.\n\n`std::priority_queue` only offers push/top/pop - no access to an element's position and no decreaseKey - so with the STL you use the duplicate (lazy deletion) method.",
+      "rubric": [
+        "Heap size V vs E; deleteMins V vs E",
+        "Both O(E log V); log E = O(log V) argument",
+        "decreaseKey needs a position map (no find in a heap)",
+        "Lazy: easier to code, more space, slower in practice",
+        "priority_queue has no decreaseKey -> lazy method"
+      ]
+    },
+    {
+      "id": "paths-019",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "dijkstra",
+        "dense",
+        "sparse",
+        "complexity"
+      ],
+      "points": 8,
+      "prompt": "For each graph family, say which Dijkstra implementation (update table O(|V|^2) or binary heap O(|E| log |V|)) is asymptotically faster, with the bound for both:\n(a) |E| = Θ(|V|) (road maps); (b) |E| = Θ(|V|^2) (complete graphs); (c) |E| = Θ(|V|^1.5); (d) |E| = Θ(|V|^2 / log |V|).",
+      "answer": "| | table O(|V|^2) | heap O(|E| log |V|) | better |\n|---|---|---|---|\n| (a) E = Θ(V) | O(V^2) | O(V log V) | **heap** |\n| (b) E = Θ(V^2) | O(V^2) | O(V^2 log V) | **table** (linear in |E|, \"essentially optimal\" for dense graphs) |\n| (c) E = Θ(V^1.5) | O(V^2) | O(V^1.5 log V) | **heap** (V^1.5 log V = o(V^2) because log V = o(V^0.5)) |\n| (d) E = Θ(V^2/log V) | O(V^2) | O(V^2) | **tie** asymptotically (the crossover) |\n\nRule: the heap wins when |E| log |V| < |V|^2, i.e. when |E| = o(|V|^2 / log |V|); for dense graphs use the table (which also works with an adjacency matrix).",
+      "rubric": [
+        "(a) heap O(V log V)",
+        "(b) table O(V^2) vs O(V^2 log V)",
+        "(c) heap with justification",
+        "(d) equal / crossover rule"
+      ]
+    },
+    {
+      "id": "paths-020",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "hw8",
+      "tags": [
+        "all-pairs",
+        "floyd-warshall",
+        "johnson",
+        "dijkstra"
+      ],
+      "points": 10,
+      "prompt": "All-pairs shortest paths (HW8 Q5 style). Floyd-Warshall runs in Θ(|V|^3); Johnson's algorithm in O(|V|^2 log |V| + |V||E|); running Dijkstra (binary heap) from every vertex costs O(|V||E| log |V|). For a graph with n vertices, which is best in each case? Justify.\n(a) every vertex has about 5 neighbors; (b) every vertex is adjacent to about half of the vertices; (c) every vertex has about log n neighbors; (d) as (a) but some edge costs are negative (no negative cycles).",
+      "answer": "Write |V| = n and |E| = n × (neighbors per vertex).\n\n(a) |E| ≈ 5n = Θ(n). Johnson: O(n^2 log n + n·5n) = **O(n^2 log n)**; Floyd: Θ(n^3). **Johnson** (or n runs of heap Dijkstra, also O(n^2 log n) here). Sparse graph -> per-source algorithm.\n\n(b) |E| ≈ n^2/2 = Θ(n^2). Johnson: O(n^2 log n + n^3) = O(n^3), the same as Floyd's Θ(n^3) asymptotically. **Floyd-Warshall**: same bound, but its triple loop is tight and simple (small constant), while Johnson pays for heaps (and a Bellman-Ford pass). (n runs of heap Dijkstra would be O(n^3 log n), worse; n runs of the O(n^2) table Dijkstra is also O(n^3).)\n\n(c) |E| ≈ n log n. Johnson: O(n^2 log n + n·n log n) = **O(n^2 log n)** = o(n^3). **Johnson**.\n\n(d) Plain Dijkstra fails with negative edges. Johnson handles them: one run of the negative-edge algorithm (O(|V||E|)) computes potentials h(v), every edge is reweighted to w(u,v) + h(u) - h(v) >= 0, then Dijkstra runs from every vertex. Still **O(n^2 log n)** -> **Johnson**. (Floyd-Warshall also works with negative edges, but Θ(n^3).)\n\nTextbook 9.3.5: for dense graphs the O(|V|^3) all-pairs algorithm has the same bound as |V| runs of the simple O(|V|^2) Dijkstra but is likely faster in practice; on sparse graphs it is faster to run |V| priority-queue Dijkstras.",
+      "rubric": [
+        "(a) |E| = Θ(n) -> Johnson O(n^2 log n) beats n^3",
+        "(b) |E| = Θ(n^2) -> both Θ(n^3); Floyd (constants) ",
+        "(c) Johnson O(n^2 log n)",
+        "(d) Dijkstra alone fails; Johnson's reweighting handles negative edges",
+        "Each case justified by substituting |E|"
+      ]
+    },
+    {
+      "id": "paths-021",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-9.3.3",
+      "tags": [
+        "negative-edges",
+        "complexity"
+      ],
+      "points": 8,
+      "prompt": "Analyze the textbook's shortest-path algorithm for graphs with negative edge costs (Fig 9.32). Why is it O(|E|·|V|) and not O(|E| + |V|) like the unweighted algorithm it resembles? Why is the \"already in the queue\" bit needed?",
+      "answer": "Each time a vertex v is dequeued its whole adjacency list is scanned: O(1 + outdegree(v)). Unlike the unweighted case, a vertex can be **re-enqueued every time its distance improves**, so it is not dequeued just once. With no negative-cost cycle, the queue is processed in \"rounds\": after round k, every vertex whose shortest path has <= k edges has its final distance; shortest paths have at most |V| - 1 edges, so each vertex is dequeued at most |V| times (Exercise 9.7b). Total work: Σ_v |V| × (1 + outdeg(v)) = |V| × (|V| + |E|) = **O(|E|·|V|)** (for a connected graph).\n\nThe in-queue bit (a bool per vertex, O(1) test) prevents the same vertex from being in the queue twice at the same time. Without it the queue could grow with many duplicate copies, each scanning the adjacency list again, and the per-round bound above would no longer hold.\n\nCompared with Dijkstra's O(|E| log |V|) this is \"quite an increase\", which is why nonnegative weights (the usual case) use Dijkstra.",
+      "rubric": [
+        "Vertices can be dequeued many times (no known flag)",
+        "Each vertex dequeued at most |V| times (rounds / path length <= V-1)",
+        "Each dequeue scans the adjacency list -> O(E·V) total",
+        "In-queue bit avoids duplicates in the queue"
+      ]
+    },
+    {
+      "id": "paths-022",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "design",
+        "dijkstra",
+        "road-network"
+      ],
+      "points": 12,
+      "prompt": "**Design.** A GPS app stores a city's road network: n intersections (string IDs) and m one-way road segments, each with a travel time in seconds (> 0). Each intersection has at most 6 segments. A user asks for the fastest route from intersection s to intersection t. Choose the algorithm and data structures (C++ STL types), describe how the route is produced, and give the time complexity in terms of n. Would an adjacency matrix be a good idea?",
+      "answer": "**Algorithm:** Dijkstra's algorithm (weighted, all costs nonnegative) from s, **stopping as soon as t is declared known** (popped from the heap the first time), since its distance is then final. Single-destination is no faster in the worst case than single-source, but the early stop helps in practice.\n\n**Data structures:**\n- Graph: `unordered_map<string, vector<pair<string,int>>> adj` (adjacency list: intersection -> (neighbor, seconds)). Sparse: m <= 6n.\n- `unordered_map<string,int> dist`, `unordered_map<string,string> prev` (pv), `unordered_set<string> known`.\n- `priority_queue<pair<int,string>, vector<pair<int,string>>, greater<pair<int,string>>>` min-heap with lazy deletion (push a new pair when a distance improves; skip popped vertices that are already known).\n- Route: follow `prev` from t back to s, push into a vector, reverse it (O(path length)) - or print recursively like `printPath`.\n\n**Complexity:** at most one push per edge relaxation -> O(m) heap entries; each push/pop O(log m) = O(log n); hash operations O(1) average. Total **O(m log n)**; with m <= 6n that is **O(n log n)** average (hashing), O(n) space.\n\n**Matrix?** No: n^2 cells, almost all empty (each row has <= 6 entries); just scanning neighbors would make Dijkstra Θ(n^2) and the memory would be Θ(n^2). The list is O(n + m).",
+      "rubric": [
+        "Dijkstra (nonnegative weights) with early stop at t",
+        "Adjacency list with weights (unordered_map / vector)",
+        "Min-heap priority_queue with greater<> and lazy deletion (or decreaseKey)",
+        "Path reconstruction from pv",
+        "Complexity O(m log n) = O(n log n) because m = O(n), justified",
+        "Rejects the matrix: Θ(n^2) space/time for a sparse graph"
+      ]
+    },
+    {
+      "id": "paths-023",
+      "type": "analysis",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "design",
+        "bfs",
+        "unweighted"
+      ],
+      "points": 8,
+      "prompt": "**Design.** An airline wants the route with the **fewest flights** between two airports (n airports, m direct routes). (a) Which algorithm, and why not Dijkstra? (b) Complexity? (c) The airline also wants a table with the fewest-flights count between **every** pair of airports: how would you compute it and what does it cost?",
+      "answer": "(a) The cost of a route is the number of edges, so this is the **unweighted shortest-path** problem: BFS with a queue (Fig 9.18) from the source, with an adjacency list (`unordered_map<string, vector<string>>` or `vector<vector<int>>` after numbering airports). Dijkstra would give the same answer (all weights 1) but pays O(log n) per heap operation for nothing: the FIFO queue already delivers vertices in nondecreasing distance order.\n\n(b) **O(n + m)**: each airport enqueued/dequeued once, each route examined once.\n\n(c) Run BFS from every airport: n × O(n + m) = **O(n^2 + nm)**. This beats Floyd-Warshall's Θ(n^3) unless the graph is dense (m = Θ(n^2), where both are Θ(n^3)).",
+      "rubric": [
+        "(a) BFS / unweighted algorithm, explanation why the queue suffices",
+        "(b) O(n + m) with reason",
+        "(c) n BFS runs: O(n(n+m)), compared with n^3"
+      ]
+    },
+    {
+      "id": "paths-024",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "textbook-9.10",
+      "tags": [
+        "dijkstra",
+        "design",
+        "exercise-9.10"
+      ],
+      "points": 10,
+      "prompt": "(Textbook Exercise 9.10) Explain how to modify Dijkstra's algorithm (a) to produce a **count of the number of different minimum paths** from s to each vertex w, and (b) so that if there is more than one minimum path to w, a path with the **fewest number of edges** is chosen. Assume edge costs are positive. Does the running time change?",
+      "answer": "(a) Add `count[v]`: count[s] = 1, all others 0. When v is declared known and we examine edge (v, w) with w unknown:\n- if dv + cv,w < dw: a strictly better path was found - set dw = dv + cv,w, pw = v, and **count[w] = count[v]** (all previous paths are worse);\n- else if dv + cv,w == dw: another set of equally short paths - **count[w] += count[v]**.\nWhen v is declared known, count[v] is final, because all its predecessors on shortest paths have smaller distance (costs > 0) and were already known.\n\n(b) Add `edges[v]` (number of edges on the chosen path): edges[s] = 0. On dv + cv,w < dw: update dw, pw = v, edges[w] = edges[v] + 1. On a tie dv + cv,w == dw: if edges[v] + 1 < edges[w], set pw = v and edges[w] = edges[v] + 1.\n\nBoth add O(1) work per edge relaxation, so the running time is unchanged: O(|V|^2) with the table, O(|E| log |V|) with a heap. (Positive costs matter for (a): a zero-cost cycle would create infinitely many minimum paths.)",
+      "rubric": [
+        "(a) count[s] = 1; reset count on strict improvement",
+        "(a) add count[v] on equal distance",
+        "(b) track edges[], replace pv on a tie with fewer edges",
+        "Running time unchanged, O(1) extra per edge"
+      ]
+    },
+    {
+      "id": "paths-025",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-9.3.1",
+      "tags": [
+        "coding",
+        "bfs",
+        "unordered_map",
+        "path"
+      ],
+      "points": 12,
+      "prompt": "Write a function that returns the route with the **fewest connections** from s to t in an unweighted directed graph whose vertices are strings (`g[x]` = places reachable from x directly; a vertex with no outgoing edges may be missing from the map). Return the route as a vector `s, ..., t`, or an empty vector if t is unreachable. Use the textbook's unweighted shortest-path algorithm.\n\n```cpp\nvector<string> shortestRoute(const unordered_map<string, vector<string>>& g,\n                             const string& s, const string& t) {\n    // code here\n}\n```",
+      "answer": "```cpp\n// g[x] = list of places reachable from x by one direct connection (unweighted, directed).\n// Return the route s, ..., t with the FEWEST connections, or an empty vector if t is unreachable.\nvector<string> shortestRoute(const unordered_map<string, vector<string>>& g,\n                             const string& s, const string& t) {\n    unordered_map<string, string> path;          // pv: the vertex we came from\n    unordered_map<string, int> dist;             // dv; \"not in the map\" means INFINITY\n    queue<string> q;\n    dist[s] = 0;\n    q.push(s);\n    while (!q.empty()) {\n        string v = q.front();\n        q.pop();\n        if (v == t) break;                       // single destination: stop once t is dequeued\n        auto it = g.find(v);\n        if (it == g.end()) continue;             // v has no outgoing edges\n        for (const string& w : it->second)\n            if (dist.find(w) == dist.end()) {    // w.dist == INFINITY\n                dist[w] = dist[v] + 1;\n                path[w] = v;\n                q.push(w);\n            }\n    }\n    if (dist.find(t) == dist.end())\n        return {};                               // unreachable\n    vector<string> route;\n    for (string v = t; v != s; v = path[v])      // follow pv back to s\n        route.push_back(v);\n    route.push_back(s);\n    reverse(route.begin(), route.end());\n    return route;\n}\n```\n\n**O(|V| + |E|)** average: each vertex enqueued once (when its distance changes from \"infinity\"), each adjacency list scanned once, O(1) average hash operations; rebuilding the route is O(path length).",
+      "rubric": [
+        "dist/path maps (or equivalent), s at distance 0 and enqueued",
+        "Dequeue, scan neighbors with g.find (const map), update only unreached vertices",
+        "Records the predecessor (pv) for each reached vertex",
+        "Rebuilds the path from t back to s and reverses it",
+        "Returns empty when t unreachable; s == t gives {s}",
+        "Compiles: const-correct map access, queue front/pop"
+      ]
+    },
+    {
+      "id": "paths-026",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "practice",
+      "tags": [
+        "coding",
+        "dijkstra",
+        "priority_queue",
+        "lazy-deletion"
+      ],
+      "points": 14,
+      "prompt": "Implement Dijkstra's algorithm with `std::priority_queue` (min-heap of {distance, vertex} pairs, no decreaseKey). `adj[v]` holds {w, cost} pairs for the edges v -> w (costs >= 0). Fill `dist` (INT_MAX = unreachable) and `path` (-1 = no predecessor). State the complexity.\n\n```cpp\nvoid dijkstra(const vector<vector<pair<int,int>>>& adj, int s,\n              vector<int>& dist, vector<int>& path) {\n    // code here\n}\n```",
+      "answer": "```cpp\n// adj[v] = list of {w, cost} pairs for the edges v -> w (costs >= 0).  Vertices 0 .. n-1.\n// Fills dist[v] (INT_MAX if unreachable) and path[v] (previous vertex, -1 if none).\nvoid dijkstra(const vector<vector<pair<int,int>>>& adj, int s,\n              vector<int>& dist, vector<int>& path) {\n    int n = adj.size();\n    dist.assign(n, INT_MAX);\n    path.assign(n, -1);\n    vector<bool> known(n, false);\n    // min-heap of {distance, vertex}; may hold several entries for the same vertex\n    priority_queue<pair<int,int>, vector<pair<int,int>>, greater<pair<int,int>>> pq;\n    dist[s] = 0;\n    pq.push({0, s});\n    while (!pq.empty()) {\n        int v = pq.top().second;                 // smallest unknown distance vertex\n        pq.pop();\n        if (known[v]) continue;                  // stale entry (an older, longer path): skip it\n        known[v] = true;\n        for (const auto& edge : adj[v]) {\n            int w = edge.first, cvw = edge.second;\n            if (!known[w] && dist[v] + cvw < dist[w]) {\n                dist[w] = dist[v] + cvw;         // \"decrease\" = push a new, smaller entry\n                path[w] = v;\n                pq.push({dist[w], w});\n            }\n        }\n    }\n}\n```\n\n**O(|E| log |V|)**: at most one push per edge relaxation (+1 for s), so O(|E|) pushes and pops at O(log |E|) = O(log |V|) each; every adjacency list is scanned once (when its vertex becomes known). Space O(|V| + |E|).",
+      "rubric": [
+        "priority_queue declared as a MIN-heap (greater<pair<int,int>>)",
+        "dist = INT_MAX, dist[s] = 0, push {0, s}",
+        "Pop top, skip if already known (stale entry), mark known",
+        "Relax: if dist[v] + cost < dist[w] update dist, path and push",
+        "No overflow: never adds to INT_MAX (only popped, finite vertices relax)",
+        "Complexity O(E log V) justified"
+      ]
+    },
+    {
+      "id": "paths-027",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "practice",
+      "tags": [
+        "coding",
+        "dijkstra",
+        "adjacency-matrix",
+        "update-table"
+      ],
+      "points": 12,
+      "prompt": "Implement Dijkstra's algorithm with an **update table** (no heap) on a graph stored as an adjacency matrix: `w[u][v]` is the cost of edge u -> v, or -1 if there is no edge (costs >= 0). Return the distance vector (INT_MAX = unreachable). State the complexity and when this version is preferable.\n\n```cpp\nvector<int> dijkstraTable(const vector<vector<int>>& w, int s) {\n    // code here\n}\n```",
+      "answer": "```cpp\n// w[u][v] = cost of edge u -> v, or -1 if there is no edge (adjacency matrix, costs >= 0).\n// Dijkstra with an update table: returns dist (INT_MAX = unreachable).  O(|V|^2).\nvector<int> dijkstraTable(const vector<vector<int>>& w, int s) {\n    int n = w.size();\n    vector<int> dist(n, INT_MAX);\n    vector<bool> known(n, false);\n    dist[s] = 0;\n    for (int round = 0; round < n; ++round) {\n        int v = -1;                                    // findMin: scan the table, O(|V|)\n        for (int u = 0; u < n; ++u)\n            if (!known[u] && dist[u] != INT_MAX && (v == -1 || dist[u] < dist[v]))\n                v = u;\n        if (v == -1) break;                            // the rest are unreachable\n        known[v] = true;\n        for (int x = 0; x < n; ++x)                    // check every column of row v: O(|V|)\n            if (w[v][x] != -1 && !known[x] && dist[v] + w[v][x] < dist[x])\n                dist[x] = dist[v] + w[v][x];           // O(1) update in the table\n    }\n    return dist;\n}\n```\n\n**O(|V|^2)**: |V| rounds, each with an O(|V|) scan for the minimum unknown vertex and an O(|V|) scan of its matrix row (O(1) per update). Preferable for **dense** graphs (|E| = Θ(|V|^2)), where the heap version would be O(|V|^2 log |V|).",
+      "rubric": [
+        "known/dist arrays, dist[s] = 0",
+        "Each round: linear scan for the unknown vertex with minimum finite dist; stop if none",
+        "Mark known, relax every edge in its row (skip -1 and known vertices)",
+        "Correct update condition with no INT_MAX overflow",
+        "O(V^2) and 'dense graphs' stated"
+      ]
+    },
+    {
+      "id": "paths-028",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "textbook-9.3.2",
+      "tags": [
+        "coding",
+        "printPath",
+        "recursion"
+      ],
+      "points": 6,
+      "prompt": "After Dijkstra has run, `path[v]` holds the vertex before v on the shortest path from the source (and -1 for the source). Write the textbook's **recursive** `printPath` that prints the path in the form `0 to 3 to 6 to 5`. Assume the path exists.\n\n```cpp\nvoid printPath(const vector<int>& path, int v) {\n    // code here\n}\n```",
+      "answer": "```cpp\n// path[v] = vertex before v on the shortest path from the source (-1 for the source itself),\n// as left by Dijkstra / the unweighted algorithm.  Print \"s to ... to v\" (Fig 9.30).\nvoid printPath(const vector<int>& path, int v) {\n    if (path[v] != -1) {           // not the source yet: print the path up to the previous vertex\n        printPath(path, path[v]);\n        cout << \" to \";\n    }\n    cout << v;\n}\n```\n\nO(length of the path). The recursion reaches the source first and prints on the way back, so no reversal is needed.",
+      "rubric": [
+        "Base case: v with path[v] == -1 prints just v",
+        "Recursive call on path[v] BEFORE printing v",
+        "Prints ' to ' between vertices",
+        "Correct order (source first)"
+      ]
+    },
+    {
+      "id": "paths-029",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "generated",
+      "tags": [
+        "coding",
+        "dijkstra",
+        "unordered_map",
+        "early-exit"
+      ],
+      "points": 14,
+      "prompt": "A toll-road map: `g[city]` = list of {neighbor, toll} for each one-way road (tolls >= 0; a city with no outgoing roads may be missing from the map). Return the cheapest total toll from s to t, or -1 if t cannot be reached. Use Dijkstra with `std::priority_queue`, and stop as soon as the answer is known.\n\n```cpp\nint cheapestCost(const unordered_map<string, vector<pair<string,int>>>& g,\n                 const string& s, const string& t) {\n    // code here\n}\n```",
+      "answer": "```cpp\n// g[city] = list of {neighbor, toll} for each one-way road (tolls >= 0).\n// Return the cheapest total toll from s to t, or -1 if t cannot be reached.\nint cheapestCost(const unordered_map<string, vector<pair<string,int>>>& g,\n                 const string& s, const string& t) {\n    unordered_map<string, int> dist;                       // missing = INFINITY\n    unordered_set<string> known;\n    priority_queue<pair<int,string>, vector<pair<int,string>>,\n                   greater<pair<int,string>>> pq;          // min-heap on distance\n    dist[s] = 0;\n    pq.push({0, s});\n    while (!pq.empty()) {\n        int d = pq.top().first;\n        string v = pq.top().second;\n        pq.pop();\n        if (known.count(v)) continue;                      // stale entry\n        known.insert(v);\n        if (v == t) return d;                              // t is known: its distance is final\n        auto it = g.find(v);\n        if (it == g.end()) continue;\n        for (const auto& e : it->second) {\n            const string& w = e.first;\n            if (known.count(w)) continue;\n            auto dw = dist.find(w);\n            if (dw == dist.end() || d + e.second < dw->second) {\n                dist[w] = d + e.second;\n                pq.push({d + e.second, w});\n            }\n        }\n    }\n    return -1;\n}\n```\n\nStopping when t is **popped** (declared known), not when it is first pushed, is what makes the early exit correct: a later edge could still lower dt before then. Worst case O(|E| log |V|) average.",
+      "rubric": [
+        "Min-heap of {cost, city} with greater<>",
+        "Lazy deletion: skip cities already known",
+        "Returns when t is popped (not when first reached)",
+        "Relaxation updates dist and pushes only on improvement",
+        "Handles missing keys with find (const map) and unreachable t (-1)",
+        "Compiles"
+      ]
+    },
+    {
+      "id": "paths-030",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "textbook-9.3.3",
+      "tags": [
+        "coding",
+        "negative-edges",
+        "queue",
+        "negative-cycle"
+      ],
+      "points": 12,
+      "prompt": "Implement the textbook's weighted shortest-path algorithm for graphs with **negative edge costs** (Fig 9.32) using a queue and an in-queue flag per vertex. Return `false` if a negative-cost cycle is detected (some vertex dequeued more than |V| times), `true` otherwise. `adj[v]` holds {w, cost} pairs.\n\n```cpp\nbool weightedNegative(const vector<vector<pair<int,int>>>& adj, int s, vector<int>& dist) {\n    // code here\n}\n```",
+      "answer": "```cpp\n// Fig 9.32 (weighted shortest paths, negative edge costs allowed).\n// adj[v] = {w, cost} pairs.  Fills dist and returns false if a negative-cost cycle is detected\n// (some vertex dequeued more than |V| times), true otherwise.\nbool weightedNegative(const vector<vector<pair<int,int>>>& adj, int s, vector<int>& dist) {\n    int n = adj.size();\n    dist.assign(n, INT_MAX);\n    vector<bool> inQueue(n, false);         // \"a bit for each vertex to indicate presence in the queue\"\n    vector<int> dequeues(n, 0);\n    queue<int> q;\n    dist[s] = 0;\n    q.push(s);\n    inQueue[s] = true;\n    while (!q.empty()) {\n        int v = q.front();\n        q.pop();\n        inQueue[v] = false;\n        if (++dequeues[v] > n)              // stop after a vertex dequeues |V|+1 times\n            return false;\n        for (const auto& e : adj[v]) {\n            int w = e.first, cvw = e.second;\n            if (dist[v] + cvw < dist[w]) {  // no \"known\" test: the algorithm may change its mind\n                dist[w] = dist[v] + cvw;\n                if (!inQueue[w]) {\n                    q.push(w);\n                    inQueue[w] = true;\n                }\n            }\n        }\n    }\n    return true;\n}\n```\n\n**O(|E|·|V|)**: each vertex is dequeued at most |V| times when there is no negative cycle, and each dequeue scans its adjacency list.",
+      "rubric": [
+        "FIFO queue starting with s; dist[s] = 0, others infinity",
+        "No known flags: relax every edge whose cost improves dist[w]",
+        "In-queue flag set on push, cleared on pop; push only if not already queued",
+        "Counts dequeues and stops after |V|+1 (negative cycle)",
+        "No INT_MAX overflow (only finite vertices are dequeued)",
+        "States O(E·V)"
+      ]
+    }
+  ]
+}

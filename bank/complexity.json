@@ -1,0 +1,1238 @@
+{
+  "topic": "analysis",
+  "title": "Complexity rapid-fire (cumulative)",
+  "questions": [
+    {
+      "id": "cx-001",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "coding"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for `v[k]` (or `v.at(k)`) on a `std::vector` of n elements?",
+      "answer": "**O(1)**: the address is computed directly (start + k·size); contiguous array, random access.",
+      "rubric": [
+        "O(1) with the address-arithmetic reason"
+      ]
+    },
+    {
+      "id": "cx-002",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "coding"
+      ],
+      "points": 3,
+      "prompt": "Tight bound for `v.push_back(x)` on a `std::vector`? Give the single-call worst case and the amortized cost.",
+      "answer": "**Amortized O(1)**; a single call is **O(n) worst case** when size == capacity (allocate a bigger array, copy/move all n elements). Because capacity grows by a constant factor (doubling), n push_backs cost O(n) in total.",
+      "rubric": [
+        "amortized O(1)",
+        "single worst-case O(n) due to reallocation (constant-factor growth spreads it out)"
+      ]
+    },
+    {
+      "id": "cx-003",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "coding"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for `v.insert(v.begin(), x)` / `v.erase(v.begin())` on a vector of n elements? And at a middle position p?",
+      "answer": "**O(n)**: every element after the position shifts one slot (front: all n; middle: n − p elements, still O(n)). Only at the end is it O(1) (amortized for insert).",
+      "rubric": [
+        "O(n) because of shifting",
+        "notes O(1) only at the back"
+      ]
+    },
+    {
+      "id": "cx-004",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "coding"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for `lst.insert(it, x)` and `lst.erase(it)` on a `std::list`, given the iterator?",
+      "answer": "**O(1)**: a constant number of pointer (prev/next) changes; nothing shifts. (Finding the position first is O(n) if you only know an index or value.)",
+      "rubric": [
+        "O(1) given the iterator",
+        "mentions that finding the position is the O(n) part"
+      ]
+    },
+    {
+      "id": "cx-005",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "coding"
+      ],
+      "points": 2,
+      "prompt": "Tight bound to reach the k-th element of a `std::list` (e.g. `std::next(lst.begin(), k)`)? And `std::find(lst.begin(), lst.end(), x)`?",
+      "answer": "Reaching the k-th: **O(k)**, O(n) worst — bidirectional iterators move one node per step. `std::find`: **O(n)** — linear scan (same on an unsorted vector).",
+      "rubric": [
+        "O(k)/O(n) for k-th",
+        "O(n) for find"
+      ]
+    },
+    {
+      "id": "cx-006",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "coding"
+      ],
+      "points": 3,
+      "prompt": "Tight bound for `it + n` on a vector iterator vs `std::next(it, n)` / `std::advance(it, n)` on a list iterator? And `std::distance(a, b)`?",
+      "answer": "Vector (random access): `it + n` **O(1)**, `distance` **O(1)** (subtraction). List (bidirectional): `next/advance` **O(n)** (one step at a time), `distance` **O(n)**; `it + n` does not even compile for a list.",
+      "rubric": [
+        "O(1) for random-access iterators",
+        "O(n) for bidirectional (list/set) iterators"
+      ]
+    },
+    {
+      "id": "cx-007",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "coding"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for `push_front`/`push_back`/`pop_front`/`pop_back` on a `std::deque`, and for `dq[k]`?",
+      "answer": "All **O(1)**: a deque is an array of fixed-size blocks; adding at either end fills or allocates one block (no shifting of everything), and `dq[k]` is O(1) index arithmetic (block + offset). Insert/erase in the middle is O(n).",
+      "rubric": [
+        "O(1) for the end operations and indexing",
+        "middle insert/erase O(n)"
+      ]
+    },
+    {
+      "id": "cx-008",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "coding"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for `push`, `pop` and `top` (stack) / `push`, `pop`, `front` (queue) with the default STL adaptors?",
+      "answer": "All **O(1)**: they forward to `deque::push_back`, `pop_back`/`pop_front`, `back`/`front`, each O(1).",
+      "rubric": [
+        "O(1) for all",
+        "names deque as the default underlying container (or any O(1) end operation reason)"
+      ]
+    },
+    {
+      "id": "cx-009",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "trees"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for `s.insert(x)`, `s.find(x)`, `s.erase(x)` and `s.lower_bound(x)` on a `std::set` / `std::map` of n elements?",
+      "answer": "**O(log n) worst case** each: the container is a balanced BST (red-black tree), so each operation walks one root-to-leaf path of height O(log n).",
+      "rubric": [
+        "O(log n)",
+        "balanced BST / height log n reason (worst case, not just average)"
+      ]
+    },
+    {
+      "id": "cx-010",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "coding"
+      ],
+      "points": 3,
+      "prompt": "Tight bound to iterate over an entire `std::set` of n elements (in sorted order)? And for a single `++it`?",
+      "answer": "Whole traversal: **O(n)** (an in-order walk; each edge is crossed at most twice). A single `++it` is **O(log n) worst case** but amortized O(1).",
+      "rubric": [
+        "O(n) for the whole iteration",
+        "single ++ can be O(log n), amortized O(1)"
+      ]
+    },
+    {
+      "id": "cx-011",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "coding"
+      ],
+      "points": 3,
+      "prompt": "Tight bound for `std::lower_bound(s.begin(), s.end(), x)` (the free algorithm) on a `std::set`, versus `s.lower_bound(x)`?",
+      "answer": "Free `std::lower_bound` on a set: **O(n)** — it does only O(log n) comparisons, but advancing bidirectional iterators to the midpoints costs linear time. Member `s.lower_bound(x)`: **O(log n)** (one tree descent).",
+      "rubric": [
+        "O(n) for std::lower_bound on bidirectional iterators",
+        "O(log n) for the member function"
+      ]
+    },
+    {
+      "id": "cx-012",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "hashing"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for `find`/`insert`/`erase` on an `unordered_set` or `unordered_map`? Average and worst.",
+      "answer": "**O(1) average, O(n) worst.** Hash to a bucket and search it; with a good hash and bounded load factor the bucket is O(1) long, but if all keys collide into one bucket the search is linear.",
+      "rubric": [
+        "average O(1)",
+        "worst O(n) with the all-in-one-bucket reason"
+      ]
+    },
+    {
+      "id": "cx-013",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "hashing"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for `m[key]` (`operator[]`) on an `unordered_map` when `key` is absent? What side effect does it have?",
+      "answer": "**O(1) average, O(n) worst** (plus possibly a rehash, amortized O(1)). It **inserts** `key` with a default-constructed value and returns a reference to it.",
+      "rubric": [
+        "avg O(1) / worst O(n)",
+        "states that it inserts a default value"
+      ]
+    },
+    {
+      "id": "cx-014",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "hashing"
+      ],
+      "points": 3,
+      "prompt": "Tight bound for the insertion that triggers a **rehash** in a hash table with n elements? Amortized per insertion?",
+      "answer": "That single insertion is **O(n)**: allocate a table of size nextPrime(2·old) and re-insert all n elements. Because the size doubles, rehashes are rare: **amortized O(1)** per insertion (same argument as vector doubling).",
+      "rubric": [
+        "O(n) for the rehashing insert",
+        "amortized O(1) because the table size doubles"
+      ]
+    },
+    {
+      "id": "cx-015",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "hashing"
+      ],
+      "points": 3,
+      "prompt": "Tight bound to find the minimum key, or all keys in a range [a, b], in an `unordered_set` of n elements? Compare with `std::set`.",
+      "answer": "Hash table: **O(n)** — no order is kept, so every element must be examined. `std::set`: min is O(log n) (or O(1) via `begin()`), range [a,b] is **O(log n + k)** with `lower_bound`/`upper_bound` (k = number reported).",
+      "rubric": [
+        "O(n) for the hash table (unordered)",
+        "O(log n + k) / O(log n) for set"
+      ]
+    },
+    {
+      "id": "cx-016",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "trees"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for `contains`/`insert`/`remove` in a plain (unbalanced) BST with N nodes? Average and worst.",
+      "answer": "**O(log N) average** (random insertions: expected depth O(log N)); **O(N) worst** (a degenerate, list-like tree of depth N − 1). Every operation is O(depth of the node reached).",
+      "rubric": [
+        "average O(log N)",
+        "worst O(N) with the degenerate-tree reason"
+      ]
+    },
+    {
+      "id": "cx-017",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "trees"
+      ],
+      "points": 3,
+      "prompt": "Tight bound to insert N keys **in sorted order** into an empty plain BST? Into an AVL tree?",
+      "answer": "BST: **O(N²)** — each key goes to the bottom of a right-going chain: 0 + 1 + … + (N−1) comparisons. AVL: **O(N log N)** — each insert is O(log N) worst case.",
+      "rubric": [
+        "O(N²) for the BST with the chain/arithmetic-series reason",
+        "O(N log N) for AVL"
+      ]
+    },
+    {
+      "id": "cx-018",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "trees"
+      ],
+      "points": 2,
+      "prompt": "Tight worst-case bound for AVL `insert`? How many rotations can one insertion need?",
+      "answer": "**O(log N) worst case**: descend O(log N) levels (height ≤ ~1.44 log N), then walk back up updating heights; **at most one** single or double rotation (O(1)) at the lowest imbalanced node fixes the tree.",
+      "rubric": [
+        "O(log N) worst case",
+        "at most one (single or double) rotation, each O(1)"
+      ]
+    },
+    {
+      "id": "cx-019",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "trees"
+      ],
+      "points": 2,
+      "prompt": "Tight worst-case bound for AVL `remove`? How many rotations can one deletion need?",
+      "answer": "**O(log N) worst case**: the deletion path is O(log N) long and **up to O(log N) rotations** may be needed (one per level on the way to the root), each O(1).",
+      "rubric": [
+        "O(log N)",
+        "up to O(log N) rotations (not just one)"
+      ]
+    },
+    {
+      "id": "cx-020",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "trees"
+      ],
+      "points": 3,
+      "prompt": "What is the height of an AVL tree with N nodes (tight bound), and the recurrence behind it?",
+      "answer": "**Θ(log N)**, at most about **1.44 log₂(N + 2) − 1.328**. Minimum nodes of height h: S(h) = S(h−1) + S(h−2) + 1, S(0) = 1, S(1) = 2 (Fibonacci-like, grows exponentially in h), so h = O(log N).",
+      "rubric": [
+        "Θ(log N) / ~1.44 log N",
+        "the S(h) recurrence (or Fibonacci growth) as the reason"
+      ]
+    },
+    {
+      "id": "cx-021",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "trees"
+      ],
+      "points": 2,
+      "prompt": "Splay tree: tight bound for a **single** operation in the worst case, and the **amortized** bound per operation?",
+      "answer": "Single operation: **O(N) worst case** (the accessed node can be at depth N − 1). Amortized: **O(log N)** per operation — any sequence of M operations costs O(M log N).",
+      "rubric": [
+        "single op O(N)",
+        "amortized O(log N) / M ops O(M log N)"
+      ]
+    },
+    {
+      "id": "cx-022",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "trees"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for M consecutive operations on a splay tree of size N (starting from any tree, M ≥ N)?",
+      "answer": "**O(M log N)** total — that is exactly what \"O(log N) amortized\" guarantees, regardless of the sequence; some individual operations can still cost Θ(N).",
+      "rubric": [
+        "O(M log N)",
+        "links it to the amortized guarantee"
+      ]
+    },
+    {
+      "id": "cx-023",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "trees"
+      ],
+      "points": 3,
+      "prompt": "B-tree of order M with N records: how many disk accesses for a search/insert (tight bound), and why is it better than an AVL tree on disk?",
+      "answer": "**O(log_{M/2} N)** node (disk) accesses: every internal node except the root has at least ⌈M/2⌉ children, so the depth is about log_{⌈M/2⌉} N. M is in the hundreds, so that is 3–4 accesses vs ~1.44 log₂ N ≈ 30+ for an AVL tree; CPU work per node is O(M) (or O(log M) with binary search).",
+      "rubric": [
+        "O(log_{M/2} N) disk accesses",
+        "reason: branching factor ≥ M/2 makes the tree shallow"
+      ]
+    },
+    {
+      "id": "cx-024",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "trees"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for a preorder/inorder/postorder/level-order traversal of a binary tree with N nodes?",
+      "answer": "**O(N)**: each node is visited (and each edge followed) a constant number of times; level-order uses a queue with O(1) per node.",
+      "rubric": [
+        "O(N) with the constant-work-per-node reason"
+      ]
+    },
+    {
+      "id": "cx-025",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "heaps"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for binary heap `insert` (priority_queue `push`)? Worst and average.",
+      "answer": "**O(log n) worst case** (percolate up through the height ⌊log n⌋); **O(1) average** — on average the new element moves up only ~1.6 levels (most nodes are near the bottom).",
+      "rubric": [
+        "worst O(log n)",
+        "average O(1)"
+      ]
+    },
+    {
+      "id": "cx-026",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "heaps"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for binary heap `deleteMin` (priority_queue `pop`)? Worst and average.",
+      "answer": "**O(log n) worst and average**: the last element is moved into the root's hole and almost always percolates down nearly to the bottom.",
+      "rubric": [
+        "O(log n) both cases",
+        "reason: the moved element is large so it sinks to the bottom"
+      ]
+    },
+    {
+      "id": "cx-027",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "heaps"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for `findMin` on a binary min-heap (`top()` on a priority_queue)?",
+      "answer": "**O(1)**: the minimum is always at the root, `array[1]` (or `front()` of the underlying vector).",
+      "rubric": [
+        "O(1), root"
+      ]
+    },
+    {
+      "id": "cx-028",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "heaps"
+      ],
+      "points": 3,
+      "prompt": "Tight bound for `buildHeap` on n elements (textbook: percolateDown(i) for i = n/2 down to 1)? Why not O(n log n)?",
+      "answer": "**O(n)**: the cost is bounded by the sum of the heights of the nodes, which is < n (n/4 nodes of height 1, n/8 of height 2, … sums to about n). Most nodes are near the bottom and percolate only a little.",
+      "rubric": [
+        "O(n)",
+        "sum of heights < n (not n × log n)"
+      ]
+    },
+    {
+      "id": "cx-029",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "heaps"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for `decreaseKey(p, Δ)`, `increaseKey(p, Δ)` and `remove(p)` on a binary min-heap when the position p is known?",
+      "answer": "All **O(log n)**: decreaseKey percolates up, increaseKey percolates down, remove(p) = decreaseKey(p, ∞) then deleteMin — each moves along one path of the height ⌊log n⌋.",
+      "rubric": [
+        "O(log n) each",
+        "correct direction: decrease → up, increase → down"
+      ]
+    },
+    {
+      "id": "cx-030",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "heaps"
+      ],
+      "points": 2,
+      "prompt": "Tight bound to find an arbitrary value x (or the maximum) in a binary min-heap of n elements?",
+      "answer": "**O(n)**: heap order says nothing about siblings or about left vs right subtrees, so you must scan (the max is at one of the ~n/2 leaves — still Θ(n)).",
+      "rubric": [
+        "O(n)",
+        "heap order gives no search information"
+      ]
+    },
+    {
+      "id": "cx-031",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "heaps"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for heapsort (textbook Fig 7.10)? Best, average, worst, and extra space?",
+      "answer": "**O(n log n) in all cases**, **O(1) extra** (in place): buildHeap O(n) + (n − 1) deleteMax (swap a[0] with a[j], percDown) × O(log n). Not stable.",
+      "rubric": [
+        "O(n log n) all cases",
+        "buildHeap O(n) + n deleteMax × O(log n); O(1) extra space"
+      ]
+    },
+    {
+      "id": "cx-032",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "heaps"
+      ],
+      "points": 2,
+      "prompt": "Selection: tight bound to find the k-th smallest of n elements with buildHeap + k deleteMin (textbook 6A)?",
+      "answer": "**O(n + k log n)**: buildHeap O(n), then k deleteMins at O(log n) each. For the median (k = n/2) this is O(n log n).",
+      "rubric": [
+        "O(n + k log n) with both parts named"
+      ]
+    },
+    {
+      "id": "cx-033",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "heaps"
+      ],
+      "points": 2,
+      "prompt": "Tight bound to find the k-th largest of n elements by keeping a min-heap of the k largest seen so far (textbook 6B / HW6 kth-largest)?",
+      "answer": "**O(n log k)**: build the first k in O(k), then for each of the remaining n − k elements compare with the root (O(1)) and possibly replace it (O(log k)) → O(k + (n−k) log k) = O(n log k).",
+      "rubric": [
+        "O(n log k)",
+        "heap of size k, so each replacement costs O(log k)"
+      ]
+    },
+    {
+      "id": "cx-034",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "sorting"
+      ],
+      "points": 3,
+      "prompt": "Tight bound for insertion sort? Worst, average, best (already sorted).",
+      "answer": "**O(n²) worst and average**, **O(n) best** (sorted input: each pass does one comparison). In general Θ(n + I) where I = number of inversions (each swap/shift removes exactly one inversion; average I = n(n−1)/4).",
+      "rubric": [
+        "O(n²) worst/avg and O(n) sorted",
+        "O(n + inversions) reason"
+      ]
+    },
+    {
+      "id": "cx-035",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "sorting"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for mergesort? Best/average/worst, and extra space?",
+      "answer": "**O(n log n) in all cases**: T(n) = 2T(n/2) + n → log n levels × O(n) merging per level. **O(n) extra** space for the temporary array (not in place). Stable.",
+      "rubric": [
+        "O(n log n) every case with the recurrence/levels reason",
+        "O(n) extra space"
+      ]
+    },
+    {
+      "id": "cx-036",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "sorting"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for `merge` of two sorted runs of total length n (mergesort's fundamental operation)?",
+      "answer": "**O(n)**: each comparison places one element into the output, so at most n − 1 comparisons and n copies.",
+      "rubric": [
+        "O(n), one element output per step"
+      ]
+    },
+    {
+      "id": "cx-037",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "sorting"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for one Hoare partition (textbook 7.7.2) of a subarray of n elements?",
+      "answer": "**O(n)**: i and j sweep toward each other until they cross; each position is examined about once, at most n/2 swaps.",
+      "rubric": [
+        "O(n)"
+      ]
+    },
+    {
+      "id": "cx-038",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "sorting"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for quicksort (median-of-3, Hoare partition)? Average and worst.",
+      "answer": "**O(n log n) average** (T(n) = 2T(n/2) + cn on balanced splits); **O(n²) worst** — the pivot is always the min or max, T(n) = T(n−1) + cn.",
+      "rubric": [
+        "avg O(n log n)",
+        "worst O(n²) with the bad-pivot reason"
+      ]
+    },
+    {
+      "id": "cx-039",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "sorting"
+      ],
+      "points": 3,
+      "prompt": "Tight bound for quicksort on n **equal** keys when i and j both stop on keys equal to the pivot (textbook)? What if they did not stop?",
+      "answer": "Stopping on equal keys: **O(n log n)** — many swaps, but i and j meet in the middle, so the splits are balanced. Not stopping: the pointers run to the end, splits are 0 : n−1 → **O(n²)**.",
+      "rubric": [
+        "O(n log n) with balanced-split reason",
+        "O(n²) if they don't stop"
+      ]
+    },
+    {
+      "id": "cx-040",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "sorting"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for quickselect (k-th smallest)? Average and worst.",
+      "answer": "**O(n) average** — partition O(n), then recurse into only ONE side: T(n) = T(n/2) + n → 2n. **O(n²) worst** — bad pivots every time: T(n) = T(n−1) + n.",
+      "rubric": [
+        "avg O(n) (one recursive call)",
+        "worst O(n²)"
+      ]
+    },
+    {
+      "id": "cx-041",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "sorting"
+      ],
+      "points": 2,
+      "prompt": "Tight worst-case bound for introsort (`std::sort`), and why?",
+      "answer": "**O(n log n) worst case**: it runs quicksort but switches to heapsort when the recursion depth exceeds ~2 log n (so the bad quicksort case is cut off), and uses insertion sort on small subarrays.",
+      "rubric": [
+        "O(n log n) worst",
+        "heapsort fallback past ~2 log n depth"
+      ]
+    },
+    {
+      "id": "cx-042",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "sorting"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for counting sort of n integers in the range 0..k−1? When is it linear?",
+      "answer": "**O(n + k)**: one pass to count, one pass over the k counters, one pass to output. Linear when k = O(n). Not comparison-based, so the Ω(n log n) bound does not apply.",
+      "rubric": [
+        "O(n + k)",
+        "linear when k = O(n) / not comparison-based"
+      ]
+    },
+    {
+      "id": "cx-043",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "sorting"
+      ],
+      "points": 2,
+      "prompt": "Lower bound for any comparison-based sort of n elements (worst case)? One-line justification.",
+      "answer": "**Ω(n log n)**: the decision tree must have ≥ n! leaves; a binary tree of depth d has ≤ 2^d leaves, so the depth (worst-case number of comparisons) is ≥ ⌈log₂ n!⌉ = Ω(n log n).",
+      "rubric": [
+        "Ω(n log n)",
+        "decision tree with n! leaves → depth ≥ log n!"
+      ]
+    },
+    {
+      "id": "cx-044",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "analysis"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for binary search on a sorted vector of n elements? What breaks it on a `std::list`?",
+      "answer": "**O(log n)**: the range halves every step. It needs **random access**; on a list, reaching the middle takes O(n) steps each time → O(n) total (log n comparisons but linear walking).",
+      "rubric": [
+        "O(log n) halving",
+        "list → O(n) because no random access"
+      ]
+    },
+    {
+      "id": "cx-045",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "analysis"
+      ],
+      "points": 3,
+      "prompt": "Maximum subarray sum (textbook 2.4.3): tight bounds of the four algorithms?",
+      "answer": "Alg 1 (all triples): **O(n³)**; Alg 2 (running sum per start): **O(n²)**; Alg 3 (divide and conquer, T(n) = 2T(n/2) + n): **O(n log n)**; Alg 4 (Kadane-style one pass): **O(n)**.",
+      "rubric": [
+        "all four bounds correct",
+        "D&C recurrence or one-pass reason"
+      ]
+    },
+    {
+      "id": "cx-046",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "dp"
+      ],
+      "points": 3,
+      "prompt": "Tight bound for the naive recursive Fibonacci (`return fib(n-1) + fib(n-2)`, textbook Fig 10.40)? And the table/loop version (Fig 10.41)?",
+      "answer": "Recursive: **exponential** — T(N) ≥ T(N−1) + T(N−2), so T(N) grows like the Fibonacci numbers themselves (≥ (3/2)^N); the same subproblems are recomputed again and again. Loop/table: **O(N)** time (one addition per i), O(1) extra space if only the last two values are kept (O(N) with a full table).",
+      "rubric": [
+        "exponential for the recursion with the recurrence/overlapping-subproblems reason",
+        "O(N) for the table/loop"
+      ]
+    },
+    {
+      "id": "cx-047",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "dp"
+      ],
+      "points": 3,
+      "prompt": "Textbook 10.3.1: C(N) = (2/N) Σ_{i=0}^{N−1} C(i) + N. Tight bound of the direct recursion, of the table version (Fig 10.45), and of the improved table version?",
+      "answer": "Direct recursion: **exponential** (T(N) = Σ T(i) + N; one call of every smaller size). Table (Fig 10.45): **O(N²)** — the inner loop sums c[0..i−1] for each i. Keeping a running sum: **O(N)**.",
+      "rubric": [
+        "exponential recursion",
+        "O(N²) table / O(N) with running sum"
+      ]
+    },
+    {
+      "id": "cx-048",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "dp"
+      ],
+      "points": 2,
+      "prompt": "Climbing Stairs (LeetCode 70, DP slides): tight bound of the table solution for n stairs?",
+      "answer": "**O(n)** time: fill fib[0..n−1] with one addition each (it is the Fibonacci recurrence f(n) = f(n−1) + f(n−2)); O(n) space for the table (O(1) with two variables).",
+      "rubric": [
+        "O(n) time",
+        "one O(1) entry per step / Fibonacci recurrence"
+      ]
+    },
+    {
+      "id": "cx-049",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "dp"
+      ],
+      "points": 2,
+      "prompt": "Unique Paths on an m × n grid (DP slides): tight bound of the 2-D table solution?",
+      "answer": "**O(mn)**: one O(1) entry per cell, grid[i][j] = grid[i−1][j] + grid[i][j−1]; O(mn) space (O(n) with one row).",
+      "rubric": [
+        "O(mn)",
+        "constant work per table cell"
+      ]
+    },
+    {
+      "id": "cx-050",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "dp"
+      ],
+      "points": 2,
+      "prompt": "Edit Distance between words of lengths m and n (DP slides): tight bound?",
+      "answer": "**O(mn)** time and space: an (m+1) × (n+1) table, each cell = min of three neighbours (+1) or the diagonal on a match, O(1) per cell.",
+      "rubric": [
+        "O(mn)",
+        "(m+1)(n+1) cells × O(1)"
+      ]
+    },
+    {
+      "id": "cx-051",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "dp"
+      ],
+      "points": 2,
+      "prompt": "Triangle minimum path sum (DP slides) with r rows: tight bound?",
+      "answer": "**O(r²)** = O(number of entries): each entry is updated once from at most two entries above it (O(1)); the final row scan is O(r). O(1) extra space since the triangle is overwritten.",
+      "rubric": [
+        "O(r²) / linear in the number of entries"
+      ]
+    },
+    {
+      "id": "cx-052",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "graphs"
+      ],
+      "points": 2,
+      "prompt": "Space of an adjacency matrix vs adjacency lists for a graph with V vertices and E edges?",
+      "answer": "Matrix: **Θ(V²)** regardless of E. Lists: **O(V + E)** (each undirected edge stored twice) — linear in the size of the graph, so lists are the standard for sparse graphs.",
+      "rubric": [
+        "Θ(V²) matrix",
+        "O(V + E) lists"
+      ]
+    },
+    {
+      "id": "cx-053",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "graphs"
+      ],
+      "points": 2,
+      "prompt": "Tight bound to test whether edge (u, v) exists: adjacency matrix vs adjacency list?",
+      "answer": "Matrix: **O(1)** (look at A[u][v]). List: **O(deg(u))**, O(V) worst — scan u's list.",
+      "rubric": [
+        "O(1) matrix",
+        "O(deg(u)) list"
+      ]
+    },
+    {
+      "id": "cx-054",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "graphs"
+      ],
+      "points": 2,
+      "prompt": "Tight bound to list all neighbours of a vertex v: adjacency matrix vs adjacency list?",
+      "answer": "Matrix: **Θ(V)** — scan the whole row even if v has few neighbours. List: **O(deg(v))** — proportional to the neighbours actually found.",
+      "rubric": [
+        "Θ(V) matrix",
+        "O(deg(v)) list"
+      ]
+    },
+    {
+      "id": "cx-055",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "graphs"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for \"for every vertex, look at all its neighbours\" (a step in BFS, Dijkstra, Prim…): matrix vs list?",
+      "answer": "Matrix: **Θ(V²)** (every row scanned fully). List: **O(V + E)** — the list lengths sum to E (directed) or 2E (undirected). The reduction from V² to E only happens with adjacency lists.",
+      "rubric": [
+        "Θ(V²) matrix",
+        "O(V + E) list with sum-of-degrees reason"
+      ]
+    },
+    {
+      "id": "cx-056",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "graphs"
+      ],
+      "points": 2,
+      "prompt": "Tight bound just to create/initialize an adjacency matrix (textbook exercise 9.4)? What does that imply for any algorithm that uses one?",
+      "answer": "**Θ(V²)** to initialize the V × V array, so every matrix-based algorithm is Ω(V²) even on a sparse graph.",
+      "rubric": [
+        "Θ(V²)",
+        "implies Ω(V²) for matrix algorithms"
+      ]
+    },
+    {
+      "id": "cx-057",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "graphs"
+      ],
+      "points": 3,
+      "prompt": "Topological sort: tight bound of the simple version that scans the vertex array for an indegree-0 vertex each time (Fig 9.5), and of the queue version (Fig 9.7) with adjacency lists?",
+      "answer": "Scan version: **O(V²)** — V calls of findNewVertexOfIndegreeZero, each an O(V) scan. Queue version: **O(V + E)** — computing indegrees is O(V + E), each vertex is enqueued/dequeued once and each edge decrements an indegree once.",
+      "rubric": [
+        "O(V²) for the scanning version",
+        "O(V + E) for the queue version"
+      ]
+    },
+    {
+      "id": "cx-058",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "graphs"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for breadth-first search with adjacency lists? With an adjacency matrix?",
+      "answer": "Lists: **O(V + E)** — each vertex enqueued/dequeued once, each edge examined once (twice undirected). Matrix: **O(V²)** — each dequeued vertex scans a whole row.",
+      "rubric": [
+        "O(V + E) lists",
+        "O(V²) matrix"
+      ]
+    },
+    {
+      "id": "cx-059",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "graphs"
+      ],
+      "points": 2,
+      "prompt": "Tight bound for depth-first search of a graph with adjacency lists?",
+      "answer": "**O(V + E)**: each vertex is visited (marked) once and each adjacency list is scanned once. (The 9.6 DFS applications are not on the final, but the traversal bound is basic.)",
+      "rubric": [
+        "O(V + E)"
+      ]
+    },
+    {
+      "id": "cx-060",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "paths"
+      ],
+      "points": 3,
+      "prompt": "Unweighted shortest paths: tight bound of the textbook's first version (Fig 9.16, doubly nested loop over distances and vertices) and of the queue version (Fig 9.18)?",
+      "answer": "Nested-loop version: **O(V²)** — for each distance level it scans all V vertices. Queue version (BFS): **O(V + E)** with adjacency lists — each vertex dequeued once, each edge examined once.",
+      "rubric": [
+        "O(V²) naive",
+        "O(V + E) with a queue"
+      ]
+    },
+    {
+      "id": "cx-061",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "paths"
+      ],
+      "points": 2,
+      "prompt": "Dijkstra with a table (scan all vertices for the unknown vertex with smallest d_v): tight bound? When is it the best choice?",
+      "answer": "**O(V²)**: V phases × O(V) scan to find the minimum, plus O(1) per update × at most one update per edge = O(E + V²) = O(V²). Best for **dense** graphs (E = Θ(V²)), where it is linear in the number of edges.",
+      "rubric": [
+        "O(V²) with V × O(V) scan",
+        "dense graphs"
+      ]
+    },
+    {
+      "id": "cx-062",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "paths"
+      ],
+      "points": 3,
+      "prompt": "Dijkstra with a binary heap (deleteMin + decreaseKey): tight bound? When is it the best choice?",
+      "answer": "**O(E log V)**: V deleteMins × O(log V) + up to E decreaseKeys × O(log V) = O((E + V) log V) = O(E log V) (connected graph). Best for **sparse** graphs (E = O(V) gives O(V log V) ≪ V²). Requires adjacency lists.",
+      "rubric": [
+        "O(E log V) with both heap operations counted",
+        "sparse graphs"
+      ]
+    },
+    {
+      "id": "cx-063",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "paths"
+      ],
+      "points": 3,
+      "prompt": "Dijkstra variant that inserts a new (vertex, distance) pair on every improvement instead of decreaseKey (skip stale entries on deleteMin): tight bound and heap size?",
+      "answer": "Heap holds up to **O(E)** entries; O(E) inserts + O(E) deleteMins at O(log E) each = **O(E log E) = O(E log V)**, since E ≤ V² ⇒ log E ≤ 2 log V. Same asymptotic time, more space, slower in practice.",
+      "rubric": [
+        "O(E log E) = O(E log V)",
+        "heap size up to E"
+      ]
+    },
+    {
+      "id": "cx-064",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "paths"
+      ],
+      "points": 2,
+      "prompt": "Why is O(E log E) the same bound as O(E log V) for graph algorithms (Dijkstra lazy variant, Kruskal)?",
+      "answer": "Because **E ≤ V²** (simple graph), so log E ≤ log V² = 2 log V, i.e. log E = O(log V).",
+      "rubric": [
+        "uses E ≤ V² ⇒ log E ≤ 2 log V"
+      ]
+    },
+    {
+      "id": "cx-065",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "paths"
+      ],
+      "points": 2,
+      "prompt": "Tight bound of the textbook's shortest-path algorithm for graphs with **negative** edge costs (9.3.3, queue-based, no negative cycles)?",
+      "answer": "**O(E · V)** with adjacency lists: there are no \"known\" vertices; each vertex can be dequeued up to V times and each dequeue scans its adjacency list. (With a negative-cost cycle it loops forever unless stopped after a vertex dequeues V + 1 times.)",
+      "rubric": [
+        "O(E·V)",
+        "each vertex can be dequeued up to V times"
+      ]
+    },
+    {
+      "id": "cx-066",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "paths"
+      ],
+      "points": 3,
+      "prompt": "All-pairs shortest paths (Floyd–Warshall, 10.3.4 / 9.3.5): tight bound? When is running Dijkstra from every vertex better?",
+      "answer": "**O(V³)** — a triple loop over k, i, j. V runs of table Dijkstra is also O(V³) (dense graphs: Floyd's tighter loops win in practice). On **sparse** graphs V runs of heap Dijkstra cost **O(V·E log V)**, which is faster.",
+      "rubric": [
+        "O(V³)",
+        "sparse graphs: V × heap Dijkstra = O(VE log V)"
+      ]
+    },
+    {
+      "id": "cx-067",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "mst"
+      ],
+      "points": 2,
+      "prompt": "Prim's algorithm: tight bound without heaps (table) and with a binary heap?",
+      "answer": "Table: **O(V²)** (same as table Dijkstra: V phases × O(V) min scan) — optimal for dense graphs. Binary heap with adjacency lists: **O(E log V)** — good for sparse graphs. (Undirected: every edge goes in two adjacency lists.)",
+      "rubric": [
+        "O(V²) table",
+        "O(E log V) heap"
+      ]
+    },
+    {
+      "id": "cx-068",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "mst"
+      ],
+      "points": 2,
+      "prompt": "Kruskal's algorithm: tight worst-case bound and what dominates it?",
+      "answer": "**O(E log E) = O(E log V)**: dominated by the heap (buildHeap of the edges O(E), then up to E deleteMins at O(log E)) — sorting the edges gives the same bound. The union/find cycle checks are nearly O(1) each.",
+      "rubric": [
+        "O(E log E) = O(E log V)",
+        "heap/sorting of edges dominates"
+      ]
+    },
+    {
+      "id": "cx-069",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "npc"
+      ],
+      "points": 2,
+      "prompt": "Minimum vertex cover by brute force: tight bound?",
+      "answer": "**O(2^V · E)** (exponential): try all 2^V subsets of vertices (smallest first), and checking that a subset covers every edge costs O(E) (O(V + E) with the set as a bool array).",
+      "rubric": [
+        "exponential, 2^V subsets",
+        "× O(E) check per subset"
+      ]
+    },
+    {
+      "id": "cx-070",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "npc"
+      ],
+      "points": 3,
+      "prompt": "Vertex-cover 2-approximation (pick any remaining edge, add both endpoints, delete all their edges): tight bound with adjacency lists? Its guarantee?",
+      "answer": "**O(V + E)**: each edge is removed/looked at once and each vertex is removed once. Guarantee: the cover has **at most 2× the optimal** size (the chosen edges share no endpoints, and any cover must contain at least one endpoint of each).",
+      "rubric": [
+        "O(V + E)",
+        "≤ 2 × optimal"
+      ]
+    },
+    {
+      "id": "cx-071",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "npc"
+      ],
+      "points": 3,
+      "prompt": "Greedy \"most uncovered edges\" vertex-cover heuristic (repeatedly take the vertex of highest current degree): tight bound with a scan for the max each round? Is it a 2-approximation?",
+      "answer": "With an O(V) scan per round and ≤ V rounds, plus O(E) total edge removals: **O(V² + E) = O(V²)** (O((V + E) log V) with a heap that supports decreaseKey). It is **not** a 2-approximation — graphs exist where it is far worse than 2× optimal (its ratio grows like log V).",
+      "rubric": [
+        "O(V²) (or O((V+E) log V) with a heap)",
+        "not a 2-approximation"
+      ]
+    },
+    {
+      "id": "cx-072",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "npc"
+      ],
+      "points": 2,
+      "prompt": "Brute-force TSP on n cities (complete graph): how many distinct tours, and the tight bound?",
+      "answer": "**(n − 1)!/2** distinct tours (fix the start city; a tour and its reverse have the same weight); computing each tour's length is O(n), so **O(n!)** (factorial).",
+      "rubric": [
+        "(n−1)!/2 tours",
+        "O(n!) total"
+      ]
+    },
+    {
+      "id": "cx-073",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "rapid-fire",
+        "npc"
+      ],
+      "points": 2,
+      "prompt": "Checking whether a given set S of vertices is a vertex cover (the \"verify\" step that puts vertex cover in NP): tight bound?",
+      "answer": "**O(V + E)**: mark S in a bool array (O(V)), then check every edge has a marked endpoint (O(1) each, O(E) total). Polynomial verification is what NP requires.",
+      "rubric": [
+        "O(V + E)",
+        "polynomial-time verification ⇒ NP"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "topic": "paths",
+  "title": "HW8: topological sort, Dijkstra, negative edges, MST, all-pairs (Ch 9)",
+  "questions": [
+    {
+      "id": "hw8-001",
+      "topic": "graphs",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "hw8",
+      "tags": [
+        "topological-sort",
+        "hw8",
+        "9.1",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "(Textbook 9.1, HW8) Directed graph (Figure 9.81), vertices s, A, B, C, D, E, F, G, H, I, t; edges (X→Y (cost)): s→A (1), s→D (4), s→G (6), A→B (2), A→E (2), B→C (2), C→t (4), D→A (3), D→E (3), E→C (2), E→F (3), E→I (3), F→C (1), F→t (3), G→D (2), G→E (1), G→H (6), H→E (2), H→I (6), I→F (1), I→t (4).\n\nFind a topological ordering. Use the textbook's queue algorithm (Fig 9.7): put all indegree-0 vertices on a queue; repeatedly dequeue v and decrement the indegree of each vertex adjacent to v (adjacency lists in the vertex order listed), enqueuing a vertex when its indegree hits 0.",
+      "answer": "**s, G, D, H, A, B, E, I, F, C, t** (one of several valid orderings; this is the queue algorithm's).\n\nInitial indegrees: s 0, A 2, B 1, C 3, D 2, E 4, F 2, G 1, H 1, I 2, t 3.\n\n| Vertex | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n| s | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n| A | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n| B | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |\n| C | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 1 | 1 | 0 | 0 |\n| D | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n| E | 4 | 4 | 3 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |\n| F | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 1 | 0 | 0 | 0 |\n| G | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n| H | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n| I | 2 | 2 | 2 | 2 | 1 | 1 | 1 | 0 | 0 | 0 | 0 |\n| t | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 1 | 0 |\n| **Enqueue** | s | G | D, H | A |  | B, E |  | I | F | C | t |\n| **Dequeue** | s | G | D | H | A | B | E | I | F | C | t |\n\nWhen G is dequeued, D and H both reach indegree 0; they are enqueued in adjacency order (D, H). Check: every edge goes left to right in the ordering.",
+      "rubric": [
+        "Computes indegrees correctly (only s has indegree 0)",
+        "Uses a queue: vertices leave in the order they reached indegree 0",
+        "Final order s, G, D, H, A, B, E, I, F, C, t (or another order that respects every edge, with a note it differs from the queue order)",
+        "Every edge u→v has u before v (no violation)"
+      ]
+    },
+    {
+      "id": "hw8-002",
+      "topic": "paths",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "hw8",
+      "tags": [
+        "dijkstra",
+        "hw8",
+        "9.5",
+        "final"
+      ],
+      "points": 12,
+      "prompt": "(Textbook 9.5a, HW8) Directed graph (Figure 9.82), vertices A–G; edges (X→Y (cost)): A→B (5), A→C (3), B→C (2), B→E (3), B→G (1), C→D (7), C→E (7), D→A (2), D→F (6), E→D (2), E→F (1), G→E (1).\n\nRun Dijkstra's algorithm from **A**. Show the full sequence of known / d_v / p_v tables as on textbook pp.394-396 (the initial table and the table after each vertex is declared known), then give the shortest path and distance to every vertex. Tie rule: among unknown vertices with equal d_v pick the first in alphabetical order; only change d_v when the new value is strictly smaller.",
+      "answer": "Known order: A, C, B, G, E, F, D (no ties).\n\n**Initial configuration**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | F | 0 | 0 |\n| B | F | ∞ | 0 |\n| C | F | ∞ | 0 |\n| D | F | ∞ | 0 |\n| E | F | ∞ | 0 |\n| F | F | ∞ | 0 |\n| G | F | ∞ | 0 |\n\n**After A is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | F | 5 | A |\n| C | F | 3 | A |\n| D | F | ∞ | 0 |\n| E | F | ∞ | 0 |\n| F | F | ∞ | 0 |\n| G | F | ∞ | 0 |\n\n**After C is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | F | 5 | A |\n| C | T | 3 | A |\n| D | F | 10 | C |\n| E | F | 10 | C |\n| F | F | ∞ | 0 |\n| G | F | ∞ | 0 |\n\n**After B is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | T | 5 | A |\n| C | T | 3 | A |\n| D | F | 10 | C |\n| E | F | 8 | B |\n| F | F | ∞ | 0 |\n| G | F | 6 | B |\n\n**After G is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | T | 5 | A |\n| C | T | 3 | A |\n| D | F | 10 | C |\n| E | F | 7 | G |\n| F | F | ∞ | 0 |\n| G | T | 6 | B |\n\n**After E is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | T | 5 | A |\n| C | T | 3 | A |\n| D | F | 9 | E |\n| E | T | 7 | G |\n| F | F | 8 | E |\n| G | T | 6 | B |\n\n**After F is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | T | 5 | A |\n| C | T | 3 | A |\n| D | F | 9 | E |\n| E | T | 7 | G |\n| F | T | 8 | E |\n| G | T | 6 | B |\n\n**After D is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | T | 5 | A |\n| C | T | 3 | A |\n| D | T | 9 | E |\n| E | T | 7 | G |\n| F | T | 8 | E |\n| G | T | 6 | B |\n\n**Final paths:**\n\n| v | shortest distance from A | path |\n|---|---|---|\n| A | 0 | A |\n| B | 5 | A → B |\n| C | 3 | A → C |\n| D | 9 | A → B → G → E → D |\n| E | 7 | A → B → G → E |\n| F | 8 | A → B → G → E → F |\n| G | 6 | A → B → G |\n",
+      "rubric": [
+        "Initial table: A d=0, everything else ∞ with p=0",
+        "Correct selection order A, C, B, G, E, F, D",
+        "Updates E 10→8 (via B) →7 (via G) and D 10→9 (via E) shown with the right p_v",
+        "Final distances B5 C3 D9 E7 F8 G6 with correct p_v column",
+        "Paths read back correctly from p_v (e.g. D: A→B→G→E→D)"
+      ]
+    },
+    {
+      "id": "hw8-003",
+      "topic": "paths",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "hw8",
+      "tags": [
+        "dijkstra",
+        "negative-edges",
+        "hw8",
+        "9.7",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "(Textbook 9.7a, HW8) Give an example where Dijkstra's algorithm gives the wrong answer in the presence of a negative edge but no negative-cost cycle. Show what Dijkstra computes and what the correct answer is.",
+      "answer": "Example (directed, start A): A→B (2), A→C (4), B→D (1), C→B (−3). No cycles at all.\n\nDijkstra: A known → B=2, C=4. B (2) is smallest → declared **known** with 2; sets D = 3. D (3) known. C (4) known last: edge C→B would give 4−3 = 1 < 2, but B is already known so it is never updated (and D was finalized from B's old value).\n\n| vertex | Dijkstra | correct |\n|---|---|---|\n| B | 2 (A→B) | 1 (A→C→B) |\n| D | 3 (A→B→D) | 2 (A→C→B→D) |\n\nReason: Dijkstra assumes extending a path never makes it cheaper, so the smallest unknown d_v is final. A negative edge lets a path through a vertex with larger d_v (C) end up cheaper later. (Any equivalent small example is fine.)",
+      "rubric": [
+        "Graph has a negative edge but no negative-cost cycle",
+        "Traces Dijkstra correctly: a vertex is declared known before the cheaper path through the negative edge is found",
+        "States the wrong value Dijkstra outputs and the correct shortest distance/path",
+        "Explains why (known vertices are never revisited / greedy assumption that paths only get longer)"
+      ]
+    },
+    {
+      "id": "hw8-004",
+      "topic": "mst",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "hw8",
+      "tags": [
+        "prim",
+        "mst",
+        "hw8",
+        "9.15",
+        "final"
+      ],
+      "points": 12,
+      "prompt": "(Textbook 9.15a, HW8) Undirected graph (Figure 9.84), vertices A–J; edges (X–Y (cost)): A–B (3), A–D (4), A–E (4), B–C (10), B–E (2), B–F (3), C–F (6), C–G (1), D–E (5), D–H (6), E–F (11), E–H (2), E–I (1), F–G (2), F–I (3), F–J (11), G–J (8), H–I (4), I–J (7).\n\nRun **Prim's** algorithm starting at **A**. Show the known / d_v / p_v tables as on textbook pp.415-417 (initial table and the table after each vertex is declared known), list the tree edges and give the total cost. Tie rule: among unknown vertices with equal d_v pick the first in alphabetical order; only change d_v when the new value is strictly smaller.",
+      "answer": "Known order: A, B, E, I, H, F, G, C, D, J.\n\n**Initial configuration**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | F | 0 | 0 |\n| B | F | ∞ | 0 |\n| C | F | ∞ | 0 |\n| D | F | ∞ | 0 |\n| E | F | ∞ | 0 |\n| F | F | ∞ | 0 |\n| G | F | ∞ | 0 |\n| H | F | ∞ | 0 |\n| I | F | ∞ | 0 |\n| J | F | ∞ | 0 |\n\n**After A is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | F | 3 | A |\n| C | F | ∞ | 0 |\n| D | F | 4 | A |\n| E | F | 4 | A |\n| F | F | ∞ | 0 |\n| G | F | ∞ | 0 |\n| H | F | ∞ | 0 |\n| I | F | ∞ | 0 |\n| J | F | ∞ | 0 |\n\n**After B is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | T | 3 | A |\n| C | F | 10 | B |\n| D | F | 4 | A |\n| E | F | 2 | B |\n| F | F | 3 | B |\n| G | F | ∞ | 0 |\n| H | F | ∞ | 0 |\n| I | F | ∞ | 0 |\n| J | F | ∞ | 0 |\n\n**After E is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | T | 3 | A |\n| C | F | 10 | B |\n| D | F | 4 | A |\n| E | T | 2 | B |\n| F | F | 3 | B |\n| G | F | ∞ | 0 |\n| H | F | 2 | E |\n| I | F | 1 | E |\n| J | F | ∞ | 0 |\n\n**After I is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | T | 3 | A |\n| C | F | 10 | B |\n| D | F | 4 | A |\n| E | T | 2 | B |\n| F | F | 3 | B |\n| G | F | ∞ | 0 |\n| H | F | 2 | E |\n| I | T | 1 | E |\n| J | F | 7 | I |\n\n**After H is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | T | 3 | A |\n| C | F | 10 | B |\n| D | F | 4 | A |\n| E | T | 2 | B |\n| F | F | 3 | B |\n| G | F | ∞ | 0 |\n| H | T | 2 | E |\n| I | T | 1 | E |\n| J | F | 7 | I |\n\n**After F is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | T | 3 | A |\n| C | F | 6 | F |\n| D | F | 4 | A |\n| E | T | 2 | B |\n| F | T | 3 | B |\n| G | F | 2 | F |\n| H | T | 2 | E |\n| I | T | 1 | E |\n| J | F | 7 | I |\n\n**After G is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | T | 3 | A |\n| C | F | 1 | G |\n| D | F | 4 | A |\n| E | T | 2 | B |\n| F | T | 3 | B |\n| G | T | 2 | F |\n| H | T | 2 | E |\n| I | T | 1 | E |\n| J | F | 7 | I |\n\n**After C is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | T | 3 | A |\n| C | T | 1 | G |\n| D | F | 4 | A |\n| E | T | 2 | B |\n| F | T | 3 | B |\n| G | T | 2 | F |\n| H | T | 2 | E |\n| I | T | 1 | E |\n| J | F | 7 | I |\n\n**After D is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | T | 3 | A |\n| C | T | 1 | G |\n| D | T | 4 | A |\n| E | T | 2 | B |\n| F | T | 3 | B |\n| G | T | 2 | F |\n| H | T | 2 | E |\n| I | T | 1 | E |\n| J | F | 7 | I |\n\n**After J is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 0 | 0 |\n| B | T | 3 | A |\n| C | T | 1 | G |\n| D | T | 4 | A |\n| E | T | 2 | B |\n| F | T | 3 | B |\n| G | T | 2 | F |\n| H | T | 2 | E |\n| I | T | 1 | E |\n| J | T | 7 | I |\n\nWhen I becomes known, edge I–F (3) equals F's current d_v = 3 → not strictly smaller, F keeps p = B.\n\n**Tree edges:** (B, A), (C, G), (D, A), (E, B), (F, B), (G, F), (H, E), (I, E), (J, I). **Total cost = 25.**",
+      "rubric": [
+        "d_v holds the cheapest single edge to a known vertex (not a path length as in Dijkstra)",
+        "Correct order A, B, E, I, H, F, G, C, D, J",
+        "Key updates: E 4→2 (B), C 10→6 (F)→1 (G); F stays 3 with p=B",
+        "Final table / edge list correct",
+        "Total cost 25"
+      ]
+    },
+    {
+      "id": "hw8-005",
+      "topic": "mst",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "hw8",
+      "tags": [
+        "kruskal",
+        "mst",
+        "hw8",
+        "9.15",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "(Textbook 9.15a, HW8) Undirected graph (Figure 9.84), vertices A–J; edges (X–Y (cost)): A–B (3), A–D (4), A–E (4), B–C (10), B–E (2), B–F (3), C–F (6), C–G (1), D–E (5), D–H (6), E–F (11), E–H (2), E–I (1), F–G (2), F–I (3), F–J (11), G–J (8), H–I (4), I–J (7).\n\nRun **Kruskal's** algorithm. Show the single table as on textbook p.417 (Edge, Weight, Action = Accepted/Rejected, in the order the edges are considered; stop when the tree is complete) and give the total cost. Order equal-weight edges alphabetically by endpoints.",
+      "answer": "| Edge | Weight | Action |\n|---|---|---|\n| (C, G) | 1 | Accepted |\n| (E, I) | 1 | Accepted |\n| (B, E) | 2 | Accepted |\n| (E, H) | 2 | Accepted |\n| (F, G) | 2 | Accepted |\n| (A, B) | 3 | Accepted |\n| (B, F) | 3 | Accepted |\n| (F, I) | 3 | Rejected |\n| (A, D) | 4 | Accepted |\n| (A, E) | 4 | Rejected |\n| (H, I) | 4 | Rejected |\n| (D, E) | 5 | Rejected |\n| (C, F) | 6 | Rejected |\n| (D, H) | 6 | Rejected |\n| (I, J) | 7 | Accepted |\n\nStops after 9 = |V|−1 accepted edges. **Total cost = 25.** Accepted: (C, G), (E, I), (B, E), (E, H), (F, G), (A, B), (B, F), (A, D), (I, J).\n\n(F, I) is rejected because F–B–E–I already connects them; with (F, I) before (B, F) the other cost-25 tree would result.",
+      "rubric": [
+        "Edges considered in nondecreasing weight order",
+        "Correct Accepted/Rejected for each (cycle check by connectivity / union-find)",
+        "Stops once 9 edges are accepted (after (I, J))",
+        "Total cost 25"
+      ]
+    },
+    {
+      "id": "hw8-006",
+      "topic": "paths",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "hw8",
+      "tags": [
+        "all-pairs",
+        "floyd-warshall",
+        "johnson",
+        "hw8",
+        "final"
+      ],
+      "points": 9,
+      "prompt": "(HW8 #5) Floyd–Warshall runs in Θ(|V|³); Johnson's algorithm runs in O(|V|² log |V| + |V||E|). Which is best for a graph of n vertices where (a) each vertex has about 20 neighbors, (b) each vertex is a neighbor of 10% of all vertices, (c) each vertex has √n neighbors? Justify each answer.",
+      "answer": "Floyd–Warshall is Θ(n³) regardless of |E|; substitute |E| into Johnson.\n\n**a)** |E| ≈ 20n = Θ(n): Johnson O(n² log n + 20n²) = O(n² log n) = o(n³). **Johnson.**\n\n**b)** |E| ≈ 0.1n² = Θ(n²): Johnson O(n² log n + 0.1n³) = O(n³), the same order as Floyd–Warshall — a tie asymptotically. Pick **Floyd–Warshall**: tiny constant (triple loop over a matrix, no heap), while Johnson also runs Bellman–Ford (0.1n³ by itself), reweights and runs n Dijkstras; its bound needs Fibonacci heaps (with binary heaps it is O(n³ log n), worse).\n\n**c)** |E| ≈ n·√n = n^1.5: Johnson O(n² log n + n^2.5) = O(n^2.5) (log n = o(√n)), which is o(n³), faster by a factor ≈ √n. **Johnson.**",
+      "rubric": [
+        "Writes |E| in terms of n for each case (Θ(n), Θ(n²), n^1.5)",
+        "a: Johnson O(n² log n) beats Θ(n³)",
+        "b: both Θ(n³) — recognizes the asymptotic tie and justifies the choice by constants/practicality (Floyd–Warshall)",
+        "c: Johnson O(n^2.5) (n² log n is dominated) beats Θ(n³)"
+      ]
+    },
+    {
+      "id": "hw8-007",
+      "topic": "paths",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "hw8",
+      "tags": [
+        "dijkstra",
+        "hw8",
+        "9.5",
+        "variation",
+        "final"
+      ],
+      "points": 12,
+      "prompt": "(Variation on 9.5a) Directed graph (Figure 9.82), vertices A–G; edges (X→Y (cost)): A→B (5), A→C (3), B→C (2), B→E (3), B→G (1), C→D (7), C→E (7), D→A (2), D→F (6), E→D (2), E→F (1), G→E (1).\n\nRun Dijkstra's algorithm from **B**. Show the initial known / d_v / p_v table and the table after each vertex is declared known, then the shortest paths. Tie rule: among unknown vertices with equal d_v pick the first in alphabetical order; only change d_v when the new value is strictly smaller.",
+      "answer": "Known order: B, G, C, E, F, D, A. **Tie:** after G is known, C and E both have d_v = 2; C is picked first (alphabetical). (Picking E first gives the same final table.)\n\n**Initial configuration**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | F | ∞ | 0 |\n| B | F | 0 | 0 |\n| C | F | ∞ | 0 |\n| D | F | ∞ | 0 |\n| E | F | ∞ | 0 |\n| F | F | ∞ | 0 |\n| G | F | ∞ | 0 |\n\n**After B is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | F | ∞ | 0 |\n| B | T | 0 | 0 |\n| C | F | 2 | B |\n| D | F | ∞ | 0 |\n| E | F | 3 | B |\n| F | F | ∞ | 0 |\n| G | F | 1 | B |\n\n**After G is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | F | ∞ | 0 |\n| B | T | 0 | 0 |\n| C | F | 2 | B |\n| D | F | ∞ | 0 |\n| E | F | 2 | G |\n| F | F | ∞ | 0 |\n| G | T | 1 | B |\n\n**After C is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | F | ∞ | 0 |\n| B | T | 0 | 0 |\n| C | T | 2 | B |\n| D | F | 9 | C |\n| E | F | 2 | G |\n| F | F | ∞ | 0 |\n| G | T | 1 | B |\n\n**After E is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | F | ∞ | 0 |\n| B | T | 0 | 0 |\n| C | T | 2 | B |\n| D | F | 4 | E |\n| E | T | 2 | G |\n| F | F | 3 | E |\n| G | T | 1 | B |\n\n**After F is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | F | ∞ | 0 |\n| B | T | 0 | 0 |\n| C | T | 2 | B |\n| D | F | 4 | E |\n| E | T | 2 | G |\n| F | T | 3 | E |\n| G | T | 1 | B |\n\n**After D is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | F | 6 | D |\n| B | T | 0 | 0 |\n| C | T | 2 | B |\n| D | T | 4 | E |\n| E | T | 2 | G |\n| F | T | 3 | E |\n| G | T | 1 | B |\n\n**After A is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 6 | D |\n| B | T | 0 | 0 |\n| C | T | 2 | B |\n| D | T | 4 | E |\n| E | T | 2 | G |\n| F | T | 3 | E |\n| G | T | 1 | B |\n\n**Final paths:**\n\n| v | shortest distance from B | path |\n|---|---|---|\n| A | 6 | B → G → E → D → A |\n| B | 0 | B |\n| C | 2 | B → C |\n| D | 4 | B → G → E → D |\n| E | 2 | B → G → E |\n| F | 3 | B → G → E → F |\n| G | 1 | B → G |\n",
+      "rubric": [
+        "Initial table: B = 0, rest ∞",
+        "Order B, G, C, E, F, D, A with the C/E tie broken by the stated rule",
+        "E updated 3→2 via G; D updated 9→4 via E; A reached last via D (6)",
+        "Final distances A6 C2 D4 E2 F3 G1 with correct p_v and paths"
+      ]
+    },
+    {
+      "id": "hw8-008",
+      "topic": "mst",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "hw8",
+      "tags": [
+        "prim",
+        "mst",
+        "hw8",
+        "9.15",
+        "variation",
+        "final"
+      ],
+      "points": 12,
+      "prompt": "(Variation on 9.15a) Undirected graph (Figure 9.84), vertices A–J; edges (X–Y (cost)): A–B (3), A–D (4), A–E (4), B–C (10), B–E (2), B–F (3), C–F (6), C–G (1), D–E (5), D–H (6), E–F (11), E–H (2), E–I (1), F–G (2), F–I (3), F–J (11), G–J (8), H–I (4), I–J (7).\n\nRun **Prim's** algorithm starting at **D**. Show the known / d_v / p_v tables (initial and after each vertex is declared known), list the tree edges and the total cost. Tie rule: among unknown vertices with equal d_v pick the first in alphabetical order; only change d_v when the new value is strictly smaller.",
+      "answer": "Known order: D, A, B, E, I, H, F, G, C, J.\n\n**Initial configuration**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | F | ∞ | 0 |\n| B | F | ∞ | 0 |\n| C | F | ∞ | 0 |\n| D | F | 0 | 0 |\n| E | F | ∞ | 0 |\n| F | F | ∞ | 0 |\n| G | F | ∞ | 0 |\n| H | F | ∞ | 0 |\n| I | F | ∞ | 0 |\n| J | F | ∞ | 0 |\n\n**After D is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | F | 4 | D |\n| B | F | ∞ | 0 |\n| C | F | ∞ | 0 |\n| D | T | 0 | 0 |\n| E | F | 5 | D |\n| F | F | ∞ | 0 |\n| G | F | ∞ | 0 |\n| H | F | 6 | D |\n| I | F | ∞ | 0 |\n| J | F | ∞ | 0 |\n\n**After A is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 4 | D |\n| B | F | 3 | A |\n| C | F | ∞ | 0 |\n| D | T | 0 | 0 |\n| E | F | 4 | A |\n| F | F | ∞ | 0 |\n| G | F | ∞ | 0 |\n| H | F | 6 | D |\n| I | F | ∞ | 0 |\n| J | F | ∞ | 0 |\n\n**After B is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 4 | D |\n| B | T | 3 | A |\n| C | F | 10 | B |\n| D | T | 0 | 0 |\n| E | F | 2 | B |\n| F | F | 3 | B |\n| G | F | ∞ | 0 |\n| H | F | 6 | D |\n| I | F | ∞ | 0 |\n| J | F | ∞ | 0 |\n\n**After E is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 4 | D |\n| B | T | 3 | A |\n| C | F | 10 | B |\n| D | T | 0 | 0 |\n| E | T | 2 | B |\n| F | F | 3 | B |\n| G | F | ∞ | 0 |\n| H | F | 2 | E |\n| I | F | 1 | E |\n| J | F | ∞ | 0 |\n\n**After I is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 4 | D |\n| B | T | 3 | A |\n| C | F | 10 | B |\n| D | T | 0 | 0 |\n| E | T | 2 | B |\n| F | F | 3 | B |\n| G | F | ∞ | 0 |\n| H | F | 2 | E |\n| I | T | 1 | E |\n| J | F | 7 | I |\n\n**After H is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 4 | D |\n| B | T | 3 | A |\n| C | F | 10 | B |\n| D | T | 0 | 0 |\n| E | T | 2 | B |\n| F | F | 3 | B |\n| G | F | ∞ | 0 |\n| H | T | 2 | E |\n| I | T | 1 | E |\n| J | F | 7 | I |\n\n**After F is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 4 | D |\n| B | T | 3 | A |\n| C | F | 6 | F |\n| D | T | 0 | 0 |\n| E | T | 2 | B |\n| F | T | 3 | B |\n| G | F | 2 | F |\n| H | T | 2 | E |\n| I | T | 1 | E |\n| J | F | 7 | I |\n\n**After G is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 4 | D |\n| B | T | 3 | A |\n| C | F | 1 | G |\n| D | T | 0 | 0 |\n| E | T | 2 | B |\n| F | T | 3 | B |\n| G | T | 2 | F |\n| H | T | 2 | E |\n| I | T | 1 | E |\n| J | F | 7 | I |\n\n**After C is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 4 | D |\n| B | T | 3 | A |\n| C | T | 1 | G |\n| D | T | 0 | 0 |\n| E | T | 2 | B |\n| F | T | 3 | B |\n| G | T | 2 | F |\n| H | T | 2 | E |\n| I | T | 1 | E |\n| J | F | 7 | I |\n\n**After J is declared known**\n\n| v | known | d_v | p_v |\n|---|---|---|---|\n| A | T | 4 | D |\n| B | T | 3 | A |\n| C | T | 1 | G |\n| D | T | 0 | 0 |\n| E | T | 2 | B |\n| F | T | 3 | B |\n| G | T | 2 | F |\n| H | T | 2 | E |\n| I | T | 1 | E |\n| J | T | 7 | I |\n\nNotable updates: E 5 (D) → 4 (A) → 2 (B); H 6 (D) → 2 (E). When I becomes known, I–F (3) ties F's d_v = 3, so F keeps p = B.\n\n**Tree edges:** (A, D), (B, A), (C, G), (E, B), (F, B), (G, F), (H, E), (I, E), (J, I). **Total cost = 25** — the same tree as starting from A.",
+      "rubric": [
+        "Initial table D = 0; after D: A4, E5, H6",
+        "Order D, A, B, E, I, H, F, G, C, J",
+        "d_v is an edge weight (E becomes 2 via B, not a path length)",
+        "Correct final table / tree edges, total 25"
+      ]
+    },
+    {
+      "id": "hw8-009",
+      "topic": "mst",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "hw8",
+      "tags": [
+        "mst",
+        "uniqueness",
+        "hw8",
+        "9.15",
+        "variation"
+      ],
+      "points": 4,
+      "prompt": "(Textbook 9.15b) Undirected graph (Figure 9.84), vertices A–J; edges (X–Y (cost)): A–B (3), A–D (4), A–E (4), B–C (10), B–E (2), B–F (3), C–F (6), C–G (1), D–E (5), D–H (6), E–F (11), E–H (2), E–I (1), F–G (2), F–I (3), F–J (11), G–J (8), H–I (4), I–J (7).\n\nIs the minimum spanning tree of this graph unique? Why?",
+      "answer": "**No.** The MST found by Prim/Kruskal (cost 25) uses B–F (3). Edge F–I also has weight 3, and in that tree the path from F to I is F–B–E–I, whose largest edge B–F also weighs 3. Swapping B–F for F–I gives another spanning tree of the same cost 25. (Kruskal shows this directly: (B, F) and (F, I) have equal weight, and whichever is considered first is accepted.) There are exactly 2 MSTs. (A graph with all-distinct weights would have a unique MST; equal weights make ties possible.)",
+      "rubric": [
+        "Says not unique",
+        "Exhibits the swap: B–F ↔ F–I (both weight 3) giving another tree of cost 25",
+        "Explains via equal-weight edges on a cycle / Kruskal tie order"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+{
+ "id": "mock-3",
+ "title": "Final Mock 3 (120 min, hardest: Dijkstra vs Kruskal, all-pairs design, rehash amortization, Kruskal/LCS/partition coding)",
+ "minutes": 120,
+ "total_points": 100,
+ "instructions": "Closed book, closed notes, no electronic devices. You have 120 minutes for 100 points (about 1.2 minutes per point): budget your time by the point values. Read every question fully before answering. Write all work you want graded on the FRONT of the page; the backs of pages are scrap and will not be graded. Provide only the number of examples/items a question asks for. Use the TEXTBOOK (Weiss) version of every algorithm; a different but valid variant is graded as incorrect. GRAPH TRACES: use the textbook table format with columns v, known, dv, pv (pv 0 = no previous vertex, dv inf = not reached yet). Show the initial table and then one table after EACH vertex is declared known (Dijkstra pp. 394-396, Prim pp. 415-417); for unweighted shortest paths, one table after each dequeue (Figure 9.19). Kruskal's algorithm is ONE table: the edges in the order they are considered, their weight, and Accepted/Rejected, stopping when |V|-1 edges have been accepted (Figure 9.58). Topological sort shows the indegree of every vertex before each dequeue plus the Enqueue and Dequeue rows (Figure 9.6). Adjacency lists are in alphabetical (or numeric) order of the neighbor. TIE RULE: if two unknown vertices have the same dv, take the one first in alphabetical/numeric order; vertices that enter a queue at the same time enter it in alphabetical/numeric order; Kruskal edges of equal weight are taken in alphabetical order of their endpoints; dv (and pv) change only on a strict improvement (<). BIG-O: give the tightest bound you know and justify it (the cost of each step times how many times it runs, then the total); a correct but loose bound earns no credit. Say average vs worst case wherever it matters (hashing, plain BSTs, quicksort/quickselect, heap insert) and amortized where it applies. Graph bounds use both |V| and |E|. Heaps (Chapter 6) use the textbook array layout: index 0 is not part of the heap (it holds the value being moved), the root is at index 1, the children of i are at 2i and 2i+1. Array indices are 0-based unless stated. CODE must be complete C++11 or later (not pseudo-code) using the standard library; the function header is given; assume the needed #includes are present and write std:: explicitly. No question involves class design or move semantics. Point values are shown next to each question.",
+ "questions": [
+  {
+   "id": "mock3-q1",
+   "type": "trace",
+   "difficulty": 3,
+   "source": "original",
+   "tags": [
+    "paths",
+    "mst",
+    "dijkstra",
+    "kruskal",
+    "tie rule",
+    "shortest-path tree vs mst"
+   ],
+   "points": 18,
+   "prompt": "**Question 1 (graph traces, 18 points)**\n\nAn **undirected, weighted** graph has vertices A, B, C, D, E, F, G and these 13 edges (`X-Y:w` = an undirected edge with weight w; it can be used in both directions):\n\n`A-B:2, A-C:7, A-D:6, B-C:4, B-E:9, C-D:3, C-E:5, C-F:8, D-F:10, D-G:12, E-F:1, E-G:11, F-G:13`\n\nIn words (each edge listed at both ends): A is joined to B (2), C (7), D (6); B to A (2), C (4), E (9); C to A (7), B (4), D (3), E (5), F (8); D to A (6), C (3), F (10), G (12); E to B (9), C (5), F (1), G (11); F to C (8), D (10), E (1), G (13); G to D (12), E (11), F (13).\n\na) **(9 points)** Run **Dijkstra's algorithm** from **A**. Show the initial table and the table after each vertex is declared known. Apply the tie rule from the instructions wherever it matters, and say where it did.\n\nb) **(6 points)** Run **Kruskal's algorithm** on the same graph. Give the single table of Figure 9.58: every edge in the order it is considered, its weight, and Accepted/Rejected, stopping at the right moment.\n\nc) **(3 points)** The pv column of part (a) defines a **shortest-path tree**. List its edges and its total weight, and compare it with the weight of the minimum spanning tree of part (b). Name one MST edge that is not in the shortest-path tree and explain why Dijkstra did not use it, although Prim/Kruskal did.",
+   "answer": "**a)** Engine-verified (`study graph dijkstra ... --start A`):\n\n```text\nDijkstra's algorithm (Fig. 9.31) from A - graph\n\n    Initial configuration      After A is declared known  After B is declared known  After C is declared known\nv   known dv  pv               known dv  pv               known dv  pv               known dv  pv\nA   F     0   0                T     0   0                T     0   0                T     0   0\nB   F     inf 0                F     2   A                T     2   A                T     2   A\nC   F     inf 0                F     7   A                F     6   B                T     6   B\nD   F     inf 0                F     6   A                F     6   A                F     6   A\nE   F     inf 0                F     inf 0                F     11  B                F     11  B\nF   F     inf 0                F     inf 0                F     inf 0                F     14  C\nG   F     inf 0                F     inf 0                F     inf 0                F     inf 0\n\n    After D is declared known  After E is declared known  After F is declared known  After G is declared known\nv   known dv  pv               known dv  pv               known dv  pv               known dv  pv\nA   T     0   0                T     0   0                T     0   0                T     0   0\nB   T     2   A                T     2   A                T     2   A                T     2   A\nC   T     6   B                T     6   B                T     6   B                T     6   B\nD   T     6   A                T     6   A                T     6   A                T     6   A\nE   F     11  B                T     11  B                T     11  B                T     11  B\nF   F     14  C                F     12  E                T     12  E                T     12  E\nG   F     18  D                F     18  D                F     18  D                T     18  D\n\nwhat happened:\n  After A is declared known: B: dv inf -> 2, pv 0 -> A; C: dv inf -> 7, pv 0 -> A; D: dv inf -> 6, pv 0 -> A\n  After B is declared known: C: dv 7 -> 6, pv A -> B; E: dv inf -> 11, pv 0 -> B\n  After C is declared known: D: 6+3=9 is not < 6, unchanged; E: 6+5=11 is not < 11, unchanged; F: dv inf -> 14, pv 0 -> C\n  After D is declared known: F: 6+10=16 is not < 14, unchanged; G: dv inf -> 18, pv 0 -> D\n  After E is declared known: F: dv 14 -> 12, pv C -> E; G: 11+11=22 is not < 18, unchanged\n  After F is declared known: G: 12+13=25 is not < 18, unchanged\n  After G is declared known: no unknown adjacent vertices\n\norder declared known: A, B, C, D, E, F, G\n\nshortest paths (printPath, Fig. 9.30):\n  A: A   (cost 0)\n  B: A to B   (cost 2)\n  C: A to B to C   (cost 6)\n  D: A to D   (cost 6)\n  E: A to B to E   (cost 11)\n  F: A to B to E to F   (cost 12)\n  G: A to D to G   (cost 18)\nNOTE tie: C, D both have dv 6 -> chose C (first in vertex order; any choice is accepted)\n(Conventions: adjacency lists in vertex order; smallest dv wins, ties -> first in vertex order (any tie order is accepted); dv changes only on strict improvement; pv 0 = none.)\n```\n\nAfter A: B 2, C 7, D 6 (pv A). B (2): C improves to 2 + 4 = **6** (pv B), E = 11 (pv B). **Tie:** C and D both have dv 6; the tie rule takes **C** first (taking D first gives the same final table). C (6): D stays 6 (6 + 3 = 9 is not < 6); E stays 11 with pv **B** (6 + 5 = 11 is **not < 11**, no strict improvement); F = 14 (pv C). D (6): F stays 14 (16); G = 18 (pv D). E (11): F improves to 12 (pv E); G stays 18 (22). F (12): G stays 18 (25). G (18) last.\n\nFinal: A 0/0, B 2/A, C 6/B, D 6/A, E 11/B, F 12/E, G 18/D. Order declared known: A, B, C, D, E, F, G.\n\n**b)** Engine-verified (`study graph kruskal ...`):\n\n```text\nKruskal's algorithm (9.5.2, table as in Fig. 9.58) - graph\n\nEdge     Weight   Action     (forest after - not part of the book table)\n(E, F)   1        Accepted   {A} {B} {C} {D} {E,F} {G}\n(A, B)   2        Accepted   {A,B} {C} {D} {E,F} {G}\n(C, D)   3        Accepted   {A,B} {C,D} {E,F} {G}\n(B, C)   4        Accepted   {A,B,C,D} {E,F} {G}\n(C, E)   5        Accepted   {A,B,C,D,E,F} {G}\n(A, D)   6        Rejected   {A,B,C,D,E,F} {G}\n(A, C)   7        Rejected   {A,B,C,D,E,F} {G}\n(C, F)   8        Rejected   {A,B,C,D,E,F} {G}\n(B, E)   9        Rejected   {A,B,C,D,E,F} {G}\n(D, F)   10       Rejected   {A,B,C,D,E,F} {G}\n(E, G)   11       Accepted   {A,B,C,D,E,F,G}\n\nMST edges: (E, F), (A, B), (C, D), (B, C), (C, E), (E, G)\ntotal cost: 26\n(Conventions: edges by weight, ties by endpoints in vertex order (Fig. 9.58); table stops after |V|-1 accepted.)\n```\n\nFive edges are accepted quickly (E-F 1, A-B 2, C-D 3, B-C 4, C-E 5), joining A-F into one tree; the next five (A-D 6, A-C 7, C-F 8, B-E 9, D-F 10) all have both endpoints already in that tree and are **rejected** (they would create cycles). E-G (11) is the 6th = |V| - 1 accepted edge, so the algorithm **stops**: D-G (12) and F-G (13) are never considered. MST weight **26**.\n\n**c)** Shortest-path tree edges (v, pv): B-A (2), C-B (4), D-A (6), E-B (9), F-E (1), G-D (12): total **34**, versus **26** for the MST. Example: **C-D (3)** is in the MST but not in the shortest-path tree. Dijkstra minimizes the **whole path length from A**: reaching D through C costs 2 + 4 + 3 = 9, worse than the direct edge A-D (6), so D keeps pv A. Prim/Kruskal look only at the **weight of the single edge** joining a vertex to the tree, and 3 is cheaper than 6. (Similarly C-E (5): the path A, B, C, E costs 11, not less than the 11 via B-E; and E-G (11): path cost 22 vs 18 via D.) The two greedy algorithms optimize different things, so their trees differ.",
+   "rubric": [
+    "(1) initial table and after A: B 2, C 7, D 6, all pv A",
+    "(1) after B: C improved to 6 (pv B), E 11 (pv B)",
+    "(2) tie between C and D at 6 resolved by the tie rule (C first) and stated; after C: D unchanged (9 not < 6), E unchanged with pv B (11 not < 11), F 14 (pv C)",
+    "(2) after D: G 18 (pv D), F unchanged at 14; after E: F improved to 12 (pv E), G unchanged",
+    "(2) after F and after G: no changes; one table per vertex declared known",
+    "(1) final table A 0/0, B 2/A, C 6/B, D 6/A, E 11/B, F 12/E, G 18/D",
+    "(1) edges considered in increasing weight order, in a single table",
+    "(2) E-F, A-B, C-D, B-C, C-E accepted",
+    "(2) A-D, A-C, C-F, B-E, D-F rejected because they would form a cycle",
+    "(1) E-G accepted as the 6th = |V|-1 edge and the table stops (D-G and F-G not considered); MST weight 26",
+    "(1) shortest-path tree edges listed, weight 34 vs MST 26",
+    "(2) an MST edge missing from the SPT (e.g. C-D) explained: Dijkstra minimizes path length from A, Prim/Kruskal the single edge weight"
+   ]
+  },
+  {
+   "id": "mock3-q2",
+   "type": "analysis",
+   "difficulty": 3,
+   "source": "original",
+   "tags": [
+    "paths",
+    "dijkstra",
+    "all-pairs",
+    "floyd-warshall",
+    "analysis",
+    "design",
+    "negative edges"
+   ],
+   "points": 11,
+   "prompt": "**Question 2 (algorithm analysis and design, 11 points)**\n\nA map service stores a road network with **n** intersections and **m** one-way roads with non-negative travel times, as adjacency lists. It then receives **q** queries of the form \"shortest travel time from s to t\". Consider three designs:\n\n- **(A)** For each query, run Dijkstra's algorithm (binary heap, lazy inserts) from s; stop when t is declared known.\n- **(B)** Preprocess: run Dijkstra (binary heap) once from **every** vertex and store all n^2 distances in a 2-D table; answer each query by a table lookup.\n- **(C)** Preprocess: compute all n^2 distances with Floyd-Warshall, Theta(n^3); answer each query by a table lookup.\n\na) **(6 points)** For each design give the total time (preprocessing plus all q queries) and the extra space, in terms of n, m and q, with justification.\n\nb) **(3 points)** The network is sparse: m <= 4n. Which design is best when q = 20, and which when q = n^2? Justify using your bounds.\n\nc) **(2 points)** Now the network is dense (m = Theta(n^2)). Compare (B), implemented with **update-table** Dijkstra instead of a heap, against (C). Then suppose some roads get **negative** costs (toll rebates) but there is no negative-cost cycle: which designs are no longer correct, and what would you use in their place (with its cost)?",
+   "answer": "**a)**\n- **(A)** One heap-Dijkstra is O(m log n): at most m pushes and pops, each O(log m) = O(log n) (m <= n^2), plus O(n + m) to initialize and scan adjacency lists. Stopping early at t does not improve the **worst** case (t may be the last vertex declared known). q queries: **O(q m log n)** time (more precisely O(q (n + m) log n)); extra space O(n + m) for dist/known and the heap, reused per query.\n- **(B)** n runs x O(m log n) = **O(n m log n)** preprocessing, then q lookups at O(1): **O(n m log n + q)** total; extra space **O(n^2)** for the table.\n- **(C)** **Theta(n^3) + O(q)**; extra space **O(n^2)**.\n\n**b)** Sparse: m = O(n), so (A) = O(q n log n), (B) = O(n^2 log n + q), (C) = O(n^3 + q).\n- **q = 20:** (A) = O(20 n log n) = **O(n log n)**: best by far; (B) O(n^2 log n) and (C) O(n^3) spend most of their time on distances nobody asks for.\n- **q = n^2:** (A) = O(n^3 log n); (B) = O(n^2 log n + n^2) = **O(n^2 log n)**: best; (C) = O(n^3). Precomputing pays off once q is larger than about n.\n\n**c)** Dense: update-table Dijkstra is O(n^2) per source (|V| scans of O(|V|), plus O(m) = O(n^2) updates), so (B) costs n x O(n^2) = **O(n^3)**, the same bound as Floyd-Warshall (C) (and better than heap-based (B), O(n^3 log n)). Either is fine; Floyd-Warshall is simpler with small constants.\n\n**Negative edges:** (A) and (B) are **no longer correct**: Dijkstra declares a vertex known and never revisits it, but a later negative edge can give it a cheaper path. Replace Dijkstra by the textbook's negative-cost algorithm (Figure 9.32, a queue in which vertices can be re-enqueued), **O(|E| |V|) = O(m n) per source**: O(q m n) for (A), O(n^2 m) preprocessing for (B). Floyd-Warshall (C) still works when there is no negative cycle. (Johnson's algorithm, from HW8, reweights the edges once with that O(mn) algorithm and then runs heap-Dijkstra from every vertex.)",
+   "rubric": [
+    "(2) (A): O(m log n) per query justified (pushes/pops at O(log n), early stop does not help the worst case), total O(q m log n), space O(n + m)",
+    "(2) (B): O(n m log n) preprocessing + O(1) per query, total O(n m log n + q), space O(n^2)",
+    "(2) (C): Theta(n^3) + O(q) time, O(n^2) space",
+    "(1) substitutes m = O(n) for the sparse case",
+    "(1) q = 20: (A) best with O(n log n)",
+    "(1) q = n^2: (B) best with O(n^2 log n), compared with (A) O(n^3 log n) and (C) O(n^3)",
+    "(1) dense: table Dijkstra from every vertex is n x O(n^2) = O(n^3), same as Floyd-Warshall",
+    "(1) negative edges: Dijkstra-based (A)/(B) become wrong; use the Fig 9.32 algorithm O(mn) per source (Floyd-Warshall still fine)"
+   ]
+  },
+  {
+   "id": "mock3-q3",
+   "type": "analysis",
+   "difficulty": 3,
+   "source": "original",
+   "tags": [
+    "hashing",
+    "rehash",
+    "amortized",
+    "analysis",
+    "geometric series"
+   ],
+   "points": 12,
+   "prompt": "**Question 3 (algorithm analysis, 12 points)**\n\nA hash table uses **linear probing** and the textbook rehashing rule: it starts with TableSize 11, and as soon as an insertion makes currentSize > TableSize/2 it rehashes into a new table of size nextPrime(2 x TableSize), re-inserting every element. **n** distinct keys are inserted, with no deletions. Assume that, while the load factor is at most 0.5, one insertion costs O(1) on average.\n\na) **(2 points)** During which insertions (the 1st, 2nd, ...) do the first three rehashes happen, and what is the new TableSize after each?\n\nb) **(2 points)** What is the worst-case cost of a single insertion (i) that does not trigger a rehash, and (ii) that does? Explain each.\n\nc) **(4 points)** Prove that the total average-case cost of all n insertions, including all the rehashes, is O(n), i.e. amortized O(1) per insertion.\n\nd) **(2 points)** A programmer changes the rule to grow the table to nextPrime(TableSize + 100) instead. What is the total cost of n insertions now? Justify.\n\ne) **(2 points)** Why does a rehash have to re-insert every element with the hash function instead of copying each element to the same index of the new array? And why should the new size be prime?",
+   "answer": "**a)** (Verified with `study hash run ... --rehash` and `study hash prime`.) Size 11: currentSize > 5.5 first at the **6th** insertion, new size nextPrime(22) = **23**. Size 23: currentSize > 11.5 at the **12th** insertion, new size nextPrime(46) = **47**. Size 47: currentSize > 23.5 at the **24th** insertion, new size nextPrime(94) = **97**.\n\n**b)** (i) **O(n)**: probing is O(1) only on average; in the worst case (all keys hash to the same cell, or into one long cluster) the new key must probe past every occupied cell, up to n of them. (ii) **O(n) on average, O(n^2) worst**: besides its own probe, it builds a new table of about 4x the current element count (O(n) to allocate) and re-inserts all n current elements, O(1) each on average (but up to O(n) each in the worst case).\n\n**c)** A rehash that happens when the table holds s elements re-inserts those s elements, O(s) on average. Each rehash at least doubles TableSize, and the next rehash happens only when the element count exceeds half the new size, so the counts at successive rehashes at least double: s_1 < s_2 < ... < s_k <= n with s_(j-1) <= s_j / 2. Summing backwards from the last one: s_k + s_(k-1) + ... <= n + n/2 + n/4 + ... < **2n**. So all rehashes together cost O(n) on average. The n ordinary insertions cost O(1) each on average: O(n). Total O(n) + O(n) = **O(n)**, i.e. **amortized O(1)** per insertion (average case).\n\n**d)** **O(n^2).** Now the table grows by only about 100 cells, so a rehash happens about every 50 insertions, about n/50 rehashes in total, and the j-th one re-inserts about 50j elements. Total about 50 (1 + 2 + ... + n/50) = 50 (n/50)(n/50 + 1)/2, roughly n^2/100 = **Theta(n^2)** (amortized O(n) per insertion). The geometric growth of part (c) is what makes rehashing cheap.\n\n**e)** The index of a key is hash(x) = x mod TableSize, which **depends on TableSize**; at the same index in the bigger table, a later find would compute x mod newSize and look in a different cell, so the element would never be found. A prime size makes keys with a common pattern (for example all multiples of some factor of the size) spread over all cells instead of a few, and for quadratic probing a prime size (with lambda <= 0.5) guarantees an empty cell is found.",
+   "rubric": [
+    "(1) a) 6th insertion -> 23 and 12th insertion -> 47",
+    "(1) a) 24th insertion -> 97",
+    "(1) b) (i) O(n) worst case because of collisions/clustering",
+    "(1) b) (ii) O(n) average (O(n^2) worst): all current elements re-inserted",
+    "(2) c) rehash sizes at least double, so their costs sum to a geometric series < 2n",
+    "(1) c) adds the n ordinary O(1)-average insertions: total O(n)",
+    "(1) c) concludes amortized O(1) per insertion",
+    "(1) d) O(n^2)",
+    "(1) d) justification: about n/50 rehashes, the j-th costing about 50j, arithmetic series",
+    "(1) e) hash(x) depends on TableSize, so positions change and elements must be re-inserted",
+    "(1) e) prime size spreads keys with common factors / guarantees quadratic probing finds a cell"
+   ]
+  },
+  {
+   "id": "mock3-q4",
+   "type": "coding",
+   "difficulty": 3,
+   "source": "original",
+   "tags": [
+    "mst",
+    "kruskal",
+    "union-find",
+    "priority_queue",
+    "coding"
+   ],
+   "points": 12,
+   "prompt": "**Question 4 (coding, 12 points)**\n\nImplement **Kruskal's algorithm** (Section 9.5.2) for an undirected graph with vertices 0..n-1 (n >= 1) given as an edge list. Use a `std::priority_queue` as the min-heap of edges, **built from the whole edge list at once**, and a union/find structure stored in a `std::vector<int>` that you write yourself (`find` and a union; union by size, storing -size in each root as the textbook's disjoint sets do, is recommended; path compression is optional). Stop as soon as n - 1 edges have been accepted. Return the total weight of a minimum spanning tree, or **-1 if the graph is not connected**.\n\n```cpp\nstruct Edge {\n    int u, v, w;   // undirected edge u - v with weight w\n};\n```\n\n```cpp\nlong long mstWeight(int n, const std::vector<Edge>& edges) {\n    // write code here (you may write a comparison functor and helper functions above it)\n}\n```\n\n(9 points for the code.) Then **(3 points)**: give the tight running time in terms of |V| and |E|, justifying each part (building the heap, the deleteMins, the union/find operations). Why may O(|E| log |E|) be written as O(|E| log |V|)?",
+   "answer": "```cpp\nstruct Edge {\n    int u, v, w;                         // undirected edge u - v with weight w\n};\n\nstruct HeavierEdge {                     // \"a < b\" for priority_queue = a comes out AFTER b\n    bool operator()(const Edge& a, const Edge& b) const { return a.w > b.w; }\n};\n\nint find(std::vector<int>& parent, int x) {\n    if (parent[x] < 0)                   // negative entry = x is a root (stores -size)\n        return x;\n    return parent[x] = find(parent, parent[x]);   // path compression\n}\n\nbool unite(std::vector<int>& parent, int a, int b) {   // false if already in the same set\n    int ra = find(parent, a), rb = find(parent, b);\n    if (ra == rb)\n        return false;\n    if (parent[ra] > parent[rb])         // union by size: ra = bigger tree\n        std::swap(ra, rb);\n    parent[ra] += parent[rb];\n    parent[rb] = ra;\n    return true;\n}\n\nlong long mstWeight(int n, const std::vector<Edge>& edges) {\n    std::priority_queue<Edge, std::vector<Edge>, HeavierEdge> pq(HeavierEdge(), edges);  // buildHeap O(E)\n    std::vector<int> parent(n, -1);      // n singleton sets\n    long long total = 0;\n    int accepted = 0;\n    while (accepted < n - 1 && !pq.empty()) {\n        Edge e = pq.top();\n        pq.pop();\n        if (unite(parent, e.u, e.v)) {   // endpoints in different trees -> no cycle\n            total += e.w;\n            ++accepted;\n        }\n    }\n    return accepted == n - 1 ? total : -1;\n}\n```\n\n(Compiled with g++ -std=c++17 -Wall and tested: the graph of Question 1 with A..G = 0..6 gives 26; a 4-vertex graph with only edges 0-1 and 2-3 gives -1; n = 1 with no edges gives 0.) Sorting a copy of the edges with `std::sort` by weight instead of the heap is also acceptable (same bound).\n\n**Complexity: O(|E| log |V|).**\n- Building the heap from all edges at once (the range constructor uses buildHeap / `make_heap`): **O(|E|)**.\n- The loop does at most |E| deleteMins (it usually stops early, after |V| - 1 accepts, but in the worst case the last edge is needed): each O(log |E|), so **O(|E| log |E|)**.\n- Union/find: at most 2|E| finds and |V| - 1 unions. With union by size every tree has height O(log |V|), so each find is O(log |V|) (path compression makes it nearly O(1) amortized): O(|E| log |V|) at most, and the unions are O(1) after their finds. Initialization of `parent` is O(|V|).\n- Total O(|E| + |E| log |E| + |E| log |V| + |V|) = **O(|E| log |E|)**. Since |E| <= |V|^2, log |E| <= 2 log |V|, so this is **O(|E| log |V|)**. (Without union by size or path compression, a find can take O(|V|) and the bound would degrade to O(|E| |V|).)",
+   "rubric": [
+    "(2) min-heap of edges by weight (correct comparator direction for priority_queue), built from all edges",
+    "(2) union/find vector initialized as n singleton sets; find returns the root correctly",
+    "(3) loop: pop the smallest edge, accept only if the endpoints are in different sets, then union the roots, add the weight, count it",
+    "(1) stops after n - 1 accepted edges or when the heap is empty",
+    "(1) returns -1 when fewer than n - 1 edges were accepted, else the total; compiles",
+    "(1) buildHeap O(|E|) plus up to |E| deleteMins of O(log |E|)",
+    "(1) union/find cost matched to the implementation (O(log |V|) per find with union by size) and not dominant",
+    "(1) log |E| <= 2 log |V| because |E| <= |V|^2, so O(|E| log |V|)"
+   ]
+  },
+  {
+   "id": "mock3-q5",
+   "type": "coding",
+   "difficulty": 3,
+   "source": "original",
+   "tags": [
+    "dp",
+    "2d table",
+    "lcs",
+    "coding"
+   ],
+   "points": 8,
+   "prompt": "**Question 5 (coding, dynamic programming, 8 points)**\n\nA **subsequence** of a string is what remains after deleting zero or more characters, without reordering the rest (\"ACK\" is a subsequence of \"TRACKS\"). Write a **bottom-up** dynamic-programming function that returns the length of the **longest common subsequence** of a and b. Use a 2-D table `std::vector<std::vector<int>> L` with a.size()+1 rows and b.size()+1 columns, where `L[i][j]` = the length of the longest common subsequence of the first i characters of a and the first j characters of b. You must work out the recurrence yourself.\n\n```cpp\nint lcsLength(const std::string& a, const std::string& b) {\n    // write code here\n}\n```\n\na) **(5 points)** The code.\n\nb) **(2 points)** Fill in the whole table L for a = \"STACK\" (rows) and b = \"TRACKS\" (columns), and give the answer.\n\nc) **(1 point)** Give the time and space complexity in terms of m = a.size() and n = b.size(), and explain why your fill order is valid.",
+   "answer": "**a)**\n```cpp\nint lcsLength(const std::string& a, const std::string& b) {\n    std::size_t m = a.size(), n = b.size();\n    std::vector<std::vector<int>> L(m + 1, std::vector<int>(n + 1, 0));   // row 0 / column 0 = 0\n    for (std::size_t i = 1; i <= m; ++i)\n        for (std::size_t j = 1; j <= n; ++j)\n            if (a[i - 1] == b[j - 1])\n                L[i][j] = L[i - 1][j - 1] + 1;\n            else\n                L[i][j] = std::max(L[i - 1][j], L[i][j - 1]);\n    return L[m][n];\n}\n```\nRecurrence: L[i][0] = L[0][j] = 0 (an empty prefix has nothing in common). If the last characters match (a[i-1] == b[j-1]), they can end a common subsequence: L[i][j] = L[i-1][j-1] + 1. Otherwise at least one of them is not used: L[i][j] = max(L[i-1][j], L[i][j-1]). (Compiled and tested against a brute-force recursion on 300 random string pairs.)\n\n**b)** (Printed by the tested code.)\n```text\n       \"\"  T  R  A  C  K  S\n  \"\"    0  0  0  0  0  0  0\n  S     0  0  0  0  0  0  1\n  T     0  1  1  1  1  1  1\n  A     0  1  1  2  2  2  2\n  C     0  1  1  2  3  3  3\n  K     0  1  1  2  3  4  4\n```\nAnswer **L[5][6] = 4** (\"TACK\").\n\n**c)** (m + 1)(n + 1) cells with O(1) work each: **O(mn) time and O(mn) space** (O(n) space is possible by keeping only two rows, since each row needs only the previous one). Filling row by row, left to right, every cell's three dependencies (up-left, up, left) are already filled when it is computed.",
+   "rubric": [
+    "(1) table of (m+1) x (n+1) with row 0 and column 0 = 0 as base cases",
+    "(2) match case L[i][j] = L[i-1][j-1] + 1 comparing a[i-1] with b[j-1] (correct index offset)",
+    "(1) mismatch case L[i][j] = max(L[i-1][j], L[i][j-1])",
+    "(1) loops i = 1..m, j = 1..n and returns L[m][n]; compiles",
+    "(2) table correct and answer 4 (one wrong cell: 1 point)",
+    "(1) O(mn) time and space; row-major fill means up, left and up-left are filled first"
+   ]
+  },
+  {
+   "id": "mock3-q6",
+   "type": "coding",
+   "difficulty": 3,
+   "source": "original",
+   "tags": [
+    "sorting",
+    "partition",
+    "quickselect",
+    "median-of-3",
+    "hoare partition",
+    "coding"
+   ],
+   "points": 14,
+   "prompt": "**Question 6 (coding, 14 points)**\n\nImplement the textbook's partitioning step (Section 7.7.2, the method used in class and in HW7) and quickselect.\n\n`partition(a, left, right)` (the range has at least 4 elements): choose the pivot as the **median of a[left], a[center], a[right]**, where center = (left + right)/2 (if two of the three are equal, any of the valid medians is fine); **swap the pivot with a[right]**; start i at left and j at right - 1; i moves right past elements **smaller** than the pivot and j moves left past elements **larger** than the pivot (so both **stop on elements equal to the pivot**; make sure j can never move below left); if i < j, swap a[i] and a[j] and continue scanning from the next positions; once they have crossed, swap a[i] with a[right] and return i, the pivot's final index.\n\n`quickselect(a, k)`: return the k-th smallest element (**k is 1-based**). Work **iteratively** on a range [left, right]: while the range has more than 3 elements, partition it and continue only in the side that contains index k - 1 (return at once if the pivot landed at index k - 1). Finish a range of at most 3 elements with insertion sort.\n\n```cpp\nint partition(std::vector<int>& a, int left, int right) {\n    // write code here\n}\n\nint quickselect(std::vector<int>& a, int k) {\n    // write code here\n}\n```\n\na) **(6 points)** `partition`.\n\nb) **(3 points)** `quickselect`.\n\nc) **(2 points)** Apply your partition to `a = {15, 4, 22, 9, 4, 17, 31, 9, 12, 26, 7}` with left = 0, right = 10: give the pivot, the array after the pivot is swapped to the end, each swap, and the final array with the pivot's index.\n\nd) **(3 points)** Give the average and worst-case running time of quickselect with justification, and explain why its average is better than quicksort's.",
+   "answer": "**a) and b)**\n```cpp\nint partition(std::vector<int>& a, int left, int right) {\n    int center = (left + right) / 2;\n    int m;                                           // index of the median of the three\n    if ((a[left] <= a[center] && a[center] <= a[right]) || (a[right] <= a[center] && a[center] <= a[left]))\n        m = center;\n    else if ((a[center] <= a[left] && a[left] <= a[right]) || (a[right] <= a[left] && a[left] <= a[center]))\n        m = left;\n    else\n        m = right;\n    std::swap(a[m], a[right]);                       // hide the pivot at the end\n    int pivot = a[right];\n    int i = left, j = right - 1;\n    while (true) {\n        while (a[i] < pivot) ++i;                    // stops on >= pivot (a[right] == pivot is a sentinel)\n        while (j > left && a[j] > pivot) --j;        // stops on <= pivot, never runs below left\n        if (i < j)\n            std::swap(a[i++], a[j--]);\n        else\n            break;\n    }\n    std::swap(a[i], a[right]);                       // restore the pivot\n    return i;\n}\n\nint quickselect(std::vector<int>& a, int k) {         // k-th smallest, 1 <= k <= a.size()\n    int left = 0, right = static_cast<int>(a.size()) - 1;\n    while (right - left + 1 > 3) {\n        int p = partition(a, left, right);\n        if (k - 1 < p)\n            right = p - 1;\n        else if (k - 1 > p)\n            left = p + 1;\n        else\n            return a[p];\n    }\n    for (int x = left + 1; x <= right; ++x)           // insertion sort on <= 3 elements\n        for (int y = x; y > left && a[y] < a[y - 1]; --y)\n            std::swap(a[y], a[y - 1]);\n    return a[k - 1];\n}\n```\n(Compiled with g++ -std=c++17 -Wall and checked against the course engine: `partition` produces exactly the arrays of `study sort partition ... --pivot median3` on 60 random arrays with many duplicates, and `quickselect` returns the right element on 2000 random arrays, including k = 1, k = n and n < 4.) The inner `while (a[i] < pivot)` cannot run past right because a[right] is the pivot itself; `j > left` keeps j inside the range when a[left] is larger than the pivot.\n\n**c)** Engine-verified (`study sort partition 15,4,22,9,4,17,31,9,12,26,7 --pivot median3`):\n\n```text\nhoare partition, pivot median3: 15,4,22,9,4,17,31,9,12,26,7\n\nmedian-of-3: a[0]=15, a[5]=17 (center), a[10]=7 -> pivot 15; swap it with the last element a[10]\n    [7 4 22 9 4 17 31 9 12 26 15]\ni stops at index 2, j stops at index 8: swap 22 and 12\n    [7 4 12 9 4 17 31 9 22 26 15]\ni stops at index 5, j stops at index 7: swap 17 and 9\n    [7 4 12 9 4 9 31 17 22 26 15]\ni stops at index 6 (31), j at index 5 (9): crossed, no swap\n    [7 4 12 9 4 9 31 17 22 26 15]\nswap a[6] with the pivot: pivot 15 is now at index 6 (left part 0..5, right part 7..10)\n    [7 4 12 9 4 9 15 17 22 26 31]\n\nfinal: 7,4,12,9,4,9,15,17,22,26,31   pivot ends at index 6\n```\n\nPivot = median of 15, 17 (center, index 5), 7 = **15**, swapped with a[10]: 7 4 22 9 4 17 31 9 12 26 15. Swaps: 22 and 12 (i = 2, j = 8), then 17 and 9 (i = 5, j = 7); then i stops at 6 (31) and j at 5: crossed; swap a[6] with the pivot. Final **7 4 12 9 4 9 15 17 22 26 31**, pivot at **index 6**. (Continuing, quickselect with k = 6 goes left to 0..5, then right to 4..5, and returns **12**, as the engine's `study sort select` also gives.)\n\n**d)** **Average O(n):** each partition is linear in its range, and quickselect continues in **one** side only; with reasonable pivots the range roughly halves, so n + n/2 + n/4 + ... < 2n. **Worst O(n^2):** if the pivot is always close to the smallest or largest element, each partition removes only a few elements, so the costs are n + (n-1) + (n-2) + ... = Theta(n^2). Quicksort must recurse into **both** sides, so it does O(n) work on every one of about log n levels, O(n log n) on average; quickselect discards one side each time.",
+   "rubric": [
+    "(1) median of a[left], a[center], a[right] found correctly (by value)",
+    "(1) pivot swapped with a[right]; i = left, j = right - 1",
+    "(2) scanning loops: i skips < pivot, j skips > pivot (both stop on equal), j bounded by left",
+    "(1) swap a[i], a[j] and advance while i < j; stop when crossed",
+    "(1) final swap of a[i] with a[right] and return i",
+    "(1) quickselect loops while the range has more than 3 elements, calling partition",
+    "(1) moves to the correct side by comparing k - 1 with the pivot index (returns on equality)",
+    "(1) insertion sort on the last <= 3 elements and returns a[k - 1]",
+    "(1) c) pivot 15; after hiding 7 4 22 9 4 17 31 9 12 26 15; swaps 22<->12 and 17<->9",
+    "(1) c) final 7 4 12 9 4 9 15 17 22 26 31 with the pivot at index 6",
+    "(1) d) average O(n) with the one-side geometric sum",
+    "(1) d) worst O(n^2) with bad pivots",
+    "(1) d) quicksort recurses into both sides (n log n), quickselect into one"
+   ]
+  },
+  {
+   "id": "mock3-q7",
+   "type": "knowledge",
+   "difficulty": 3,
+   "source": "original",
+   "tags": [
+    "complexity",
+    "paths",
+    "splay",
+    "b-tree",
+    "heapsort",
+    "stl",
+    "avl"
+   ],
+   "points": 12,
+   "prompt": "**Question 7 (complexity, 2 points each, 12 points)**\n\nGive the tight big-O bound(s) for each, with a one-sentence justification (1 point for the bound(s), 1 point for the justification). Graph bounds in terms of |V| and |E|.\n\na) The textbook's single-source shortest-path algorithm for graphs with **negative edge costs** but no negative cycle (Figure 9.32).\n\nb) Inserting k elements, one at a time, into a **splay tree** that already holds n elements: the total for all k insertions.\n\nc) Searching for a key in a **B-tree** of order M holding n items: the number of disk accesses, and why this is much smaller than for an AVL tree.\n\nd) The **sorting phase** of heapsort alone (after buildHeap) on n elements; and the minimum number of comparisons any comparison-based sort needs in the worst case.\n\ne) Inserting one element in the **middle** of (i) a `std::deque` of n elements, (ii) a `std::list` given an iterator to the position, (iii) a `std::set` (any position, it decides).\n\nf) **Removing** a key from an AVL tree of n nodes: running time, and how many rotations it can need.",
+   "answer": "**a)** **O(|E| |V|)**: a vertex can be dequeued (and its adjacency list scanned) up to about |V| times, because a negative edge can lower its dv again after it was processed; |V| passes over the edges cost O(|E| |V|).\n\n**b)** **O(k log(n + k))** total (amortized): each splay-tree operation is amortized O(log of the current size), and the size grows to n + k; half of the insertions happen when the tree has at least n + k/2 elements, so the bound is tight. (A single insertion can still be O(n + k).)\n\n**c)** **O(log_M n)** disk accesses (O(log_(M/2) n) with the minimum fill): every node holds up to M children, so the height is about log_M n, and each node is one disk block, read with one disk access. An AVL tree has height about 1.44 log_2 n, so with M = 100 or more a B-tree needs many times fewer slow disk reads.\n\n**d)** **O(n log n)**: n - 1 deleteMax operations (swap a[0] with the last heap element, then percDown) at O(log n) each. Any comparison sort needs **ceil(log_2(n!)) = Omega(n log n)** comparisons in the worst case: a decision tree must have n! leaves, so its depth is at least log_2(n!), which is about n log n.\n\n**e)** (i) **O(n)**: a deque supports fast insertion only at its two ends; in the middle it shifts elements (up to about n/2). (ii) **O(1)**: relink the neighbors' pointers. (iii) **O(log n)**: search down the balanced red-black tree, then insert and rebalance.\n\n**f)** **O(log n)**: find the node, remove it (with the successor copy when it has two children), then check balance along the path back to the root. Unlike insertion, removal can need a rotation at **many** levels: up to **O(log n)** rotations, because a rotation can reduce the subtree's height and unbalance an ancestor.",
+   "rubric": [
+    "(2) a) O(|E| |V|) with re-enqueued vertices as the reason",
+    "(2) b) O(k log(n + k)) amortized, tree grows to n + k",
+    "(2) c) O(log_M n) disk accesses (height with fan-out M, one block per node) vs about 1.44 log_2 n for AVL",
+    "(2) d) O(n log n) sorting phase and the Omega(n log n) = ceil(log n!) decision-tree lower bound",
+    "(2) e) deque middle O(n), list with iterator O(1), set O(log n)",
+    "(2) f) O(log n) with up to O(log n) rotations (rebalancing can propagate to the root)"
+   ]
+  },
+  {
+   "id": "mock3-q8",
+   "type": "knowledge",
+   "difficulty": 3,
+   "source": "original",
+   "tags": [
+    "short answer",
+    "npc",
+    "dp",
+    "avl",
+    "stl",
+    "iterators"
+   ],
+   "points": 13,
+   "prompt": "**Question 8 (short answers, 13 points)**\n\nAnswer each part in two to four sentences.\n\na) **(3 points)** What does it mean for a problem to be **NP-complete**? The decision version of vertex cover is NP-complete: what would follow if someone found a polynomial-time algorithm for it, and why?\n\nb) **(4 points)** After an insertion into an AVL tree, **at which node** is the rebalancing rotation done? When is a **single** rotation enough and when is a **double** rotation needed? Why does one rotation always suffice for an insertion?\n\nc) **(3 points)** A dynamic-programming table must be filled in an order in which every cell's dependencies are already computed. Describe a kind of problem where **no such order exists** even though it has optimal substructure, and say which Chapter 9 algorithm you would use instead.\n\nd) **(3 points)** A program keeps an iterator `it` into a `std::vector<int>` and then calls `push_back`. Why may `it` become invalid? Would the same happen with a `std::list`? Explain.",
+   "answer": "**a)** A problem is **NP-complete** if it is in **NP** (a proposed solution, e.g. a set of at most K vertices, can be **verified** in polynomial time) and **every** problem in NP can be reduced to it in polynomial time (it is at least as hard as any NP problem). If vertex cover (decision) had a polynomial algorithm, then every NP problem could be solved in polynomial time by reducing it to vertex cover first: **P = NP**. (No such algorithm is known and most believe P != NP.)\n\n**b)** Walking from the inserted node's parent up toward the root, the rotation is done at the **lowest (deepest) node whose balance condition is violated**. If the insertion went into the **outside** subtree of that node (left subtree of its left child: left-left, or right-right), a **single** rotation fixes it; if it went into the **inside** subtree (left-right or right-left), a **double** rotation is needed. One rotation suffices because it restores that subtree's height to exactly what it was **before** the insertion, so no ancestor's balance has changed.\n\n**c)** When the subproblems depend on each other **cyclically**: e.g. the cheapest/fastest route through a grid or graph where you can move in any direction (up/down/left/right) or along a graph with cycles: cell X's best value may depend on Y's, and Y's on X's, so there is no fill order in which every dependency is done first. Treat it as a weighted graph and use **Dijkstra's algorithm** (non-negative costs), which settles the cells in increasing order of their final value (HW9 Q3).\n\n**d)** A vector stores its elements in one contiguous array. When `push_back` finds size == capacity, it **reallocates** a bigger array (usually double), copies/moves the elements there and frees the old one, so every iterator, pointer and reference into the old array now dangles (if no reallocation happens, `end()` still changes). A `std::list` allocates each node separately and **never moves** existing nodes; `push_back` only links a new node, so `it` stays valid.",
+   "rubric": [
+    "(2) a) NP-complete = in NP (polynomial-time verification) and every NP problem reduces to it in polynomial time",
+    "(1) a) a polynomial algorithm for vertex cover would give P = NP (via the reductions)",
+    "(1) b) rotate at the deepest unbalanced node on the path from the insertion point to the root",
+    "(2) b) outside case (left-left / right-right) single rotation; inside case (left-right / right-left) double rotation",
+    "(1) b) one rotation restores the subtree's pre-insertion height, so ancestors stay balanced",
+    "(2) c) cyclic dependencies between subproblems (e.g. moving in all four directions / graph with cycles): no valid fill order",
+    "(1) c) use Dijkstra's algorithm (non-negative costs) instead",
+    "(2) d) vector push_back may reallocate the array, invalidating all iterators (end() always changes)",
+    "(1) d) list nodes never move, so list iterators stay valid"
+   ]
+  }
+ ]
+}

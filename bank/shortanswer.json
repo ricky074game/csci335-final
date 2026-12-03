@@ -1,0 +1,672 @@
+{
+  "topic": "analysis",
+  "title": "Short-answer concepts (cumulative, non-Ch9/10)",
+  "questions": [
+    {
+      "id": "sa-001",
+      "topic": "trees",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "trees"
+      ],
+      "points": 3,
+      "prompt": "What is the balance condition (the defining property) of an AVL tree?",
+      "answer": "For **every** node, the heights of its left and right subtrees differ by **at most 1** (height of an empty subtree = −1). It must hold at every node, not just the root.",
+      "rubric": [
+        "heights of the two children/subtrees differ by at most 1",
+        "applies to every node (empty subtree height −1)"
+      ]
+    },
+    {
+      "id": "sa-002",
+      "topic": "trees",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "trees"
+      ],
+      "points": 3,
+      "prompt": "When a BST node with two children is removed (textbook `remove`), why does the node whose key replaces it have at most one child?",
+      "answer": "The replacement is the **smallest key in the right subtree** (in-order successor). It cannot have a left child — that child would be smaller, contradicting that it is the minimum — so it has 0 or 1 (right) child and is removed by the easy leaf / one-child case.",
+      "rubric": [
+        "replacement = minimum of the right subtree",
+        "it has no left child because that child would be smaller"
+      ]
+    },
+    {
+      "id": "sa-003",
+      "topic": "trees",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "trees"
+      ],
+      "points": 3,
+      "prompt": "In an AVL insertion trace, which nodes are \"checked\" for balance, in what order, and at which node is the rotation done?",
+      "answer": "The nodes on the path from the **inserted node's parent up to the root**, in that order (the new leaf itself is not listed), recomputing heights; the rotation is done at the **lowest (first) imbalanced node** on that path. After an insertion one single or double rotation there fixes the whole tree.",
+      "rubric": [
+        "from the new node's parent up to the root, in order",
+        "rotate at the lowest imbalanced node"
+      ]
+    },
+    {
+      "id": "sa-004",
+      "topic": "trees",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "trees"
+      ],
+      "points": 4,
+      "prompt": "Name the four AVL imbalance cases (by where the insertion went relative to the lowest imbalanced node) and say which need a double rotation.",
+      "answer": "Left subtree of the left child (**left-left**) and right subtree of the right child (**right-right**): **single** rotation (clockwise / counter-clockwise). Right subtree of the left child (**left-right**) and left subtree of the right child (**right-left**): **double** rotation — the \"inside\" cases.",
+      "rubric": [
+        "names all four cases correctly",
+        "outside cases single, inside cases (LR, RL) double"
+      ]
+    },
+    {
+      "id": "sa-005",
+      "topic": "trees",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "trees"
+      ],
+      "points": 4,
+      "prompt": "In the course's B-tree of order M (data at the leaves, as on the slides), what do internal nodes store and how many children must each have?",
+      "answer": "Internal nodes store up to **M − 1 keys** only to guide the search (key i = smallest key in subtree i+1); all data records are in the **leaves**, which are all at the same depth and hold between ⌈L/2⌉ and L records. The root has 2..M children (or is a leaf); every other internal node has **⌈M/2⌉..M** children.",
+      "rubric": [
+        "data only at leaves; internal nodes hold up to M−1 guiding keys",
+        "⌈M/2⌉..M children (root 2..M), leaves at the same depth"
+      ]
+    },
+    {
+      "id": "sa-006",
+      "topic": "trees",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "trees"
+      ],
+      "points": 3,
+      "prompt": "What is the only way a B-tree's height increases (and decreases)?",
+      "answer": "It grows only when the **root splits**: an insertion overflows a leaf, splits propagate up, and splitting the root creates a new root with two children. It shrinks only when a deletion leaves the root with a **single child**, which then becomes the new root. So all leaves always stay at the same depth.",
+      "rubric": [
+        "height grows only by splitting the root",
+        "shrinks only when the root is left with one child"
+      ]
+    },
+    {
+      "id": "sa-007",
+      "topic": "trees",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "trees"
+      ],
+      "points": 3,
+      "prompt": "Which traversal of a BST lists the keys in sorted order, and which traversal does `makeEmpty` use and why?",
+      "answer": "**Inorder** (left, node, right) visits BST keys in increasing order. `makeEmpty` uses **postorder**: both subtrees must be deleted before the node itself, otherwise the node's child pointers would be lost (or read after deletion). Both are O(N).",
+      "rubric": [
+        "inorder → sorted",
+        "postorder for makeEmpty, children before the node"
+      ]
+    },
+    {
+      "id": "sa-008",
+      "topic": "trees",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "trees"
+      ],
+      "points": 3,
+      "prompt": "Define the depth and the height of a node. What are the height of a leaf and of an empty tree in the textbook's convention?",
+      "answer": "**Depth** = number of edges on the path from the root to the node (root depth 0). **Height** = number of edges on the longest path from the node down to a leaf. A leaf has height **0**, an empty tree (nullptr) has height **−1**; the tree's height is the root's height.",
+      "rubric": [
+        "depth from the root, height down to the deepest leaf, counted in edges",
+        "leaf 0, empty −1"
+      ]
+    },
+    {
+      "id": "sa-009",
+      "topic": "hashing",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "hashing"
+      ],
+      "points": 3,
+      "prompt": "Why must deletion in an open-addressing (probing) hash table be lazy instead of emptying the cell?",
+      "answer": "Emptying a cell would break the probe sequences that passed through it: a later `contains` for a key inserted after a collision would stop at the new EMPTY cell and wrongly report \"not found\". Marking the cell **DELETED** lets searches continue past it (the textbook insert does not reuse it).",
+      "rubric": [
+        "emptying breaks searches for keys further along the probe sequence",
+        "mark as DELETED so searches continue"
+      ]
+    },
+    {
+      "id": "sa-010",
+      "topic": "hashing",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "hashing"
+      ],
+      "points": 3,
+      "prompt": "When the textbook rehashes, why is the new table size nextPrime(2 × old size) rather than old size + 1?",
+      "answer": "**Doubling** makes rehashes rare, so their O(N) cost is amortized to O(1) per insertion (growing by 1 would rehash on almost every insert → O(N) each). It must be **prime** so that mod spreads the keys and quadratic probing is guaranteed to find a cell while λ ≤ 0.5.",
+      "rubric": [
+        "doubling → amortized O(1) (rare rehash)",
+        "prime size for good distribution / quadratic-probing guarantee"
+      ]
+    },
+    {
+      "id": "sa-011",
+      "topic": "hashing",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "hashing"
+      ],
+      "points": 3,
+      "prompt": "In double hashing with hash2(x) = R − (x mod R) (R prime, R < TableSize), why must hash2 never return 0, and why does this formula guarantee it?",
+      "answer": "The i-th probe is hash(x) + i·hash2(x); a step of 0 would probe the same cell forever. Since 0 ≤ x mod R ≤ R − 1, hash2(x) is between **1 and R**, never 0.",
+      "rubric": [
+        "step 0 → same cell every probe",
+        "x mod R ≤ R−1 so hash2 ≥ 1"
+      ]
+    },
+    {
+      "id": "sa-012",
+      "topic": "hashing",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "hashing"
+      ],
+      "points": 4,
+      "prompt": "With double hashing in a table of size 10 (HW5: hash2 = 7 − (x mod 7)), why can an insertion fail even though empty cells remain?",
+      "answer": "The probe sequence hash(x) + i·hash2(x) mod 10 only visits the cells reachable with that step size; if the step shares a factor with the table size (e.g. 1989: home 9, step 6, visits only odd cells 9,5,1,7,3) and all of those are full, the key **cannot be placed**. A **prime** table size avoids this (every step ≥ 1 reaches every cell).",
+      "rubric": [
+        "the probe sequence cycles through only some cells (step shares a factor with TableSize)",
+        "prime table size fixes it"
+      ]
+    },
+    {
+      "id": "sa-013",
+      "topic": "hashing",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "hashing"
+      ],
+      "points": 3,
+      "prompt": "In textbook separate chaining, where does a new key go in its bucket's list, and when does the table rehash?",
+      "answer": "It is appended at the **end** of the list (push_back) — HW5 answers show chains in insertion order. The table rehashes when the load factor **λ > 1** (currentSize > tableSize), to nextPrime(2·size).",
+      "rubric": [
+        "appended at the end of the list",
+        "rehash when λ > 1"
+      ]
+    },
+    {
+      "id": "sa-014",
+      "topic": "hashing",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "hashing"
+      ],
+      "points": 3,
+      "prompt": "Define the load factor λ. For separate chaining, how many nodes does an unsuccessful and a successful search examine on average?",
+      "answer": "λ = (number of elements) / (table size) = the **average list length**. Unsuccessful search: **λ** nodes on average (the whole list); successful: about **1 + λ/2** (the match plus half of the others). So keep λ ≈ 1.",
+      "rubric": [
+        "λ = N / TableSize (average chain length)",
+        "unsuccessful λ, successful ≈ 1 + λ/2"
+      ]
+    },
+    {
+      "id": "sa-015",
+      "topic": "hashing",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "hashing"
+      ],
+      "points": 3,
+      "prompt": "When does an `unordered_map` lookup degrade to O(n), and why does that matter in a complexity answer?",
+      "answer": "When many (in the worst case all) keys **hash to the same bucket** — a bad hash function or adversarial keys — so the lookup scans a chain of length n. That's why every hash-table answer must state **average O(1) and worst O(n)**.",
+      "rubric": [
+        "all keys collide into one bucket",
+        "answers must give both average O(1) and worst O(n)"
+      ]
+    },
+    {
+      "id": "sa-016",
+      "topic": "heaps",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "heaps"
+      ],
+      "points": 3,
+      "prompt": "The textbook heap `insert` loop is `for( ; x < array[ hole / 2 ]; hole /= 2 ) array[hole] = array[hole/2];`. Why does it need no `hole > 1` test?",
+      "answer": "Before the loop the textbook copies x into **array[0]**. When the hole reaches the root (hole = 1), hole/2 = 0 and the test `x < array[0]` is `x < x`, which is false, so the loop stops — index 0 acts as a sentinel.",
+      "rubric": [
+        "array[0] holds x",
+        "at hole = 1 the comparison x < x fails, ending the loop"
+      ]
+    },
+    {
+      "id": "sa-017",
+      "topic": "heaps",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "heaps"
+      ],
+      "points": 3,
+      "prompt": "State the two properties a binary heap must satisfy.",
+      "answer": "**Structure property:** a complete binary tree — every level full except possibly the last, which is filled left to right (so it fits an array with children 2i, 2i+1). **Heap-order property:** every node's key is ≤ its children's keys (min-heap), so the minimum is at the root.",
+      "rubric": [
+        "complete binary tree (filled left to right)",
+        "parent ≤ children (min-heap order)"
+      ]
+    },
+    {
+      "id": "sa-018",
+      "topic": "heaps",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "heaps"
+      ],
+      "points": 3,
+      "prompt": "In one or two sentences, why is buildHeap O(n) and not O(n log n) even though it calls percolateDown n/2 times?",
+      "answer": "A percolateDown costs only the **height of its node**, not log n: about half the nodes are leaves (skipped), n/4 have height 1, n/8 height 2, … The sum of the heights is < n, so the total is O(n).",
+      "rubric": [
+        "cost per node = its height, not log n",
+        "sum of heights < n (most nodes near the bottom)"
+      ]
+    },
+    {
+      "id": "sa-019",
+      "topic": "heaps",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "heaps"
+      ],
+      "points": 3,
+      "prompt": "In textbook deleteMin, which child moves up into the hole when both children are equal, and exactly when does the percolate-down stop?",
+      "answer": "The **smaller** child moves up; on a tie the textbook keeps the **left** child (it only switches to the right child if `array[child+1] < array[child]`). It stops when the hole has no children or the smaller child is **not less than** the value being placed (equal stops).",
+      "rubric": [
+        "smaller child, left on ties",
+        "stops when no child or smaller child ≥ the moving value"
+      ]
+    },
+    {
+      "id": "sa-020",
+      "topic": "heaps",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "heaps"
+      ],
+      "points": 4,
+      "prompt": "The final's sample percDown keeps the moving value in index 0 and the heap in 1..size−1. Why is the loop condition `hole * 2 <= heap.size() - 1`, and why test `child != heap.size() - 1` before looking at `child + 1`?",
+      "answer": "The last heap index is size − 1, and hole has a left child exactly when 2·hole ≤ size − 1. The right child 2·hole + 1 exists only if the left child is **not the last element**; checking `child != size − 1` prevents reading past the end.",
+      "rubric": [
+        "2·hole ≤ last index ⇔ hole has a (left) child",
+        "right child exists only if the left child is not the last index"
+      ]
+    },
+    {
+      "id": "sa-021",
+      "topic": "heaps",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "heaps"
+      ],
+      "points": 3,
+      "prompt": "In textbook heapsort (Fig 7.10), what does each deleteMax step do to the array, and where does the sorted part grow?",
+      "answer": "The heap is a **0-indexed max-heap** (children 2i+1, 2i+2). For j = n−1 down to 1: **swap(a[0], a[j])** moves the current max to position j, then **percDown(a, 0, j)** restores the heap on a[0..j−1]. The sorted part grows from the **right end**, so the result is ascending without extra space.",
+      "rubric": [
+        "swap root with a[j] then percDown on the first j elements",
+        "sorted region grows from the right; max-heap, 0-indexed"
+      ]
+    },
+    {
+      "id": "sa-022",
+      "topic": "heaps",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "heaps"
+      ],
+      "points": 3,
+      "prompt": "How do decreaseKey and increaseKey restore a min-heap, and how is remove(p) built from them?",
+      "answer": "decreaseKey(p, Δ) makes the key smaller, which can only violate order with the parent → **percolate up**. increaseKey(p, Δ) can only violate order with the children → **percolate down**. remove(p) = decreaseKey(p, ∞) (it rises to the root) then **deleteMin**. All O(log n).",
+      "rubric": [
+        "decrease → percolate up; increase → percolate down",
+        "remove(p) = decreaseKey to −∞ + deleteMin"
+      ]
+    },
+    {
+      "id": "sa-023",
+      "topic": "sorting",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "sorting"
+      ],
+      "points": 3,
+      "prompt": "Why does the textbook Hoare partition make both i and j stop on keys equal to the pivot?",
+      "answer": "So that on many equal keys i and j still **meet near the middle**, giving balanced partitions and O(n log n) on an all-equal array. The extra swaps of equal elements are cheap; if they did not stop, the pointers would run to the end and produce 0 : n−1 splits → O(n²).",
+      "rubric": [
+        "balanced splits when keys are equal",
+        "not stopping → lopsided splits, O(n²) on equal keys"
+      ]
+    },
+    {
+      "id": "sa-024",
+      "topic": "sorting",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "sorting"
+      ],
+      "points": 3,
+      "prompt": "What is an inversion, and how does the number of inversions determine insertion sort's running time?",
+      "answer": "An inversion is a pair of positions (i, j) with i < j but a[i] > a[j]. Each shift in insertion sort removes **exactly one** inversion, so the running time is **Θ(n + I)** (I = number of inversions): O(n) for sorted input, O(n²) when I is about n(n−1)/4 (average) or n(n−1)/2 (reverse sorted).",
+      "rubric": [
+        "correct definition (i < j, a[i] > a[j])",
+        "insertion sort = O(n + I), one inversion per swap"
+      ]
+    },
+    {
+      "id": "sa-025",
+      "topic": "sorting",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "sorting"
+      ],
+      "points": 3,
+      "prompt": "Counting sort runs in O(n + k). Why doesn't that contradict the Ω(n log n) lower bound for sorting?",
+      "answer": "The lower bound applies only to **comparison-based** sorts (decision tree on `<`). Counting sort never compares keys; it uses them as **array indices**, which requires integer keys from a small known range 0..k−1.",
+      "rubric": [
+        "the bound only covers comparison sorts",
+        "counting sort indexes by the key value (small integer range)"
+      ]
+    },
+    {
+      "id": "sa-026",
+      "topic": "sorting",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "sorting"
+      ],
+      "points": 3,
+      "prompt": "Why is mergesort rarely the choice for sorting an in-memory array of primitives in C++, even though its worst case is O(n log n)?",
+      "answer": "It needs an **O(n) temporary array** and spends a lot of time **copying** elements to and from it; quicksort (introsort) does fewer data moves in place and is faster in practice, with heapsort as the O(n log n) safety net. Mergesort shines when comparisons are expensive and moves are cheap, for linked lists, for stability and for external sorting.",
+      "rubric": [
+        "O(n) extra space and copying overhead",
+        "quicksort/introsort faster in place; mergesort good for lists/stability/external"
+      ]
+    },
+    {
+      "id": "sa-027",
+      "topic": "sorting",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "sorting"
+      ],
+      "points": 3,
+      "prompt": "After the textbook partition places the pivot at 0-based index i, how does quickselect (k is 1-based) decide where to continue?",
+      "answer": "If **k ≤ i**, recurse on the left part (indices left..i−1); if **k = i + 1**, the pivot is the k-th smallest — done; otherwise recurse on the right part (i+1..right) with the same k. Only one side is ever explored.",
+      "rubric": [
+        "k ≤ i → left; k = i+1 → pivot; else right",
+        "only one side recursed"
+      ]
+    },
+    {
+      "id": "sa-028",
+      "topic": "analysis",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "analysis"
+      ],
+      "points": 3,
+      "prompt": "What does a \"tight\" Big-O bound mean, and why does the professor give no credit for a loose one?",
+      "answer": "The tight bound is the **smallest** growth rate that is still an upper bound — effectively Θ, e.g. a single loop is O(n). Saying the loop is O(n³) is technically true but says almost nothing, and the professor assumes you state the tightest bound you know, so a loose bound earns **no credit**.",
+      "rubric": [
+        "tight = smallest valid upper bound (Θ)",
+        "loose bounds are technically true but uninformative → no credit"
+      ]
+    },
+    {
+      "id": "sa-029",
+      "topic": "analysis",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "analysis"
+      ],
+      "points": 3,
+      "prompt": "In one line each, what do O, Ω and Θ assert about T(N) relative to f(N)?",
+      "answer": "**T ∈ O(f)**: T(N) ≤ c·f(N) for all N ≥ n₀ (upper bound). **T ∈ Ω(f)**: T(N) ≥ c·f(N) for N ≥ n₀ (lower bound). **T ∈ Θ(f)**: both, so T grows at the same rate as f.",
+      "rubric": [
+        "O upper, Ω lower with constants c, n₀",
+        "Θ = both O and Ω"
+      ]
+    },
+    {
+      "id": "sa-030",
+      "topic": "analysis",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "analysis"
+      ],
+      "points": 3,
+      "prompt": "Why don't we write the base of the logarithm inside a Big-O, e.g. O(log₂ n) vs O(log₁₀ n)?",
+      "answer": "log_a n = log_b n / log_b a, so logs of different bases differ only by a **constant factor**, which Big-O ignores. (Also log n² = 2 log n = O(log n).)",
+      "rubric": [
+        "change of base → constant factor",
+        "constants dropped in Big-O"
+      ]
+    },
+    {
+      "id": "sa-031",
+      "topic": "coding",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "coding"
+      ],
+      "points": 3,
+      "prompt": "What does `s.lower_bound(x)` return for a `std::set<int> s`, and how does it differ from `s.upper_bound(x)`?",
+      "answer": "`lower_bound(x)`: an iterator to the **first element ≥ x** (not less than x), or `end()`. `upper_bound(x)`: the first element **> x**, or `end()`. If x is in the set, lower_bound points to x and upper_bound to the element after it. Both O(log n).",
+      "rubric": [
+        "lower_bound = first element ≥ x (or end())",
+        "upper_bound = first element > x; O(log n)"
+      ]
+    },
+    {
+      "id": "sa-032",
+      "topic": "coding",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "coding"
+      ],
+      "points": 3,
+      "prompt": "What do `s.erase(value)` and `s.erase(it)` return for a `std::set`?",
+      "answer": "`erase(value)` returns the **number of elements removed** (0 or 1 for a set), O(log n). `erase(it)` returns an **iterator to the element after** the erased one (C++11), amortized O(1); `it` itself becomes invalid.",
+      "rubric": [
+        "erase(value) → count removed (0/1)",
+        "erase(it) → iterator to the next element"
+      ]
+    },
+    {
+      "id": "sa-033",
+      "topic": "coding",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "coding"
+      ],
+      "points": 3,
+      "prompt": "What happens if you read `m[key]` on an `unordered_map<string,int>` when `key` is not present, and how do you test membership without that side effect?",
+      "answer": "`operator[]` **inserts** `key` with a default-constructed value (0 for int) and returns a reference to it — the map grows. To test membership use `m.count(key)` or `m.find(key) != m.end()` (both O(1) average).",
+      "rubric": [
+        "operator[] inserts a default value",
+        "use find/count to test"
+      ]
+    },
+    {
+      "id": "sa-034",
+      "topic": "coding",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "coding"
+      ],
+      "points": 3,
+      "prompt": "Why can't you call `std::sort(lst.begin(), lst.end())` on a `std::list`, and what do you use instead?",
+      "answer": "`std::sort` requires **random-access iterators** (it does `it + n`, `it2 − it1`, indexing for partitioning); list iterators are only **bidirectional**, so it does not compile. Use the member **`lst.sort()`** (a mergesort, O(n log n)).",
+      "rubric": [
+        "std::sort needs random-access iterators; list's are bidirectional",
+        "use lst.sort()"
+      ]
+    },
+    {
+      "id": "sa-035",
+      "topic": "coding",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "coding"
+      ],
+      "points": 4,
+      "prompt": "After an `insert` into each of `vector`, `list`, `set` and `unordered_set`, which containers guarantee that all existing iterators remain valid?",
+      "answer": "**list and set** (node-based: nodes never move; insert only relinks pointers). **vector**: a reallocation invalidates all iterators, otherwise those at/after the insertion point. **unordered_set**: a rehash invalidates all iterators (references to elements stay valid).",
+      "rubric": [
+        "list and set keep iterators valid",
+        "vector (reallocation/shift) and unordered_set (rehash) can invalidate"
+      ]
+    },
+    {
+      "id": "sa-036",
+      "topic": "coding",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "coding"
+      ],
+      "points": 3,
+      "prompt": "Name three operations a random-access iterator supports that a bidirectional iterator does not, and give one container of each kind.",
+      "answer": "Random access adds `it + n` / `it - n`, `it2 - it1`, `it[n]`, `<`/`>` comparisons, `+=`/`-=` — all O(1). Random access: **vector, deque, array**; bidirectional: **list, set, map** (they only support ++, --, ==, !=, *).",
+      "rubric": [
+        "three valid random-access-only operations",
+        "correct container examples for each category"
+      ]
+    },
+    {
+      "id": "sa-037",
+      "topic": "coding",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "short-answer",
+        "coding"
+      ],
+      "points": 3,
+      "prompt": "What is wrong with `for (auto it = v.begin(); it != v.end(); ++it) if (*it % 5 == 0) it = v.erase(it);` and how is it fixed?",
+      "answer": "`erase` already returns an iterator to the **next** element, and then `++it` skips it (an element after an erased one is never examined); if the last element is erased, `it == end()` and `++it` is undefined behaviour. Fix: increment only when not erasing — `for (auto it = v.begin(); it != v.end(); ) { if (*it % 5 == 0) it = v.erase(it); else ++it; }`.",
+      "rubric": [
+        "identifies the skipped element / ++ past end() UB",
+        "correct loop: ++ only in the else branch"
+      ]
+    }
+  ]
+}

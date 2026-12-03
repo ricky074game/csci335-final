@@ -1,0 +1,220 @@
+{
+ "id": "mock-2",
+ "title": "Final Mock 2 (120 min, medium: Prim, unweighted paths, DP design, Dijkstra coding, BST)",
+ "minutes": 120,
+ "total_points": 100,
+ "instructions": "Closed book, closed notes, no electronic devices. You have 120 minutes for 100 points (about 1.2 minutes per point): budget your time by the point values. Read every question fully before answering. Write all work you want graded on the FRONT of the page; the backs of pages are scrap and will not be graded. Provide only the number of examples/items a question asks for. Use the TEXTBOOK (Weiss) version of every algorithm; a different but valid variant is graded as incorrect. GRAPH TRACES: use the textbook table format with columns v, known, dv, pv (pv 0 = no previous vertex, dv inf = not reached yet). Show the initial table and then one table after EACH vertex is declared known (Dijkstra pp. 394-396, Prim pp. 415-417); for unweighted shortest paths, one table after each dequeue (Figure 9.19). Kruskal's algorithm is ONE table: the edges in the order they are considered, their weight, and Accepted/Rejected, stopping when |V|-1 edges have been accepted (Figure 9.58). Topological sort shows the indegree of every vertex before each dequeue plus the Enqueue and Dequeue rows (Figure 9.6). Adjacency lists are in alphabetical (or numeric) order of the neighbor. TIE RULE: if two unknown vertices have the same dv, take the one first in alphabetical/numeric order; vertices that enter a queue at the same time enter it in alphabetical/numeric order; Kruskal edges of equal weight are taken in alphabetical order of their endpoints; dv (and pv) change only on a strict improvement (<). BIG-O: give the tightest bound you know and justify it (the cost of each step times how many times it runs, then the total); a correct but loose bound earns no credit. Say average vs worst case wherever it matters (hashing, plain BSTs, quicksort/quickselect, heap insert) and amortized where it applies. Graph bounds use both |V| and |E|. Heaps (Chapter 6) use the textbook array layout: index 0 is not part of the heap (it holds the value being moved), the root is at index 1, the children of i are at 2i and 2i+1. Array indices are 0-based unless stated. CODE must be complete C++11 or later (not pseudo-code) using the standard library; the function header is given; assume the needed #includes are present and write std:: explicitly. No question involves class design or move semantics. Point values are shown next to each question.",
+ "questions": [
+  {
+   "id": "mock2-q1",
+   "type": "trace",
+   "difficulty": 2,
+   "source": "original",
+   "tags": [
+    "mst",
+    "prim",
+    "table trace",
+    "partial mst"
+   ],
+   "points": 14,
+   "prompt": "**Question 1 (Prim trace, 14 points)**\n\nAn **undirected, weighted** graph has vertices A, B, C, D, E, F, G and these 13 edges (`X-Y:w` = an undirected edge between X and Y with weight w):\n\n`A-B:6, A-D:3, A-F:5, B-C:7, B-D:4, B-F:2, B-G:9, C-D:8, C-E:11, C-G:1, E-F:12, E-G:6, F-G:10`\n\nIn words (each edge listed at both ends): A is joined to B (6), D (3), F (5); B to A (6), C (7), D (4), F (2), G (9); C to B (7), D (8), E (11), G (1); D to A (3), B (4), C (8); E to C (11), F (12), G (6); F to A (5), B (2), E (12), G (10); G to B (9), C (1), E (6), F (10).\n\na) **(10 points)** Run **Prim's algorithm** starting at **A**. Show the initial table and the table after each vertex is declared known (columns v, known, dv, pv, as on pages 415-417).\n\nb) **(2 points)** Draw (or list the edges of) the partial minimum spanning tree after each step of the algorithm.\n\nc) **(2 points)** What is the total weight of the minimum spanning tree, and how many edges does it have? Would Kruskal's algorithm produce a tree with the same total weight? Why?",
+   "answer": "Engine-verified (`study graph prim ... --start A`):\n\n```text\nPrim's algorithm (9.5.1; dv = cheapest edge to a known vertex) from A - graph\n\n    Initial configuration      After A is declared known  After D is declared known  After B is declared known\nv   known dv  pv               known dv  pv               known dv  pv               known dv  pv\nA   F     0   0                T     0   0                T     0   0                T     0   0\nB   F     inf 0                F     6   A                F     4   D                T     4   D\nC   F     inf 0                F     inf 0                F     8   D                F     7   B\nD   F     inf 0                F     3   A                T     3   A                T     3   A\nE   F     inf 0                F     inf 0                F     inf 0                F     inf 0\nF   F     inf 0                F     5   A                F     5   A                F     2   B\nG   F     inf 0                F     inf 0                F     inf 0                F     9   B\n\n    After F is declared known  After C is declared known  After G is declared known  After E is declared known\nv   known dv  pv               known dv  pv               known dv  pv               known dv  pv\nA   T     0   0                T     0   0                T     0   0                T     0   0\nB   T     4   D                T     4   D                T     4   D                T     4   D\nC   F     7   B                T     7   B                T     7   B                T     7   B\nD   T     3   A                T     3   A                T     3   A                T     3   A\nE   F     12  F                F     11  C                F     6   G                T     6   G\nF   T     2   B                T     2   B                T     2   B                T     2   B\nG   F     9   B                F     1   C                T     1   C                T     1   C\n\nwhat happened:\n  After A is declared known: B: dv inf -> 6, pv 0 -> A; D: dv inf -> 3, pv 0 -> A; F: dv inf -> 5, pv 0 -> A\n  After D is declared known: B: dv 6 -> 4, pv A -> D; C: dv inf -> 8, pv 0 -> D\n  After B is declared known: C: dv 8 -> 7, pv D -> B; F: dv 5 -> 2, pv A -> B; G: dv inf -> 9, pv 0 -> B\n  After F is declared known: E: dv inf -> 12, pv 0 -> F; G: cost 10 is not < 9, unchanged\n  After C is declared known: E: dv 12 -> 11, pv F -> C; G: dv 9 -> 1, pv B -> C\n  After G is declared known: E: dv 11 -> 6, pv C -> G\n  After E is declared known: no unknown adjacent vertices\n\norder declared known: A, D, B, F, C, G, E\nMST edges (v, pv) in the order added: (D, A), (B, D), (F, B), (C, B), (G, C), (E, G)\ntotal cost: 23\n(Conventions: adjacency lists in vertex order; smallest dv wins, ties -> first in vertex order (any tie order is accepted); dv changes only on strict improvement; pv 0 = none.)\n```\n\n**a)** The eight tables above. Remember that Prim's dv is the weight of the **single cheapest edge** connecting v to the tree, not a path length. After A: D 3, B 6, F 5 (pv A). D (3) is declared known: B improves to 4 (pv D), C = 8 (pv D). B (4): F improves to 2, C to 7, G = 9 (pv B). F (2): E = 12 (pv F); G is not changed (edge F-G 10 is not < 9). C (7): E improves to 11, G to 1 (pv C). G (1): E improves to 6 (pv G). E (6) last.\n\n**b)** Partial MST after each step (edges added in this order):\n1. {A}\n2. + D-A (3)\n3. + B-D (4)\n4. + F-B (2)\n5. + C-B (7)\n6. + G-C (1)\n7. + E-G (6): the complete tree.\n\n**c)** Total weight 3 + 4 + 2 + 7 + 1 + 6 = **23**, with **6 = |V| - 1 edges** (a spanning tree on 7 vertices). Kruskal's algorithm would also give total **23**: both are proven to produce a *minimum* spanning tree, and all minimum spanning trees of a graph have the same total weight (the trees themselves can differ only when there are equal weights; here Kruskal in fact accepts the same six edges).",
+   "rubric": [
+    "(1) initial table: A dv 0, all others inf / pv 0, all unknown",
+    "(2) after A and after D: D 3 (A), F 5 (A), B 6 (A) then improved to 4 (D); C 8 (D)",
+    "(2) after B: F improved to 2 (B), C improved to 7 (B), G 9 (B)",
+    "(2) after F and after C: E 12 (F) then 11 (C); G stays 9 after F (10 is not < 9) then becomes 1 (C)",
+    "(2) after G and after E: E improved to 6 (G); dv used as the edge weight, never a path sum",
+    "(1) one table per vertex declared known, order A, D, B, F, C, G, E, final table correct",
+    "(2) partial MST after each step: D-A, B-D, F-B, C-B, G-C, E-G added in this order",
+    "(1) total 23 with |V| - 1 = 6 edges",
+    "(1) Kruskal gives the same total: every MST has the same minimum weight"
+   ]
+  },
+  {
+   "id": "mock2-q2",
+   "type": "trace",
+   "difficulty": 2,
+   "source": "original",
+   "tags": [
+    "paths",
+    "unweighted shortest path",
+    "bfs",
+    "queue"
+   ],
+   "points": 8,
+   "prompt": "**Question 2 (unweighted shortest path trace, 8 points)**\n\nA **directed, unweighted** graph has vertices A through H and these 12 edges:\n\n`A>B, A>D, B>E, C>A, C>F, D>E, D>H, E>C, F>D, F>G, G>H, H>B`\n\nIn words: A points to B and D; B to E; C to A and F; D to E and H; E to C; F to D and G; G to H; H to B.\n\na) **(5 points)** Run the textbook's **unweighted shortest-path** algorithm (the queue version, Figure 9.18) from start vertex **C**. Show the table (v, known, dv, pv) after each dequeue, as in Figure 9.19, together with the queue contents. (You may abbreviate a table by writing only the rows that changed, but the final table must be complete.)\n\nb) **(2 points)** Give the shortest path from C to H and from C to E, with their lengths.\n\nc) **(1 point)** Why does this algorithm only need a plain FIFO queue, while Dijkstra's algorithm needs a priority queue?",
+   "answer": "Engine-verified (`study graph unweighted ... --start C`):\n\n```text\nUnweighted shortest paths from C (Fig. 9.18; tables as in Fig. 9.19) - graph\n\n    Initial State   C Dequeued      A Dequeued      F Dequeued\nv   known dv  pv    known dv  pv    known dv  pv    known dv  pv\nA   F     inf 0     F     1   C     T     1   C     T     1   C\nB   F     inf 0     F     inf 0     F     2   A     F     2   A\nC   F     0   0     T     0   0     T     0   0     T     0   0\nD   F     inf 0     F     inf 0     F     2   A     F     2   A\nE   F     inf 0     F     inf 0     F     inf 0     F     inf 0\nF   F     inf 0     F     1   C     F     1   C     T     1   C\nG   F     inf 0     F     inf 0     F     inf 0     F     2   F\nH   F     inf 0     F     inf 0     F     inf 0     F     inf 0\nQ:  C               A, F            F, B, D         B, D, G\n\n    B Dequeued      D Dequeued      G Dequeued      E Dequeued\nv   known dv  pv    known dv  pv    known dv  pv    known dv  pv\nA   T     1   C     T     1   C     T     1   C     T     1   C\nB   T     2   A     T     2   A     T     2   A     T     2   A\nC   T     0   0     T     0   0     T     0   0     T     0   0\nD   F     2   A     T     2   A     T     2   A     T     2   A\nE   F     3   B     F     3   B     F     3   B     T     3   B\nF   T     1   C     T     1   C     T     1   C     T     1   C\nG   F     2   F     F     2   F     T     2   F     T     2   F\nH   F     inf 0     F     3   D     F     3   D     F     3   D\nQ:  D, G, E         G, E, H         E, H            H\n\n    H Dequeued\nv   known dv  pv\nA   T     1   C\nB   T     2   A\nC   T     0   0\nD   T     2   A\nE   T     3   B\nF   T     1   C\nG   T     2   F\nH   T     3   D\nQ:  empty\n\nwhat happened:\n  C Dequeued: A: dv=1, pv=C, enqueue; F: dv=1, pv=C, enqueue\n  A Dequeued: B: dv=2, pv=A, enqueue; D: dv=2, pv=A, enqueue\n  F Dequeued: G: dv=2, pv=F, enqueue\n  B Dequeued: E: dv=3, pv=B, enqueue\n  D Dequeued: H: dv=3, pv=D, enqueue\n  G Dequeued: no vertex with dist INFINITY adjacent\n  E Dequeued: no vertex with dist INFINITY adjacent\n  H Dequeued: no vertex with dist INFINITY adjacent\n\nshortest paths (printPath, Fig. 9.30):\n  A: C to A   (cost 1)\n  B: C to A to B   (cost 2)\n  C: C   (cost 0)\n  D: C to A to D   (cost 2)\n  E: C to A to B to E   (cost 3)\n  F: C to F   (cost 1)\n  G: C to F to G   (cost 2)\n  H: C to A to D to H   (cost 3)\n(Conventions: adjacency lists in vertex order; pv 0 = none.)\n```\n\n**a)** The tables above. Dequeue C: A and F get dv 1 (pv C); queue A, F. Dequeue A: B and D get dv 2 (pv A); queue F, B, D. Dequeue F: D is already reached (dv 2), so only G gets dv 2 (pv F); queue B, D, G. Dequeue B: E = 3 (pv B). Dequeue D: E already reached; H = 3 (pv **D**, because D leaves the queue before G). G, E, H: no unreached neighbors. Final: A 1/C, B 2/A, C 0/0, D 2/A, E 3/B, F 1/C, G 2/F, H 3/D, all known.\n\n**b)** C to H: **C, A, D, H (length 3)**. C to E: **C, A, B, E (length 3)**.\n\n**c)** Every edge has cost 1, so vertices are dequeued in nondecreasing order of distance: all vertices at distance d enter the queue before any vertex at distance d + 1. The first time a vertex is reached is therefore along a shortest path, and FIFO order already *is* \"smallest dv first\". With weighted edges a later-discovered path can be cheaper, so Dijkstra must repeatedly extract the minimum dv (a priority queue).",
+   "rubric": [
+    "(1) initial table (C dv 0, others inf) and C dequeued: A, F get dv 1 pv C",
+    "(1) A dequeued: B, D get dv 2 pv A; F dequeued: G gets dv 2 pv F (D not changed)",
+    "(1) B dequeued: E 3 (pv B); D dequeued: H 3 (pv D, not G)",
+    "(1) queue contents shown after each dequeue in FIFO order",
+    "(1) G, E, H dequeued with no changes; final table complete and correct",
+    "(2) paths C-A-D-H and C-A-B-E, both of length 3",
+    "(1) unit weights: FIFO order dequeues by nondecreasing distance; Dijkstra needs the minimum dv"
+   ]
+  },
+  {
+   "id": "mock2-q3",
+   "type": "analysis",
+   "difficulty": 2,
+   "source": "original",
+   "tags": [
+    "dp",
+    "greedy",
+    "design",
+    "1d table",
+    "recurrence"
+   ],
+   "points": 13,
+   "prompt": "**Question 3 (dynamic programming design, 13 points)**\n\nA delivery driver passes n houses on a street, numbered 0..n-1 in order. Stopping at house i earns a bonus `bonus[i]` >= 0, but the driver may **never stop at two adjacent houses** (i and i+1). We want the maximum total bonus.\n\na) **(2 points)** A greedy idea: repeatedly stop at the not-yet-blocked house with the largest bonus, then block its two neighbors. Run it on `bonus = {6, 9, 7, 1, 3, 8, 2, 4}`: which houses does it choose and what total does it get? Show a better choice of houses.\n\nb) **(5 points)** Design a dynamic-programming solution with a 1-D table. Say exactly what `dp[i]` means, give the recurrence, the base case(s), the order in which you fill the table, and where the final answer is.\n\nc) **(3 points)** Fill in your table for `bonus = {6, 9, 7, 1, 3, 8, 2, 4}`, give the maximum total, and say which houses achieve it.\n\nd) **(3 points)** Give the time and space complexity of your solution (and how to reduce the space). Explain why a direct recursive implementation of the same recurrence, without a table, takes exponential time, and point out the two properties of this problem that make DP applicable.",
+   "answer": "**a)** Greedy picks house 1 (9) and blocks 0 and 2; then house 5 (8), blocking 4 and 6; then house 7 (4); then house 3 (1), the only one left. Houses {1, 5, 7, 3}, total **22**. Better: houses **{0, 2, 5, 7}**: 6 + 7 + 8 + 4 = **25**. Taking the locally largest bonus (9) blocks two neighbors worth 6 + 7 = 13 together, and greedy never reconsiders.\n\n**b)**\n- **Meaning:** `dp[i]` = the maximum total bonus using only houses 0..i (with no two adjacent stops).\n- **Recurrence** (for i >= 2): either we skip house i, or we stop at i, and then house i-1 is not allowed:\n  `dp[i] = max(dp[i-1], dp[i-2] + bonus[i])`.\n- **Base cases:** `dp[0] = bonus[0]`, `dp[1] = max(bonus[0], bonus[1])`.\n- **Fill order:** i = 2, 3, ..., n-1 (increasing), so dp[i-1] and dp[i-2] are always computed before dp[i].\n- **Answer:** `dp[n-1]`.\n\n**c)** (Checked by a program against brute force over all 2^8 subsets.)\n\n```text\ni         0   1   2   3   4   5   6   7\nbonus     6   9   7   1   3   8   2   4\ndp        6   9  13  13  16  21  21  25\n```\ndp[2] = max(9, 6+7) = 13; dp[3] = max(13, 9+1) = 13; dp[4] = max(13, 13+3) = 16; dp[5] = max(16, 13+8) = 21; dp[6] = max(21, 16+2) = 21; dp[7] = max(21, 21+4) = 25.\nMaximum **25**. Tracing back: dp[7] came from dp[5] + 4 (stop at 7); dp[5] from dp[3] + 8 (stop at 5); dp[3] = dp[2] (skip 3); dp[2] from dp[0] + 7 (stop at 2); dp[0] = stop at 0. Houses **{0, 2, 5, 7}**.\n\n**d)** n cells, O(1) work each: **O(n) time**, **O(n) space** for the table; since each cell needs only the previous two, two variables give **O(1) space**. A plain recursive f(i) = max(f(i-1), f(i-2) + bonus[i]) calls f(i-1) and f(i-2), and f(i-1) calls f(i-2) again, and so on: T(n) = T(n-1) + T(n-2) + O(1), the Fibonacci recurrence, which is exponential (about 1.6^n). **Optimal substructure:** the best plan for houses 0..i is either the best plan for 0..i-1, or the best plan for 0..i-2 plus house i. **Overlapping subproblems:** the same f(j) is needed by many larger calls; the table computes each one once.",
+   "rubric": [
+    "(1) greedy run: houses 1, 5, 7, 3 with total 22",
+    "(1) better solution {0, 2, 5, 7} = 25",
+    "(1) dp[i] defined precisely (best total using houses 0..i)",
+    "(2) recurrence dp[i] = max(dp[i-1], dp[i-2] + bonus[i]) with both choices explained",
+    "(1) base cases dp[0] and dp[1] correct",
+    "(1) fill order increasing i (dependencies already filled) and answer at dp[n-1]",
+    "(2) table 6 9 13 13 16 21 21 25 (one wrong cell: 1 point)",
+    "(1) answer 25 and houses {0, 2, 5, 7}",
+    "(1) O(n) time, O(n) space, O(1) space with two variables",
+    "(1) plain recursion exponential: Fibonacci-like T(n) = T(n-1) + T(n-2), recomputed subproblems",
+    "(1) optimal substructure and overlapping subproblems shown for this problem"
+   ]
+  },
+  {
+   "id": "mock2-q4",
+   "type": "analysis",
+   "difficulty": 2,
+   "source": "original",
+   "tags": [
+    "analysis",
+    "design",
+    "set",
+    "lower_bound",
+    "unordered_set",
+    "trees",
+    "hashing"
+   ],
+   "points": 12,
+   "prompt": "**Question 4 (design and analyze, 12 points)**\n\nA phone keyboard keeps a dictionary of **n** distinct lowercase words (each at most L characters, L a small constant, so treat one string comparison or one hash computation as O(1)). It must support, many times and in any order:\n\n- `contains(w)`: is w in the dictionary?\n- `add(w)`: insert a new word;\n- `complete(p)`: print, in **alphabetical order**, all **r** words that start with the prefix p.\n\nCompare three designs: (i) a sorted `std::vector<std::string>`, (ii) a `std::set<std::string>`, (iii) a `std::unordered_set<std::string>`. For each design give the tight cost of each of the three operations (average and worst case where they differ) with a short justification. Then choose the design you would use and explain exactly how `complete(p)` works in it (which member functions you call and when you stop).",
+   "answer": "| | contains(w) | add(w) | complete(p) |\n|---|---|---|---|\n| sorted vector | O(log n) binary search | O(n): O(log n) to find the spot, but `insert` shifts up to n elements | O(log n + r): `std::lower_bound(v.begin(), v.end(), p)` (random access, binary search) then walk forward r words |\n| std::set | O(log n) (balanced BST, height O(log n)) | O(log n) | O(log n + r): `s.lower_bound(p)` then `++it` r times (amortized O(1) each, O(r) total) |\n| unordered_set | O(1) average, O(n) worst (all keys in one bucket) | O(1) average (amortized over rehashing), O(n) worst | O(n + r log r): no order, so scan all n words to find the r matches, then sort them; O(n + r log r) even on average |\n\n**Choice: `std::set<std::string>`.** Every operation is O(log n) **worst case**, and `complete` is output-sensitive. How `complete(p)` works: `auto it = s.lower_bound(p);` gives the first word >= p in alphabetical order; every word starting with p comes right after it, consecutively, because words with prefix p sort together. Loop `while (it != s.end() && it->compare(0, p.size(), p) == 0)` (i.e. the word starts with p): print `*it`, `++it`. Stop at the first word that does not start with p (or at `end()`). Cost O(log n + r).\n\nWhy not the others: the sorted vector's `add` is O(n) because of shifting; the unordered_set's `complete` is O(n) because a hash table keeps no order. Note: you must call the **member** `s.lower_bound(p)`; `std::lower_bound(s.begin(), s.end(), p)` on set iterators is O(n) because set iterators are bidirectional, not random access. (Adding an unordered_set next to the set would make `contains` O(1) average, at the price of double memory; `add` stays O(log n).)",
+   "rubric": [
+    "(3) sorted vector: contains O(log n), add O(n) (shifting), complete O(log n + r)",
+    "(3) set: contains O(log n), add O(log n), complete O(log n + r)",
+    "(3) unordered_set: contains/add O(1) average and O(n) worst; complete O(n) (+ sorting the r matches)",
+    "(2) chooses set and explains complete(p): member lower_bound(p), iterate with ++it while the word starts with p, stop at the first non-match or end()",
+    "(1) justifies the choice against the others (vector add O(n) / unordered_set complete O(n)) or notes std::lower_bound on set iterators is O(n)"
+   ]
+  },
+  {
+   "id": "mock2-q5",
+   "type": "coding",
+   "difficulty": 2,
+   "source": "original",
+   "tags": [
+    "paths",
+    "dijkstra",
+    "priority_queue",
+    "multi-source",
+    "coding"
+   ],
+   "points": 14,
+   "prompt": "**Question 5 (coding, 14 points)**\n\nA city has n intersections numbered 0..n-1 and one-way streets: `adj[v]` holds a pair `{w, minutes}` for each street v -> w (minutes >= 0). Some intersections have a **fire station** (the vector `stations`: at least one, no duplicates). For every intersection compute the travel time from the **nearest** station, i.e. the minimum over all stations of the shortest-path time from that station; return -1 for an intersection that no station can reach.\n\nUse **Dijkstra's algorithm** with `std::priority_queue`, the way the professor's analysis describes it: no decreaseKey; push a new {dv, v} pair whenever dv improves, and skip a vertex that is already known when it is popped. Hint: one run of Dijkstra is enough.\n\nExample: streets 0->1 (4), 0->2 (9), 1->2 (3), 1->3 (12), 2->3 (6), 3->4 (1), 4->3 (1), 5->2 (2), 5->4 (7), 6->0 (1) with stations {0, 5} give {0, 4, 2, 8, 7, 0, -1}.\n\n```cpp\nstd::vector<int> nearestStation(const std::vector<std::vector<std::pair<int, int>>>& adj,\n                                const std::vector<int>& stations) {\n    // write code here\n}\n```\n\n(11 points for the code.) Then **(3 points)**: give the tight running time in terms of |V| and |E| and justify it. Why is your solution better than running Dijkstra once from each of the k stations, and what would that cost?",
+   "answer": "```cpp\nstd::vector<int> nearestStation(const std::vector<std::vector<std::pair<int, int>>>& adj,\n                                const std::vector<int>& stations) {\n    const int INF = std::numeric_limits<int>::max();\n    std::vector<int> dist(adj.size(), INF);\n    std::vector<bool> known(adj.size(), false);\n    typedef std::pair<int, int> DV;                                  // (dv, v)\n    std::priority_queue<DV, std::vector<DV>, std::greater<DV>> pq;   // min-heap on dv\n    for (int s : stations) {                                         // every station is a source\n        dist[s] = 0;\n        pq.push(DV(0, s));\n    }\n    while (!pq.empty()) {\n        int v = pq.top().second;\n        pq.pop();\n        if (known[v]) continue;                    // stale duplicate entry: skip it\n        known[v] = true;\n        for (const auto& e : adj[v]) {\n            int w = e.first, cost = e.second;\n            if (!known[w] && dist[v] + cost < dist[w]) {\n                dist[w] = dist[v] + cost;\n                pq.push(DV(dist[w], w));           // lazy insert instead of decreaseKey\n            }\n        }\n    }\n    for (int& d : dist)\n        if (d == INF) d = -1;\n    return dist;\n}\n```\n\n(Compiled with g++ -std=c++17 -Wall and tested on the example: output 0 4 2 8 7 0 -1.)\n\nIdea: start Dijkstra with **all stations** at distance 0 in the heap at once. This is exactly one Dijkstra run on a graph with an extra \"super source\" joined to every station by a 0-cost edge, so each dist[v] ends as the minimum over all stations.\n\n**Complexity: O(|E| log |V|).** Initialization O(|V|) (+ O(k) station pushes, k <= |V|). Each successful relaxation pushes one pair: at most |E| + k pushes, so the heap holds O(|E| + |V|) entries and there are at most that many pops; each push/pop is O(log(|E| + |V|)) = O(log |V|) (since |E| <= |V|^2). Every adjacency list is scanned once (when its vertex is declared known): O(|E|). Total O((|E| + |V|) log |V|), i.e. O(|E| log |V|) for a graph where every vertex has an edge.\n\nRunning Dijkstra separately from each of the k stations and taking the minimum costs **k x O(|E| log |V|) = O(k |E| log |V|)**, up to O(|V| |E| log |V|) when k is about |V|; the multi-source version does the work of a single run.",
+   "rubric": [
+    "(2) dist initialized to infinity and known to false; EVERY station gets dist 0 and is pushed",
+    "(2) min-heap declared correctly (greater<pair<int,int>> with dv first, or negated values)",
+    "(2) pop loop: top then pop, skip vertices already known, mark known",
+    "(3) relaxation: for each {w, cost}, if dist[v] + cost < dist[w], update dist[w] and push {dist[w], w}",
+    "(2) unreached vertices converted to -1 and the vector returned; compiles",
+    "(2) O(|E| log |V|) justified: O(|E|) pushes/pops at O(log |V|) each, adjacency lists scanned once",
+    "(1) k separate runs cost O(k |E| log |V|)"
+   ]
+  },
+  {
+   "id": "mock2-q6",
+   "type": "coding",
+   "difficulty": 2,
+   "source": "original",
+   "tags": [
+    "trees",
+    "bst",
+    "recursion",
+    "range query",
+    "coding"
+   ],
+   "points": 11,
+   "prompt": "**Question 6 (coding, 11 points)**\n\nA binary search tree of distinct integers uses the textbook node:\n\n```cpp\nstruct BinaryNode {\n    int element;\n    BinaryNode* left;\n    BinaryNode* right;\n};\n```\n\nWrite a **recursive** function that returns how many keys x in the tree satisfy lo <= x <= hi. It must **not** visit a subtree that cannot contain a key in the range.\n\nExample: the BST built by inserting 50, 30, 70, 20, 40, 60, 80, 35, 45, 65 and the range [33, 62] give 5 (35, 40, 45, 50, 60).\n\n```cpp\nint countInRange(BinaryNode* t, int lo, int hi) {\n    // write code here\n}\n```\n\na) **(8 points)** The code.\n\nb) **(3 points)** For a tree with n nodes and height h in which k keys lie in the range, give the tight running time of your function and justify it. What is it for an **AVL tree**? And for the BST built by inserting 1, 2, ..., n in increasing order, with the range [n - 10, n]?",
+   "answer": "**a)**\n```cpp\nstruct BinaryNode {\n    int element;\n    BinaryNode* left;\n    BinaryNode* right;\n};\n\nint countInRange(BinaryNode* t, int lo, int hi) {\n    if (t == nullptr)\n        return 0;\n    if (t->element < lo)                          // t and its whole left subtree are too small\n        return countInRange(t->right, lo, hi);\n    if (t->element > hi)                          // t and its whole right subtree are too big\n        return countInRange(t->left, lo, hi);\n    return 1 + countInRange(t->left, lo, hi) + countInRange(t->right, lo, hi);\n}\n```\n(Tested: the example gives 5; [0, 100] gives 10; [81, 90] gives 0; an empty tree gives 0.)\n\n**b)** **O(h + k).** The function visits every node that is in the range (k of them), and every other node it visits lies on the search path for lo or the search path for hi (it only follows one child at an out-of-range node), each at most h + 1 nodes. So O(k + 2(h + 1)) = O(h + k).\n- **AVL tree:** h = O(log n), so **O(log n + k)**.\n- **BST of 1..n inserted in order:** a chain to the right of height n - 1. For [n - 10, n] the function walks down from 1 past every node smaller than n - 10 (each one sends it to its right child): about n - 11 nodes, then counts the 11 in range: **O(n)** (here h = n - 1 and k = 11, so O(h + k) = O(n)). (Tested with n = 1000: all 1000 nodes visited.)",
+   "rubric": [
+    "(1) nullptr base case returns 0",
+    "(2) element < lo: recurse only into the right subtree",
+    "(2) element > hi: recurse only into the left subtree",
+    "(2) in range: 1 + count of left subtree + count of right subtree",
+    "(1) compiles, correct signature and return type",
+    "(1) O(h + k) with the reason (in-range nodes plus at most two root-to-leaf paths)",
+    "(1) AVL tree: O(log n + k)",
+    "(1) sorted-insert BST (chain): O(n)"
+   ]
+  },
+  {
+   "id": "mock2-q7",
+   "type": "knowledge",
+   "difficulty": 2,
+   "source": "original",
+   "tags": [
+    "complexity",
+    "mst",
+    "dp",
+    "trees",
+    "sorting",
+    "hashing",
+    "stl"
+   ],
+   "points": 12,
+   "prompt": "**Question 7 (complexity, 2 points each, 12 points)**\n\nGive the tight big-O bound(s) for each, with a one-sentence justification (1 point for the bound(s), 1 point for the justification). Graph bounds in terms of |V| and |E|.\n\na) Prim's algorithm with a binary heap (lazy inserts, no decreaseKey) on a graph stored as adjacency lists.\n\nb) Computing the N-th Fibonacci number (i) by the plain recursive function of Figure 10.40, (ii) with the loop of Figure 10.41 that keeps only the last two values. Give the time of each and the extra space of (ii).\n\nc) For a `std::set<int> s` of n elements: (i) `s.lower_bound(x)`, (ii) `std::lower_bound(s.begin(), s.end(), x)`.\n\nd) Quickselect (textbook, median-of-3) for the k-th smallest of n elements: average and worst case.\n\ne) Inserting one element into an AVL tree of n nodes: running time, and the maximum number of rotations (single or double) one insertion can need.\n\nf) `find` in a separate-chaining hash table with n elements and TableSize M, average and worst case (express the average in terms of the load factor).",
+   "answer": "**a)** **O(|E| log |V|)**: at most O(|E|) pushes (one per dv improvement) and O(|E|) pops, each O(log |E|) = O(log |V|); each adjacency list is scanned once.\n\n**b)** (i) **Exponential**, Theta(F(N)), about O(1.62^N): each call makes two recursive calls and the same values are recomputed again and again (the running time satisfies the Fibonacci recurrence itself). (ii) **O(N)** time with **O(1)** extra space: one pass from 2 to N, each step adds the last two values.\n\n**c)** (i) **O(log n)**: the member function walks down the balanced red-black tree. (ii) **O(n)**: set iterators are bidirectional, so the generic algorithm must step one element at a time (it makes O(log n) comparisons but O(n) iterator increments).\n\n**d)** **Average O(n)**: partition is O(n) and it recurses into only one side, n + n/2 + n/4 + ... < 2n. **Worst O(n^2)**: if every pivot is near the min or max, each partition removes only a constant number of elements: n + (n-1) + ... = Theta(n^2).\n\n**e)** **O(log n)**: walk down a tree of height O(log n), then check balance on the way back up. **At most one** rotation (single or double) per insertion: it restores the subtree's height to what it was before the insertion, so no ancestor is unbalanced.\n\n**f)** **Average O(1 + lambda)** with lambda = n/M (O(1) when the textbook keeps lambda <= 1): hash to a bucket and scan a list of average length lambda. **Worst O(n)**: all n keys in one list.",
+   "rubric": [
+    "(2) a) O(|E| log |V|) with heap operations per edge and log |E| = O(log |V|)",
+    "(2) b) recursion exponential (recomputation), loop O(N) time with O(1) space",
+    "(2) c) member lower_bound O(log n); std::lower_bound on set iterators O(n) (bidirectional iterators)",
+    "(2) d) average O(n) (one side, geometric sum), worst O(n^2) (bad pivots)",
+    "(2) e) O(log n) and at most one (single or double) rotation, with the reason",
+    "(2) f) average O(1 + lambda) (O(1) for lambda <= 1), worst O(n)"
+   ]
+  },
+  {
+   "id": "mock2-q8",
+   "type": "knowledge",
+   "difficulty": 2,
+   "source": "original",
+   "tags": [
+    "short answer",
+    "npc",
+    "vertex cover",
+    "heaps",
+    "splay",
+    "sorting",
+    "stl"
+   ],
+   "points": 16,
+   "prompt": "**Question 8 (short answers, 16 points)**\n\nAnswer each part in two to four sentences.\n\na) **(4 points)** Describe the **2-approximation algorithm for vertex cover** from the slides, and prove that the cover it returns is at most twice the size of a minimum vertex cover.\n\nb) **(3 points)** Why is buildHeap (n/2 percolateDowns) O(n) and not O(n log n), even though one percolateDown can cost O(log n)?\n\nc) **(3 points)** What does it mean that splay-tree operations take **amortized** O(log n) time? How is that different from saying they take O(log n) on **average**?\n\nd) **(3 points)** In the textbook's partitioning (Section 7.7.2), why do i and j **stop** on elements equal to the pivot instead of skipping them? What would happen on an array whose elements are all equal if they did not stop?\n\ne) **(3 points)** Why can't you call `std::sort` on a `std::list`? What do you use instead, and what is its running time?",
+   "answer": "**a)** Algorithm: while some edge (u, v) is still uncovered, pick it, add **both** u and v to the cover, and remove every edge touching u or v. **Proof of the factor 2:** the picked edges share no endpoints (once an edge is picked, all edges touching its endpoints are removed), so they form a matching of, say, m edges. Any vertex cover, including a minimum one (OPT), must contain at least one endpoint of each picked edge, and no single vertex covers two of them, so |OPT| >= m. Our cover has exactly 2m vertices <= 2|OPT|.\n\n**b)** percolateDown(i) costs O(height of node i), not O(log n) for every node. Half the nodes are leaves (height 0, never called), a quarter have height 1, an eighth height 2, and so on. The sum of the heights of all nodes of a complete tree is less than n (Theorem 6.1: 2^(h+1) - 1 - (h + 1)), so buildHeap is O(n).\n\n**c)** Amortized O(log n): **any sequence** of M operations costs O(M log n) in total, so the average per operation over the sequence is O(log n), guaranteed for every sequence, even though a single operation may cost O(n). Average-case O(log n) is an expectation over **random inputs**: some bad inputs can be slower and nothing is guaranteed for them. Amortized bounds involve no probability.\n\n**d)** Stopping on equal keys swaps equal elements, which keeps i and j moving toward the middle so they meet near the center: on all-equal input every partition splits the array in half, giving O(n log n). If they skipped equal keys, i would run all the way to the right end, so the pivot would end at one end of the subarray: splits of size n-1 and 0 at every level, **O(n^2)**.\n\n**e)** `std::sort` needs **random-access iterators** (it jumps to positions such as the middle, and computes `last - first`), but `std::list` provides only **bidirectional** iterators, so the call does not compile. Use the member function **`lst.sort()`**, a mergesort-style sort that relinks nodes: **O(n log n)**.",
+   "rubric": [
+    "(2) a) algorithm: pick an uncovered edge, add BOTH endpoints, remove all edges they cover, repeat",
+    "(2) a) proof: picked edges are disjoint (a matching of m edges), OPT >= m, cover = 2m <= 2 OPT",
+    "(1) b) percolateDown(i) costs the height of i, not log n for every node",
+    "(2) b) most nodes are near the bottom; sum of heights < n so O(n)",
+    "(2) c) amortized = total over ANY sequence of M operations is O(M log n) (single op can be O(n))",
+    "(1) c) average case = expectation over random inputs, no guarantee per sequence",
+    "(1) d) stopping on equal keys keeps the split balanced (O(n log n) on all-equal input)",
+    "(2) d) skipping equal keys makes i run to the end: n-1/0 splits, O(n^2)",
+    "(2) e) std::sort requires random-access iterators; list iterators are bidirectional",
+    "(1) e) use list::sort(), O(n log n)"
+   ]
+  }
+ ]
+}

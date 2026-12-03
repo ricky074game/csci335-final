@@ -1,0 +1,1437 @@
+{
+  "topic": "trees",
+  "title": "AVL Trees (from Exam 1)",
+  "questions": [
+    {
+      "id": "avl-001",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "exam-sample",
+      "tags": [
+        "avl",
+        "insertion",
+        "right-right",
+        "single",
+        "exam-sample",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Insert **25** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `38(5(1,22(12,31)),56(,79))`\n\n```\n           38\n       /      \\\n  5            56\n /   \\            \\\n1     22          79\n      /  \\\n    12   31\n```\n\n(This is sample question 2 / Homework 3 Part 2; the original gives the tree as a picture.)",
+      "answer": "**25** is inserted as the left child of 31.\n\n**Nodes checked for balance, in order:** 31, 22, 5, 38.\n\n- 31: left height 0, right height -1 -> balanced (height updated to 1).\n- 22: left height 0, right height 1 -> balanced (height updated to 2).\n- 5: left height 0, right height 2 -> differ by 2, **imbalanced** (lowest imbalanced node).\n- 38: balanced; its height is unchanged by the insertion (the rotation restored the subtree's old height), so nothing more happens above.\n\n**Node to rebalance: 5.** **Right-right** imbalance at 5: the new key went into the right subtree of 5's right child. Fix: single counter-clockwise rotation (`rotateWithRightChild`) with k1 = 5, k2 = 22. 22 moves up to 5's old place, 5 becomes 22's left child, and 22's old left subtree (the subtree rooted at 12) becomes 5's new right subtree. New subtree root: 22.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `38(22(5(1,12),31(25,)),56(,79))`\n\n```\n               38\n           /      \\\n      22           56\n    /     \\           \\\n  5        31         79\n /  \\      /\n1   12   25\n```\n\n**Notes (from the HW3 solution):**\n- 31 technically can't be imbalanced, because an insertion into a balanced AVL tree can't make the new leaf's immediate parent imbalanced, but we do need to update 31's height.\n- Once we rebalance a node after an insertion, every node above it is both balanced and needs no height update, so `insert` could stop at that point. The textbook version (`balance` called on every node of the path) just keeps checking until the root.",
+      "rubric": [
+        "Places 25 as the left child of 31",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 31, 22, 5, 38",
+        "Identifies 5 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: right-right (single counter-clockwise rotation, rotateWithRightChild)",
+        "Final tree is correct: 38(22(5(1,12),31(25,)),56(,79))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-002",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "exam-sample",
+      "tags": [
+        "avl",
+        "debugging",
+        "double-rotation",
+        "exam-sample",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "What is wrong with the following code that attempts to implement a double rotation as pictured in the diagram (textbook Fig. 4.45)? Explain **exactly** what problems it will cause.\n\n```\n          k3                              k2\n         /  \\                           /    \\\n       k1    D          -->           k1      k3\n      /  \\                           /  \\    /  \\\n     A    k2                        A    B  C    D\n         /  \\\n        B    C\n```\n\n```cpp\nvoid doubleWithLeftChild( AvlNode * & k3 )\n{\n    AvlNode *k1 = k3->left;\n    AvlNode *k2 = k1->right;\n    k1->right = k2->left;\n    k2->left = k1;\n    k2->right = k3;\n    k3->left = k2->right;\n    k1->height = max( height( k1->left ), height( k1->right ) ) + 1;\n    k3->height = max( height( k3->left ), height( k3->right ) ) + 1;\n    k2->height = max( k1->height, k3->height) + 1;\n    k3 = k2;\n}\n```",
+      "answer": "**Short answer (the professor's):** problems include losing the pointer to subtree C, which is a problem in itself and also causes a memory leak, and also k3 becomes its own left child.\n\n**Line-by-line trace** (start: `k3->left == k1`, `k1->right == k2`, `k2->left == B`, `k2->right == C`):\n\n| statement | effect |\n|---|---|\n| `k1->right = k2->left;` | k1's right subtree is now B. Correct. |\n| `k2->left = k1;` | k2's left child is k1 (with A and B). Correct. |\n| `k2->right = k3;` | **Overwrites `k2->right`, the only pointer to C.** C is now unreachable. |\n| `k3->left = k2->right;` | `k2->right` is now `k3` itself, so this sets **`k3->left = k3`**: k3 is its own left child (a cycle). It should have been C. |\n\n**Consequences**\n1. **Subtree C is lost.** Every key in C vanishes from the tree (`contains` returns false for them, the node count is wrong), and since nothing points to those nodes any more they are never deleted: a **memory leak**.\n2. **k3 is its own left child**, so the tree contains a cycle. Any operation that goes left from k3 (contains, insert, findMin, printTree, `makeEmpty`/the destructor) recurses/loops forever (stack overflow or an infinite loop). The destructor/`makeEmpty` is no exception: it recurses into `t->left` (which is `t` itself) before it ever reaches `delete t`, so it never terminates either.\n3. The height computation is wrong too: `height(k3->left)` is k3's own (stale) height, so k3's new height = max(old height of k3, height(D)) + 1 is too large, and k2's height inherits the error.\n4. The final shape is also not the one in the diagram (C should be k3's left child).\n\n**Fix:** save/relink C *before* overwriting `k2->right`, i.e. perform `k3->left = k2->right;` before `k2->right = k3;` (the HW4 answer):\n```cpp\nk1->right = k2->left;\nk3->left  = k2->right;   // C goes to k3 BEFORE k2->right is reused\nk2->left  = k1;\nk2->right = k3;\n```\nThe three height updates (k1, k3, then k2 from them) and `k3 = k2;` are already in the correct order.",
+      "rubric": [
+        "Identifies that `k2->right = k3` overwrites the pointer to subtree C before it is saved (C is lost)",
+        "States the memory leak consequence (C's nodes are unreachable and never freed)",
+        "Identifies that `k3->left = k2->right` then makes k3 its own left child (cycle / infinite loop or recursion)",
+        "Mentions that the keys in C disappear from the tree (BST broken / contains fails) or that heights become wrong",
+        "Gives the fix: assign `k3->left = k2->right` before `k2->right = k3`"
+      ]
+    },
+    {
+      "id": "avl-003",
+      "type": "proof",
+      "difficulty": 1,
+      "source": "exam-sample",
+      "tags": [
+        "avl",
+        "min-nodes",
+        "recurrence",
+        "exam-sample",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "What is the size of the smallest AVL tree of height 6? Explain your answer and show your work.",
+      "answer": "A minimal AVL tree of height 6 has minimal AVL trees of heights 5 and 4 as its left and right subtrees (in either order): one subtree must have height 5 (so that the whole tree has height 6), and to use as few nodes as possible the other should be as short as the AVL balance condition allows, namely height 4 (a height-3 sibling would differ by 2), and each subtree should itself be minimal.\n\nLet S(h) be the minimum number of nodes of an AVL tree of height h. Then\n\n**S(h) = S(h-1) + S(h-2) + 1**\n\nwhere the +1 is the root. Base cases: S(0) = 1 (a single node) and S(1) = 2 (a root with one child).\n\nS(2) = 2 + 1 + 1 = 4, S(3) = 4 + 2 + 1 = 7, S(4) = 7 + 4 + 1 = 12, S(5) = 12 + 7 + 1 = 20, **S(6) = 20 + 12 + 1 = 33**.\n\n| h | S(h) |\n|---|---|\n| 0 | 1 |\n| 1 | 2 |\n| 2 | 4 |\n| 3 | 7 |\n| 4 | 12 |\n| 5 | 20 |\n| 6 | 33 |\n| 7 | 54 |\n| 8 | 88 |\n\n(The empty tree has height -1, so S(-1) = 0 and S(1) = S(0) + S(-1) + 1 = 2 also follows from the recurrence.)",
+      "rubric": [
+        "States that the root's subtrees are minimal AVL trees of heights h-1 and h-2 (5 and 4)",
+        "Writes the recurrence S(h) = S(h-1) + S(h-2) + 1 and explains the +1 as the root",
+        "Gives the base cases S(0) = 1 and S(1) = 2",
+        "Computes S(2)..S(5) = 4, 7, 12, 20 correctly",
+        "Final answer S(6) = 33"
+      ]
+    },
+    {
+      "id": "avl-004",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "hw3",
+      "tags": [
+        "avl",
+        "textbook-4.19",
+        "build-sequence",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "(Textbook 4.19, HW3) Show the result of inserting 2, 1, 4, 5, 9, 3, 6, 7 into an initially empty AVL tree. Show the tree after every insertion that causes a rotation, naming the node that is rebalanced and the rotation type, and give the final tree.",
+      "answer": "**insert 2** - first node, it becomes the root.\n\n`2`\n\n**insert 1** - checked 2; no rotation.\n\n`2(1,)`\n\n```\n  2\n /\n1\n```\n\n**insert 4** - checked 2; no rotation.\n\n`2(1,4)`\n\n```\n  2\n / \\\n1   4\n```\n\n**insert 5** - checked 4, 2; no rotation.\n\n`2(1,4(,5))`\n\n```\n  2\n /  \\\n1     4\n       \\\n        5\n```\n\n**insert 9** - checked 5, 4, 2; rotation at **4**: right-right (single counter-clockwise rotation, rotateWithRightChild).\n\n`2(1,5(4,9))`\n\n```\n  2\n /  \\\n1     5\n     / \\\n    4   9\n```\n\n**insert 3** - checked 4, 5, 2; rotation at **2**: right-left (double rotation, doubleWithRightChild).\n\n`4(2(1,3),5(,9))`\n\n```\n      4\n    /   \\\n  2       5\n / \\       \\\n1   3       9\n```\n\n**insert 6** - checked 9, 5, 4; rotation at **5**: right-left (double rotation, doubleWithRightChild).\n\n`4(2(1,3),6(5,9))`\n\n```\n      4\n    /   \\\n  2       6\n / \\     / \\\n1   3   5   9\n```\n\n**insert 7** - checked 9, 6, 4; no rotation.\n\n`4(2(1,3),6(5,9(7,)))`\n\n```\n      4\n    /   \\\n  2       6\n / \\     /  \\\n1   3   5     9\n             /\n            7\n```\n\nLook at the two interesting steps: inserting **3** goes into the left subtree of 4, which is the right child of 2, so the imbalance at 2 is a right-left (inside) case and needs a **double** rotation (k1 = 2, k3 = 5, k2 = 4); inserting 6 is again right-left at 5 (k1 = 5, k3 = 9, k2 = 6). Inserting 7 needs no rotation.",
+      "rubric": [
+        "Insert 9: rotation at 4, right-right (single counter-clockwise); tree 2(1,5(4,9))",
+        "Insert 3: rotation at 2, right-left (double); tree 4(2(1,3),5(,9))",
+        "Insert 6: rotation at 5, right-left (double); tree 4(2(1,3),6(5,9))",
+        "Inserts of 2, 1, 4, 5 and 7 cause no rotation",
+        "Final tree 4(2(1,3),6(5,9(7,))) drawn correctly"
+      ]
+    },
+    {
+      "id": "avl-005",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "hw3",
+      "tags": [
+        "avl",
+        "textbook-4.22",
+        "verify-avl",
+        "linear-time",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "(Textbook 4.22, HW3) Design a linear-time algorithm that verifies that the height information in an AVL tree is correctly maintained and that the balance property is in order. Describe it and then write it in C++ for the textbook's `AvlNode` (fields `element`, `left`, `right`, `height`; `height(t)` returns -1 for `nullptr`).",
+      "answer": "**Idea (HW3 solution):** for each node check (1) its stored height is exactly 1 more than the maximum of its children's heights, and (2) its children's heights differ by at most 1. If you only need to know whether there is an error somewhere, the order in which nodes are checked does not matter. If you also want to *fix* errors (recalculate heights), you must go **bottom-up**: make the recursive calls on both children *before* computing/checking the node itself (a postorder traversal).\n\nEach node is visited once with O(1) work, so the algorithm is **O(N)**.\n\n```cpp\n// Returns true iff every node in the subtree rooted at t stores the correct height\n// and satisfies the AVL balance condition.  trueHeight is set to the real height of t.\nbool verifyAvl( const AvlNode *t, int & trueHeight )\n{\n    if( t == nullptr )\n    {\n        trueHeight = -1;                       // height of an empty tree\n        return true;\n    }\n\n    int hl, hr;\n    if( !verifyAvl( t->left, hl ) || !verifyAvl( t->right, hr ) )   // children first (postorder)\n        return false;\n\n    if( t->height != max( hl, hr ) + 1 )       // stored height is wrong\n        return false;\n    if( hl - hr > 1 || hr - hl > 1 )           // balance property violated\n        return false;\n\n    trueHeight = t->height;\n    return true;\n}\n\nbool verifyAvl( const AvlNode *root )\n{\n    int h;\n    return verifyAvl( root, h );\n}\n```\nBecause the children are verified first, `hl` and `hr` are trustworthy when the parent is checked. (If you also wanted to confirm the BST ordering, pass `lo`/`hi` bounds down as in the `isBST` problem; 4.22 does not ask for it.)\n\n**Trap:** calling a recursive `computeHeight(t->left)` at *every* node to recompute heights makes the algorithm O(N^2) in the worst case (O(N log N) on a balanced tree); the single postorder pass above avoids that.",
+      "rubric": [
+        "Checks that each node's stored height equals max(children heights) + 1",
+        "Checks that each node's children heights differ by at most 1",
+        "Handles nullptr with height -1",
+        "Uses a postorder (children first) traversal / bottom-up if heights are to be fixed",
+        "States O(N) because each node is visited once with constant work"
+      ]
+    },
+    {
+      "id": "avl-006",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "hw3",
+      "tags": [
+        "avl",
+        "textbook-4.23",
+        "nonrecursive-insert",
+        "stack",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "(Textbook 4.23, HW3) Write a nonrecursive function to insert into an AVL tree. Use the same conventions as the textbook's recursive `insert( const Comparable & x, AvlNode * & t )` and its `balance( AvlNode * & t )`, and a `std::stack` to remember the path. Then explain what is wrong with the following attempt from the official solution sketch:\n\n```cpp\nvoid insert( const Comparable & x, AvlNode * & t ){\n    stack<AvlNode*> path;\n    while (t!=nullptr){\n        path.push(t);\n        if (x < t->element)       t = t->left;\n        else if (x > t->element)  t = t->right;\n        else return;\n    }\n    t = new AvlNode{ x, nullptr, nullptr };\n    while (!path.empty()){\n        balance(path->top);\n        path.pop();\n    }\n}\n```",
+      "answer": "**What the official solution intends:** (1) walk down like `contains`, pushing every node on the path onto a stack; (2) attach the new leaf; (3) pop the stack and call `balance` on each node, bottom-up, from the new leaf's parent to the root (the same order as the recursive version's unwinding).\n\n**Problems with the sketch as literally written** (the idea is right; these are implementation slips):\n1. `path->top` should be **`path.top()`**: `top` is a member function of the stack, called with `.` and parentheses.\n2. `t` is a *reference parameter* bound to the caller's pointer (e.g. `root`). `t = t->left` therefore **moves the caller's root pointer** down the tree; the final `t = new AvlNode{...}` then makes `root` point at the new leaf and the whole tree is lost. We must walk with a *separate* variable that is a reference/pointer *into the tree's links* (an `AvlNode **`), never reassign `t` itself.\n3. `stack<AvlNode*>` stores copies of the node pointers, and `balance(path.top())` binds its `AvlNode * &` parameter to the stack's copy. A rotation then changes only that copy: **the parent's `left`/`right` field (or `root`) is never updated**, so after a rotation the parent still points at the old subtree root and part of the tree becomes unreachable (the same \"forgot to relink the parent\" bug the book warns about on p.148). The stack must hold pointers to the *links* (`AvlNode **`), so `balance( *path.top() )` operates on the real link in the tree.\n\n**A correct version**\n```cpp\nvoid insert( const Comparable & x, AvlNode * & t )\n{\n    stack<AvlNode **> path;      // addresses of the links (root / some node's left / right) on the search path\n    AvlNode **link = &t;         // t is a reference to the real root pointer; do NOT assign to t itself\n\n    // 1. find where x goes, remembering every link we pass through\n    while( *link != nullptr )\n    {\n        path.push( link );\n        if( x < (*link)->element )\n            link = &( (*link)->left );\n        else if( (*link)->element < x )\n            link = &( (*link)->right );\n        else\n            return;              // duplicate: nothing inserted, nothing to rebalance\n    }\n\n    // 2. *link is the nullptr link where x belongs: attach the new leaf\n    *link = new AvlNode{ x, nullptr, nullptr };\n\n    // 3. rebalance from the new leaf's parent up to the root\n    while( !path.empty( ) )\n    {\n        balance( *path.top( ) ); // *path.top() IS the real link, so rotations re-link the parent correctly\n        path.pop( );\n    }\n}\n```\nTime O(log N), extra space O(log N) for the stack. (Optimization, not required: since one rotation always suffices for an insertion, you may stop the loop right after the first node that is rebalanced, or as soon as a node's height did not change.)",
+      "rubric": [
+        "Walks down from the root without modifying the reference parameter t (uses a separate pointer / pointer-to-pointer)",
+        "Pushes the nodes (or links) on the search path on a stack and returns without inserting on a duplicate",
+        "Attaches the new node at the null link and then pops the stack calling balance bottom-up (parent of new leaf first, root last)",
+        "Ensures balance() changes the real link in the tree (stack of AvlNode** or relinking the parent), not a copy",
+        "Notes `path->top` should be `path.top()` and that t must not be reassigned (it aliases the root)"
+      ]
+    },
+    {
+      "id": "avl-007",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "hw4",
+      "tags": [
+        "avl",
+        "double-rotation",
+        "efficient",
+        "hw4-q3",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(HW4 Q3) Write code to perform a double rotation (`doubleWithLeftChild`, textbook Fig. 4.45: k3's left child k1 has a right child k2) **efficiently**: without breaking it into two single rotations and avoiding redundant steps. The single rotation `rotateWithLeftChild` is on p.156:\n\n```cpp\nvoid rotateWithLeftChild( AvlNode * & k2 )\n{\n    AvlNode *k1 = k2->left;\n    k2->left = k1->right;\n    k1->right = k2;\n    k2->height = max( height( k2->left ), height( k2->right ) ) + 1;\n    k1->height = max( height( k1->left ), k2->height ) + 1;\n    k2 = k1;\n}\n```",
+      "answer": "```cpp\nvoid doubleWithLeftChild( AvlNode * & k3 )\n{\n    AvlNode *k1 = k3->left;\n    AvlNode *k2 = k1->right;\n    k1->right = k2->left;      // B becomes k1's right subtree\n    k3->left  = k2->right;     // C becomes k3's left subtree  (must happen BEFORE k2->right = k3)\n    k2->left  = k1;\n    k2->right = k3;\n    k1->height = max( height( k1->left ), height( k1->right ) ) + 1;\n    k3->height = max( height( k3->left ), height( k3->right ) ) + 1;\n    k2->height = max( k1->height, k3->height ) + 1;\n    k3 = k2;                   // k2 is the new root of this subtree (k3 is a reference to the parent's link)\n}\n```\nResult (Fig. 4.45): k2 on top, k1 (A, B) on its left, k3 (C, D) on its right.\n\n**Why it is more efficient:** the version built from two single rotations (`rotateWithRightChild( k3->left ); rotateWithLeftChild( k3 );`) writes `k3->left = k2` and then immediately overwrites it, computes k2's height twice (the first value is thrown away) and does about 6 pointer assignments and 4 height computations. The direct version does 5 pointer assignments (k1->right, k3->left, k2->left, k2->right, k3) and 3 height computations, each node's height computed exactly once, children before parents (k1 and k3 first, then k2 from them).",
+      "rubric": [
+        "k1 = k3->left and k2 = k1->right",
+        "k1->right = k2->left (B) and k3->left = k2->right (C)",
+        "C is relinked to k3 before k2->right is overwritten with k3 (no lost subtree / no cycle)",
+        "k2->left = k1 and k2->right = k3, and k3 = k2 through the reference parameter",
+        "Heights: k1 and k3 from their children, then k2 from k1 and k3 (children before parent), each computed once"
+      ]
+    },
+    {
+      "id": "avl-008",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "hw4",
+      "tags": [
+        "avl",
+        "remove",
+        "hw4-q4",
+        "commenting-code",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "(HW4 Q4) Extensively comment the following `remove` function (textbook p.157, Fig. 4.47), explaining the purpose of each piece of code at a high level and how it fits in with the rest of the AVL tree implementation.\n\n```cpp\nvoid remove( const Comparable & x, AvlNode * & t )\n{\n    if( t == nullptr )\n        return;\n\n    if( x < t->element )\n        remove( x, t->left );\n    else if( t->element < x )\n        remove( x, t->right );\n    else if( t->left != nullptr && t->right != nullptr )\n    {\n        t->element = findMin( t->right )->element;\n        remove( t->element, t->right );\n    }\n    else\n    {\n        AvlNode *oldNode = t;\n        t = ( t->left != nullptr ) ? t->left : t->right;\n        delete oldNode;\n    }\n\n    balance( t );\n}\n```",
+      "answer": "```cpp\n// Removes x from the subtree whose root LINK is t.  The parameter is AvlNode * & (a reference to the\n// pointer): t is the actual parent->left / parent->right / root field, so assigning to t re-links the parent.\nvoid remove( const Comparable & x, AvlNode * & t )\n{\n    // BASE CASE: empty subtree => x is not in the tree, nothing to do.  We return WITHOUT calling balance:\n    // nothing changed here, and balance( nullptr ) would be a no-op anyway.\n    if( t == nullptr )\n        return;\n\n    // SEARCH (same as an ordinary BST): go left if x is smaller, right if larger.  The recursion\n    // remembers the path, so the \"balance( t )\" below will run on EVERY node of the path, bottom-up.\n    if( x < t->element )\n        remove( x, t->left );\n    else if( t->element < x )\n        remove( x, t->right );\n\n    // FOUND x, node has TWO children: it cannot simply be unlinked.  Overwrite its element with the\n    // smallest element of its right subtree (the inorder successor), which keeps the BST ordering...\n    else if( t->left != nullptr && t->right != nullptr )\n    {\n        t->element = findMin( t->right )->element;\n        // ...then remove that successor value from the right subtree.  The successor node has no left\n        // child, so this second removal is one of the easy cases below.  Because it is a recursive call,\n        // every node from the successor's ORIGINAL position up to t->right is rebalanced on the way back,\n        // and then control returns here so t itself is rebalanced too.\n        remove( t->element, t->right );\n    }\n\n    // FOUND x, node has 0 or 1 children: splice it out.  If the left child exists it replaces the node,\n    // otherwise the right child does (which is nullptr for a leaf).  Writing to t re-links the parent.\n    else\n    {\n        AvlNode *oldNode = t;                            // remember the node so it can be freed\n        t = ( t->left != nullptr ) ? t->left : t->right; // parent now points to the child (or nullptr)\n        delete oldNode;                                  // free the removed node (no memory leak)\n    }\n\n    // REBALANCE: the only addition compared with the plain BST removal of Fig. 4.26.  Reached for every\n    // node on the path back to the root (and also right after the splice, with t = the replacement child,\n    // where it just recomputes an already-correct height).  balance() re-computes t's height and, if the\n    // left/right subtree heights differ by more than ALLOWED_IMBALANCE (1), performs a single or double\n    // rotation.  The \">=\" tie rule in balance() makes it choose a single rotation when the taller child\n    // is perfectly balanced, which can happen after a deletion (but never after an insertion).\n    // A deletion can make a subtree one level shorter, so rotations may be needed at several levels\n    // (unlike insertion, where one rotation suffices).\n    balance( t );\n}\n```\n**How it fits in:** `remove` is the AVL version of the BST deletion of Fig. 4.26 plus a final `balance( t )`, exactly as `insert` is the BST insertion plus `balance( t )`. `balance` (Fig. 4.42) uses `height()` (Fig. 4.41, -1 for nullptr) and the rotation routines (`rotateWithLeftChild`, `rotateWithRightChild`, `doubleWith...`, which are what keep the BST ordering while changing the shape), and it keeps the stored `height` field of every touched node correct. Deletion of a node with two children therefore rebalances starting from the original position of the successor, not from the deleted node's position. The code is inefficient only in that it walks the right subtree twice (`findMin`, then `remove`); a `removeMin` would fix that.",
+      "rubric": [
+        "Explains that t is a reference to the parent's link so assignments re-link the tree",
+        "Explains the nullptr base case (not found, nothing to do)",
+        "Explains the BST search/recursion that also records the path for rebalancing",
+        "Explains the two-children case: copy the min of the right subtree, then remove it from the right subtree (it has no left child)",
+        "Explains the 0/1-child case: splice out with the child (or nullptr), then delete oldNode",
+        "Explains that balance(t) is called on every node on the way back up and what it does (update height, rotate if imbalance > 1); may rotate at several levels",
+        "Relates remove to insert/balance/rotations/height() in the rest of the implementation"
+      ]
+    },
+    {
+      "id": "avl-009",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "avl",
+        "height-bound",
+        "min-nodes",
+        "slides-table",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(From the \"Self Balancing Trees\" slides.) The minimum number of nodes S(h) of an AVL tree of height h is: S(0..15) = 1, 2, 4, 7, 12, 20, 33, 54, 88, 143, 232, 376, 609, 986, 1596, 2583, and the maximum number of nodes is 2^(h+1) - 1. Give the **minimum and maximum possible height** of an AVL tree with **N = 100, 300, 1000 and 3000** nodes, and explain how you get them.",
+      "answer": "- **Minimum height** comes from the *maximum* nodes per height: an AVL tree of height h has at most 2^(h+1) - 1 nodes, so we need the smallest h with 2^(h+1) - 1 >= N (the tree is as full as possible).\n- **Maximum height** comes from the *minimum* nodes per height: an AVL tree of height h has at least S(h) nodes, so N >= S(h); we want the largest h with S(h) <= N (the tree is as sparse as the balance condition allows).\n\n| N | min height (2^(h+1)-1 >= N) | max height (S(h) <= N) |\n|---|---|---|\n| 100 | h = 6 (127 >= 100, but 63 < 100) | h = 8 (S(8) = 88 <= 100 < S(9) = 143) |\n| 300 | h = 8 (511 >= 300, but 255 < 300) | h = 10 (S(10) = 232 <= 300 < S(11) = 376) |\n| 1000 | h = 9 (1023 >= 1000) | h = 13 (S(13) = 986 <= 1000 < S(14) = 1596) |\n| 3000 | h = 11 (4095 >= 3000, but 2047 < 3000) | h = 15 (S(15) = 2583 <= 3000 < S(16) = 4180) |\n\nThese match the slide: (6, 8), (8, 10), (9, 13), (11, 15). Even in the worst case the height is only about 1.4x the best possible, which is why all AVL operations are O(log N).",
+      "rubric": [
+        "Uses 2^(h+1) - 1 >= N for the minimum height and S(h) <= N for the maximum height (right direction)",
+        "N = 100: min 6, max 8",
+        "N = 300: min 8, max 10",
+        "N = 1000: min 9, max 13",
+        "N = 3000: min 11, max 15"
+      ]
+    },
+    {
+      "id": "avl-010",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "avl",
+        "height-bound",
+        "why-O-log-n",
+        "slides",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(From the slides.) What can we say about the relation between the size (number of nodes) and height of an AVL tree? Why do we specifically care that an AVL tree of a given height has a **minimum** size? Technically we would be more interested in the **maximum height** of an AVL tree of a given size: why? How does this prove that AVL lookup, insertion and deletion are O(log N) in the worst case?",
+      "answer": "- **Relation:** for height h, the number of nodes N satisfies S(h) <= N <= 2^(h+1) - 1, where S(h) = S(h-1) + S(h-2) + 1 (S(0) = 1, S(1) = 2) is the size of the *sparsest* AVL tree (roughly Fibonacci-like, S(h) grows like 1.618^h).\n- **Why the minimum size matters:** the operations cost O(height). We need to know how *tall* a tree with N nodes can get. A tree of height h has *at least* S(h) nodes, so if S(h) grows exponentially in h, then N >= S(h) forces h to be only logarithmic in N: the minimum size for a height is exactly what bounds the height from above.\n- **Why max height for a given size:** in practice we are given N (the number of items stored) and want the worst-case running time as a function of N, i.e. the largest height any N-node AVL tree can have. Inverting \"height h needs at least S(h) nodes\" gives \"N nodes can reach height at most max{h : S(h) <= N}\".\n- **Conclusion:** S(h) >= 2^(h/2), so h <= 2 log2 N; more precisely h <= about 1.44 log2(N+2) - 1.328 (book), and in practice just a bit more than log2 N. Since contains/insert/remove do O(1) work per level plus the rebalancing along one root-to-leaf path, each is O(log N) in the worst case (not just on average, unlike a plain BST).",
+      "rubric": [
+        "States S(h) <= N <= 2^(h+1) - 1 and the recurrence for S(h)",
+        "Explains that a minimum size per height bounds the height from above (the tree cannot be too tall for N nodes)",
+        "Explains that the maximum height for a given N is what determines the worst-case running time",
+        "Concludes height is O(log N) hence the operations are O(log N) worst case"
+      ]
+    },
+    {
+      "id": "avl-011",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "avl",
+        "insertion",
+        "deletion",
+        "rotations",
+        "slides",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(From the slides.) After an insertion or a deletion in an AVL tree, **where** can imbalances occur and **by how much**? How many rotations (single or double) may an insertion need? How many may a deletion need? For a deletion of a node with **two** children, where does rebalancing start?",
+      "answer": "- **Where:** only on the path from the inserted/deleted position back up to the root, because only those nodes have a subtree whose height changed. So we check the balance (and update the height) of every node on that path, bottom-up.\n- **By how much:** a single insertion or deletion changes one subtree's height by at most 1, so a node that was balanced can end up with left/right heights that differ by **at most 2** (never 3). Rotations are needed only when it is exactly 2.\n- **Insertion:** at most **one** rotation (a single or a double) at the *lowest* imbalanced node on the path from the new leaf up to the root. That rotation restores the subtree to its height from before the insertion, so every node above it is automatically balanced with unchanged height.\n- **Deletion:** may need **one or more** rotations, possibly one at each level up to the root: a rotation after a deletion can leave the subtree one level shorter than before, which can unbalance the next ancestor.\n- **Two-children deletion:** the node's element is overwritten with the smallest element of its right subtree, and the node that *originally held that smallest element* is the one that is physically removed. Rebalancing therefore starts from the **original position of the successor** (its old parent) and goes up to the root; the node that received the copied element is checked on the way.\n- In both cases `balance()` also updates the height of every node it checks.",
+      "rubric": [
+        "Imbalance only occurs on the path from the changed position to the root",
+        "Heights can differ by at most 2 after one insertion/deletion",
+        "Insertion: at most one single or double rotation (at the lowest imbalanced node)",
+        "Deletion: possibly several rotations, one per level",
+        "Two-children deletion: rebalancing starts from the original position of the successor/moved node"
+      ]
+    },
+    {
+      "id": "avl-012",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "left-left",
+        "single",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Insert **35** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `31(12(4,24),52(44(38,),89(64,96)))`\n\n```\n      31\n    /       \\\n 12            52\n /  \\         /    \\\n4   24     44       89\n           /        /  \\\n         38       64   96\n```",
+      "answer": "**35** is inserted as the left child of 38.\n\n**Nodes checked for balance, in order:** 38, 44, 52, 31.\n\n- 38: left height 0, right height -1 -> balanced (height updated to 1).\n- 44: left height 1, right height -1 -> differ by 2, **imbalanced** (lowest imbalanced node).\n- 52: balanced; its height is unchanged by the insertion (the rotation restored the subtree's old height), so nothing more happens above.\n- 31: balanced; its height is unchanged by the insertion (the rotation restored the subtree's old height), so nothing more happens above.\n\n**Node to rebalance: 44.** **Left-left** imbalance at 44: the new key went into the left subtree of 44's left child. Fix: single clockwise rotation (`rotateWithLeftChild`) with k2 = 44, k1 = 38. 38 moves up to 44's old place, 44 becomes 38's right child, and 38's old right subtree (empty) becomes 44's new left subtree. New subtree root: 38.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `31(12(4,24),52(38(35,44),89(64,96)))`\n\n```\n      31\n    /       \\\n 12             52\n /  \\         /     \\\n4   24     38        89\n           /  \\      /  \\\n         35   44   64   96\n```",
+      "rubric": [
+        "Places 35 as the left child of 38",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 38, 44, 52, 31",
+        "Identifies 44 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: left-left (single clockwise rotation, rotateWithLeftChild)",
+        "Final tree is correct: 31(12(4,24),52(38(35,44),89(64,96)))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-013",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "right-right",
+        "single",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Insert **72** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `40(29(17(7,19),36(,39)),77(54(,70),96(82,99)))`\n\n```\n               40\n           /         \\\n      29                77\n    /    \\            /     \\\n 17       36       54        96\n /  \\        \\        \\      /  \\\n7   19       39       70   82   99\n```",
+      "answer": "**72** is inserted as the right child of 70.\n\n**Nodes checked for balance, in order:** 70, 54, 77, 40.\n\n- 70: left height -1, right height 0 -> balanced (height updated to 1).\n- 54: left height -1, right height 1 -> differ by 2, **imbalanced** (lowest imbalanced node).\n- 77: balanced; its height is unchanged by the insertion (the rotation restored the subtree's old height), so nothing more happens above.\n- 40: balanced; its height is unchanged by the insertion (the rotation restored the subtree's old height), so nothing more happens above.\n\n**Node to rebalance: 54.** **Right-right** imbalance at 54: the new key went into the right subtree of 54's right child. Fix: single counter-clockwise rotation (`rotateWithRightChild`) with k1 = 54, k2 = 70. 70 moves up to 54's old place, 54 becomes 70's left child, and 70's old left subtree (empty) becomes 54's new right subtree. New subtree root: 70.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `40(29(17(7,19),36(,39)),77(70(54,72),96(82,99)))`\n\n```\n               40\n           /         \\\n      29                 77\n    /    \\             /     \\\n 17       36        70        96\n /  \\        \\      /  \\      /  \\\n7   19       39   54   72   82   99\n```",
+      "rubric": [
+        "Places 72 as the right child of 70",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 70, 54, 77, 40",
+        "Identifies 54 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: right-right (single counter-clockwise rotation, rotateWithRightChild)",
+        "Final tree is correct: 40(29(17(7,19),36(,39)),77(70(54,72),96(82,99)))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-014",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "left-right",
+        "double",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Insert **39** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `19(5(,11),65(51(22,),81(78,97)))`\n\n```\n      19\n    /       \\\n  5            65\n    \\         /    \\\n    11     51       81\n           /        /  \\\n         22       78   97\n```",
+      "answer": "**39** is inserted as the right child of 22.\n\n**Nodes checked for balance, in order:** 22, 51, 65, 19.\n\n- 22: left height -1, right height 0 -> balanced (height updated to 1).\n- 51: left height 1, right height -1 -> differ by 2, **imbalanced** (lowest imbalanced node).\n- 65: balanced; its height is unchanged by the insertion (the rotation restored the subtree's old height), so nothing more happens above.\n- 19: balanced; its height is unchanged by the insertion (the rotation restored the subtree's old height), so nothing more happens above.\n\n**Node to rebalance: 51.** **Left-right** imbalance at 51: the new key went into the right subtree of 51's left child (an 'inside' case, so a single rotation would not work). Fix: double rotation (`doubleWithLeftChild`) with k3 = 51, k1 = 22, k2 = 39 (the left-right grandchild). 39 becomes the new subtree root with 22 as its left child and 51 as its right child; 39's old left subtree (empty) becomes 22's right subtree and its old right subtree (empty) becomes 51's left subtree. New subtree root: 39.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `19(5(,11),65(39(22,51),81(78,97)))`\n\n```\n      19\n    /       \\\n  5             65\n    \\         /     \\\n    11     39        81\n           /  \\      /  \\\n         22   51   78   97\n```",
+      "rubric": [
+        "Places 39 as the right child of 22",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 22, 51, 65, 19",
+        "Identifies 51 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: left-right (double rotation, doubleWithLeftChild)",
+        "Final tree is correct: 19(5(,11),65(39(22,51),81(78,97)))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-015",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "right-left",
+        "double",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Insert **68** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `52(32(15(,19),39(38,50)),62(60(58,),65(,98)))`\n\n```\n                52\n            /         \\\n      32                 62\n    /     \\             /   \\\n 15        39        60      65\n    \\      /  \\      /          \\\n    19   38   50   58           98\n```",
+      "answer": "**68** is inserted as the left child of 98.\n\n**Nodes checked for balance, in order:** 98, 65, 62, 52.\n\n- 98: left height 0, right height -1 -> balanced (height updated to 1).\n- 65: left height -1, right height 1 -> differ by 2, **imbalanced** (lowest imbalanced node).\n- 62: balanced; its height is unchanged by the insertion (the rotation restored the subtree's old height), so nothing more happens above.\n- 52: balanced; its height is unchanged by the insertion (the rotation restored the subtree's old height), so nothing more happens above.\n\n**Node to rebalance: 65.** **Right-left** imbalance at 65: the new key went into the left subtree of 65's right child (an 'inside' case, so a single rotation would not work). Fix: double rotation (`doubleWithRightChild`) with k1 = 65, k3 = 98, k2 = 68 (the right-left grandchild). 68 becomes the new subtree root with 65 as its left child and 98 as its right child; 68's old left subtree (empty) becomes 65's right subtree and its old right subtree (empty) becomes 98's left subtree. New subtree root: 68.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `52(32(15(,19),39(38,50)),62(60(58,),68(65,98)))`\n\n```\n                52\n            /         \\\n      32                 62\n    /     \\             /    \\\n 15        39        60       68\n    \\      /  \\      /        /  \\\n    19   38   50   58       65   98\n```",
+      "rubric": [
+        "Places 68 as the left child of 98",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 98, 65, 62, 52",
+        "Identifies 65 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: right-left (double rotation, doubleWithRightChild)",
+        "Final tree is correct: 52(32(15(,19),39(38,50)),62(60(58,),68(65,98)))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-016",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "left-left",
+        "single",
+        "root-rotation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Insert **2** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `66(30(15(7,24),57(45,60)),70(,85))`\n\n```\n                66\n            /      \\\n      30            70\n    /     \\            \\\n 15        57          85\n /  \\      /  \\\n7   24   45   60\n```",
+      "answer": "**2** is inserted as the left child of 7.\n\n**Nodes checked for balance, in order:** 7, 15, 30, 66.\n\n- 7: left height 0, right height -1 -> balanced (height updated to 1).\n- 15: left height 1, right height 0 -> balanced (height updated to 2).\n- 30: left height 2, right height 1 -> balanced (height updated to 3).\n- 66: left height 3, right height 1 -> differ by 2, **imbalanced** (lowest imbalanced node).\n\n**Node to rebalance: 66.** **Left-left** imbalance at 66: the new key went into the left subtree of 66's left child. Fix: single clockwise rotation (`rotateWithLeftChild`) with k2 = 66, k1 = 30. 30 moves up to 66's old place, 66 becomes 30's right child, and 30's old right subtree (the subtree rooted at 57) becomes 66's new left subtree. New subtree root: 30.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `30(15(7(2,),24),66(57(45,60),70(,85)))`\n\n```\n          30\n        /       \\\n     15             66\n    /   \\         /    \\\n  7     24     57       70\n /             /  \\        \\\n2            45   60       85\n```",
+      "rubric": [
+        "Places 2 as the left child of 7",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 7, 15, 30, 66",
+        "Identifies 66 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: left-left (single clockwise rotation, rotateWithLeftChild)",
+        "Final tree is correct: 30(15(7(2,),24),66(57(45,60),70(,85)))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-017",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "right-right",
+        "single",
+        "root-rotation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Insert **82** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `13(1(,8),51(49(45,),61(58,81)))`\n\n```\n     13\n    /      \\\n  1           51\n   \\         /    \\\n    8     49       61\n          /        /  \\\n        45       58   81\n```",
+      "answer": "**82** is inserted as the right child of 81.\n\n**Nodes checked for balance, in order:** 81, 61, 51, 13.\n\n- 81: left height -1, right height 0 -> balanced (height updated to 1).\n- 61: left height 0, right height 1 -> balanced (height updated to 2).\n- 51: left height 1, right height 2 -> balanced (height updated to 3).\n- 13: left height 1, right height 3 -> differ by 2, **imbalanced** (lowest imbalanced node).\n\n**Node to rebalance: 13.** **Right-right** imbalance at 13: the new key went into the right subtree of 13's right child. Fix: single counter-clockwise rotation (`rotateWithRightChild`) with k1 = 13, k2 = 51. 51 moves up to 13's old place, 13 becomes 51's left child, and 51's old left subtree (the subtree rooted at 49) becomes 13's new right subtree. New subtree root: 51.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `51(13(1(,8),49(45,)),61(58,81(,82)))`\n\n```\n              51\n          /       \\\n     13            61\n    /    \\         /  \\\n  1       49     58    81\n   \\      /               \\\n    8   45                82\n```",
+      "rubric": [
+        "Places 82 as the right child of 81",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 81, 61, 51, 13",
+        "Identifies 13 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: right-right (single counter-clockwise rotation, rotateWithRightChild)",
+        "Final tree is correct: 51(13(1(,8),49(45,)),61(58,81(,82)))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-018",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "left-right",
+        "double",
+        "root-rotation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Insert **40** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `63(19(6(5,13),52(43,56)),93(84,98))`\n\n```\n                63\n            /       \\\n      19             93\n    /     \\          /  \\\n  6        52      84   98\n /  \\      /  \\\n5   13   43   56\n```",
+      "answer": "**40** is inserted as the left child of 43.\n\n**Nodes checked for balance, in order:** 43, 52, 19, 63.\n\n- 43: left height 0, right height -1 -> balanced (height updated to 1).\n- 52: left height 1, right height 0 -> balanced (height updated to 2).\n- 19: left height 1, right height 2 -> balanced (height updated to 3).\n- 63: left height 3, right height 1 -> differ by 2, **imbalanced** (lowest imbalanced node).\n\n**Node to rebalance: 63.** **Left-right** imbalance at 63: the new key went into the right subtree of 63's left child (an 'inside' case, so a single rotation would not work). Fix: double rotation (`doubleWithLeftChild`) with k3 = 63, k1 = 19, k2 = 52 (the left-right grandchild). 52 becomes the new subtree root with 19 as its left child and 63 as its right child; 52's old left subtree (the subtree rooted at 43) becomes 19's right subtree and its old right subtree (the subtree rooted at 56) becomes 63's left subtree. New subtree root: 52.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `52(19(6(5,13),43(40,)),63(56,93(84,98)))`\n\n```\n               52\n           /       \\\n      19            63\n    /     \\         /   \\\n  6        43     56     93\n /  \\      /             /  \\\n5   13   40            84   98\n```",
+      "rubric": [
+        "Places 40 as the left child of 43",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 43, 52, 19, 63",
+        "Identifies 63 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: left-right (double rotation, doubleWithLeftChild)",
+        "Final tree is correct: 52(19(6(5,13),43(40,)),63(56,93(84,98)))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-019",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "right-left",
+        "double",
+        "root-rotation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Insert **52** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `37(22(15,29),71(65(49,70),90(87,99)))`\n\n```\n       37\n     /       \\\n  22             71\n  /  \\         /     \\\n15   29     65        90\n            /  \\      /  \\\n          49   70   87   99\n```",
+      "answer": "**52** is inserted as the right child of 49.\n\n**Nodes checked for balance, in order:** 49, 65, 71, 37.\n\n- 49: left height -1, right height 0 -> balanced (height updated to 1).\n- 65: left height 1, right height 0 -> balanced (height updated to 2).\n- 71: left height 2, right height 1 -> balanced (height updated to 3).\n- 37: left height 1, right height 3 -> differ by 2, **imbalanced** (lowest imbalanced node).\n\n**Node to rebalance: 37.** **Right-left** imbalance at 37: the new key went into the left subtree of 37's right child (an 'inside' case, so a single rotation would not work). Fix: double rotation (`doubleWithRightChild`) with k1 = 37, k3 = 71, k2 = 65 (the right-left grandchild). 65 becomes the new subtree root with 37 as its left child and 71 as its right child; 65's old left subtree (the subtree rooted at 49) becomes 37's right subtree and its old right subtree (the subtree rooted at 70) becomes 71's left subtree. New subtree root: 65.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `65(37(22(15,29),49(,52)),71(70,90(87,99)))`\n\n```\n                65\n            /       \\\n       37            71\n     /    \\          /   \\\n  22       49      70     90\n  /  \\        \\           /  \\\n15   29       52        87   99\n```",
+      "rubric": [
+        "Places 52 as the right child of 49",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 49, 65, 71, 37",
+        "Identifies 37 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: right-left (double rotation, doubleWithRightChild)",
+        "Final tree is correct: 65(37(22(15,29),49(,52)),71(70,90(87,99)))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-020",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "left-left",
+        "single",
+        "high-imbalance",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Insert **5** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `64(31(10(7,25),33),74(65(,66),89(77,93)))`\n\n```\n           64\n         /       \\\n      31            74\n    /    \\        /     \\\n 10      33    65        89\n /  \\             \\      /  \\\n7   25            66   77   93\n```",
+      "answer": "**5** is inserted as the left child of 7.\n\n**Nodes checked for balance, in order:** 7, 10, 31, 64.\n\n- 7: left height 0, right height -1 -> balanced (height updated to 1).\n- 10: left height 1, right height 0 -> balanced (height updated to 2).\n- 31: left height 2, right height 0 -> differ by 2, **imbalanced** (lowest imbalanced node).\n- 64: balanced; its height is unchanged by the insertion (the rotation restored the subtree's old height), so nothing more happens above.\n\n**Node to rebalance: 31.** **Left-left** imbalance at 31: the new key went into the left subtree of 31's left child. Fix: single clockwise rotation (`rotateWithLeftChild`) with k2 = 31, k1 = 10. 10 moves up to 31's old place, 31 becomes 10's right child, and 10's old right subtree (the subtree rooted at 25) becomes 31's new left subtree. New subtree root: 10.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `64(10(7(5,),31(25,33)),74(65(,66),89(77,93)))`\n\n```\n               64\n           /         \\\n     10                 74\n    /    \\            /     \\\n  7       31       65        89\n /        /  \\        \\      /  \\\n5       25   33       66   77   93\n```",
+      "rubric": [
+        "Places 5 as the left child of 7",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 7, 10, 31, 64",
+        "Identifies 31 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: left-left (single clockwise rotation, rotateWithLeftChild)",
+        "Final tree is correct: 64(10(7(5,),31(25,33)),74(65(,66),89(77,93)))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-021",
+      "type": "trace",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "right-right",
+        "single",
+        "high-imbalance",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Insert **45** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `56(10(8,30(23,55)),87(64,92))`\n\n```\n           56\n       /       \\\n 10             87\n /   \\          /  \\\n8     30      64   92\n      /  \\\n    23   55\n```",
+      "answer": "**45** is inserted as the left child of 55.\n\n**Nodes checked for balance, in order:** 55, 30, 10, 56.\n\n- 55: left height 0, right height -1 -> balanced (height updated to 1).\n- 30: left height 0, right height 1 -> balanced (height updated to 2).\n- 10: left height 0, right height 2 -> differ by 2, **imbalanced** (lowest imbalanced node).\n- 56: balanced; its height is unchanged by the insertion (the rotation restored the subtree's old height), so nothing more happens above.\n\n**Node to rebalance: 10.** **Right-right** imbalance at 10: the new key went into the right subtree of 10's right child. Fix: single counter-clockwise rotation (`rotateWithRightChild`) with k1 = 10, k2 = 30. 30 moves up to 10's old place, 10 becomes 30's left child, and 30's old left subtree (the subtree rooted at 23) becomes 10's new right subtree. New subtree root: 30.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `56(30(10(8,23),55(45,)),87(64,92))`\n\n```\n               56\n           /       \\\n      30            87\n    /     \\         /  \\\n 10        55     64   92\n /  \\      /\n8   23   45\n```",
+      "rubric": [
+        "Places 45 as the left child of 55",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 55, 30, 10, 56",
+        "Identifies 10 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: right-right (single counter-clockwise rotation, rotateWithRightChild)",
+        "Final tree is correct: 56(30(10(8,23),55(45,)),87(64,92))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-022",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "left-right",
+        "double",
+        "high-imbalance",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Insert **95** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `72(24(12(11,),42(40,63)),97(93,))`\n\n```\n                72\n            /       \\\n      24             97\n     /    \\          /\n  12       42      93\n  /        /  \\\n11       40   63\n```",
+      "answer": "**95** is inserted as the right child of 93.\n\n**Nodes checked for balance, in order:** 93, 97, 72.\n\n- 93: left height -1, right height 0 -> balanced (height updated to 1).\n- 97: left height 1, right height -1 -> differ by 2, **imbalanced** (lowest imbalanced node).\n- 72: balanced; its height is unchanged by the insertion (the rotation restored the subtree's old height), so nothing more happens above.\n\n**Node to rebalance: 97.** **Left-right** imbalance at 97: the new key went into the right subtree of 97's left child (an 'inside' case, so a single rotation would not work). Fix: double rotation (`doubleWithLeftChild`) with k3 = 97, k1 = 93, k2 = 95 (the left-right grandchild). 95 becomes the new subtree root with 93 as its left child and 97 as its right child; 95's old left subtree (empty) becomes 93's right subtree and its old right subtree (empty) becomes 97's left subtree. New subtree root: 95.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `72(24(12(11,),42(40,63)),95(93,97))`\n\n```\n                72\n            /       \\\n      24             95\n     /    \\          /  \\\n  12       42      93   97\n  /        /  \\\n11       40   63\n```",
+      "rubric": [
+        "Places 95 as the right child of 93",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 93, 97, 72",
+        "Identifies 97 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: left-right (double rotation, doubleWithLeftChild)",
+        "Final tree is correct: 72(24(12(11,),42(40,63)),95(93,97))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-023",
+      "type": "trace",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "right-left",
+        "double",
+        "high-imbalance",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Insert **67** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `54(26(15(3,23),48(46,)),63(56,76(71,88)))`\n\n```\n               54\n           /       \\\n      26            63\n    /     \\         /   \\\n 15        48     56     76\n /  \\      /             /  \\\n3   23   46            71   88\n```",
+      "answer": "**67** is inserted as the left child of 71.\n\n**Nodes checked for balance, in order:** 71, 76, 63, 54.\n\n- 71: left height 0, right height -1 -> balanced (height updated to 1).\n- 76: left height 1, right height 0 -> balanced (height updated to 2).\n- 63: left height 0, right height 2 -> differ by 2, **imbalanced** (lowest imbalanced node).\n- 54: balanced; its height is unchanged by the insertion (the rotation restored the subtree's old height), so nothing more happens above.\n\n**Node to rebalance: 63.** **Right-left** imbalance at 63: the new key went into the left subtree of 63's right child (an 'inside' case, so a single rotation would not work). Fix: double rotation (`doubleWithRightChild`) with k1 = 63, k3 = 76, k2 = 71 (the right-left grandchild). 71 becomes the new subtree root with 63 as its left child and 76 as its right child; 71's old left subtree (the subtree rooted at 67) becomes 63's right subtree and its old right subtree (empty) becomes 76's left subtree. New subtree root: 71.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `54(26(15(3,23),48(46,)),71(63(56,67),76(,88)))`\n\n```\n               54\n           /         \\\n      26                 71\n    /     \\            /    \\\n 15        48       63       76\n /  \\      /        /  \\        \\\n3   23   46       56   67       88\n```",
+      "rubric": [
+        "Places 67 as the left child of 71",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 71, 76, 63, 54",
+        "Identifies 63 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: right-left (double rotation, doubleWithRightChild)",
+        "Final tree is correct: 54(26(15(3,23),48(46,)),71(63(56,67),76(,88)))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-024",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "no-rotation",
+        "height-update",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Insert **62** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `57(19(8,45(23,)),79(61(58,78),91(,93)))`\n\n```\n          57\n      /         \\\n 19                 79\n /   \\            /    \\\n8     45       61       91\n      /        /  \\        \\\n    23       58   78       93\n```",
+      "answer": "**62** is inserted as the left child of 78.\n\n**Nodes checked for balance, in order:** 78, 61, 79, 57.\n\n- 78: left height 0, right height -1 -> balanced (height updated to 1).\n- 61: left height 0, right height 1 -> balanced (height updated to 2).\n- 79: left height 2, right height 1 -> balanced (height updated to 3).\n- 57: left height 2, right height 3 -> balanced (height updated to 4).\n\n**No rebalancing is necessary** - every checked node satisfies the AVL condition (only heights are updated).\n\n**Tree after:** `57(19(8,45(23,)),79(61(58,78(62,)),91(,93)))`\n\n```\n          57\n      /           \\\n 19                     79\n /   \\              /      \\\n8     45       61           91\n      /        /   \\           \\\n    23       58     78         93\n                    /\n                  62\n```",
+      "rubric": [
+        "Places 62 as the left child of 78",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 78, 61, 79, 57",
+        "States that no rebalancing/rotation is needed",
+        "Final tree is correct (just the new leaf added): 57(19(8,45(23,)),79(61(58,78(62,)),91(,93)))"
+      ]
+    },
+    {
+      "id": "avl-025",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "no-rotation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Insert **61** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `55(5(2,27(21,36)),62(60,74(63,84)))`\n\n```\n           55\n       /       \\\n  5             62\n /   \\          /   \\\n2     27      60     74\n      /  \\           /  \\\n    21   36        63   84\n```",
+      "answer": "**61** is inserted as the right child of 60.\n\n**Nodes checked for balance, in order:** 60, 62, 55.\n\n- 60: left height -1, right height 0 -> balanced (height updated to 1).\n- 62: left height 1, right height 1 -> balanced (height updated to 2).\n- 55: left height 2, right height 2 -> balanced (height updated to 3).\n\n**No rebalancing is necessary** - every checked node satisfies the AVL condition (only heights are updated).\n\n**Tree after:** `55(5(2,27(21,36)),62(60(,61),74(63,84)))`\n\n```\n           55\n       /         \\\n  5                 62\n /   \\            /     \\\n2     27       60        74\n      /  \\        \\      /  \\\n    21   36       61   63   84\n```",
+      "rubric": [
+        "Places 61 as the right child of 60",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 60, 62, 55",
+        "States that no rebalancing/rotation is needed",
+        "Final tree is correct (just the new leaf added): 55(5(2,27(21,36)),62(60(,61),74(63,84)))"
+      ]
+    },
+    {
+      "id": "avl-026",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "no-rotation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Insert **26** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `60(25(24,58),72(66(61,),79(76,81)))`\n\n```\n       60\n     /       \\\n  25            72\n  /  \\         /    \\\n24   58     66       79\n            /        /  \\\n          61       76   81\n```",
+      "answer": "**26** is inserted as the left child of 58.\n\n**Nodes checked for balance, in order:** 58, 25, 60.\n\n- 58: left height 0, right height -1 -> balanced (height updated to 1).\n- 25: left height 0, right height 1 -> balanced (height updated to 2).\n- 60: left height 2, right height 2 -> balanced (height updated to 3).\n\n**No rebalancing is necessary** - every checked node satisfies the AVL condition (only heights are updated).\n\n**Tree after:** `60(25(24,58(26,)),72(66(61,),79(76,81)))`\n\n```\n           60\n       /         \\\n  25                72\n  /   \\            /    \\\n24     58       66       79\n       /        /        /  \\\n     26       61       76   81\n```",
+      "rubric": [
+        "Places 26 as the left child of 58",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 58, 25, 60",
+        "States that no rebalancing/rotation is needed",
+        "Final tree is correct (just the new leaf added): 60(25(24,58(26,)),72(66(61,),79(76,81)))"
+      ]
+    },
+    {
+      "id": "avl-027",
+      "type": "trace",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "left-right",
+        "double",
+        "root-rotation",
+        "all-subtrees-nonempty",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Insert **45** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `50(37(18(11,34),44(39,47)),58(56,86))`\n\n```\n                 50\n             /       \\\n       37             58\n     /     \\          /  \\\n  18        44      56   86\n  /  \\      /  \\\n11   34   39   47\n```",
+      "answer": "**45** is inserted as the left child of 47.\n\n**Nodes checked for balance, in order:** 47, 44, 37, 50.\n\n- 47: left height 0, right height -1 -> balanced (height updated to 1).\n- 44: left height 0, right height 1 -> balanced (height updated to 2).\n- 37: left height 1, right height 2 -> balanced (height updated to 3).\n- 50: left height 3, right height 1 -> differ by 2, **imbalanced** (lowest imbalanced node).\n\n**Node to rebalance: 50.** **Left-right** imbalance at 50: the new key went into the right subtree of 50's left child (an 'inside' case, so a single rotation would not work). Fix: double rotation (`doubleWithLeftChild`) with k3 = 50, k1 = 37, k2 = 44 (the left-right grandchild). 44 becomes the new subtree root with 37 as its left child and 50 as its right child; 44's old left subtree (the subtree rooted at 39) becomes 37's right subtree and its old right subtree (the subtree rooted at 47) becomes 50's left subtree. New subtree root: 44.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `44(37(18(11,34),39),50(47(45,),58(56,86)))`\n\n```\n            44\n          /       \\\n       37            50\n     /    \\         /    \\\n  18      39     47       58\n  /  \\           /        /  \\\n11   34        45       56   86\n```",
+      "rubric": [
+        "Places 45 as the left child of 47",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 47, 44, 37, 50",
+        "Identifies 50 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: left-right (double rotation, doubleWithLeftChild)",
+        "Final tree is correct: 44(37(18(11,34),39),50(47(45,),58(56,86)))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-028",
+      "type": "trace",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "right-left",
+        "double",
+        "root-rotation",
+        "all-subtrees-nonempty",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Insert **79** into this AVL tree (add it on the diagram), then rebalance if necessary. List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `67(41(40,49),84(81(70,83),96(92,99)))`\n\n```\n       67\n     /       \\\n  41             84\n  /  \\         /     \\\n40   49     81        96\n            /  \\      /  \\\n          70   83   92   99\n```",
+      "answer": "**79** is inserted as the right child of 70.\n\n**Nodes checked for balance, in order:** 70, 81, 84, 67.\n\n- 70: left height -1, right height 0 -> balanced (height updated to 1).\n- 81: left height 1, right height 0 -> balanced (height updated to 2).\n- 84: left height 2, right height 1 -> balanced (height updated to 3).\n- 67: left height 1, right height 3 -> differ by 2, **imbalanced** (lowest imbalanced node).\n\n**Node to rebalance: 67.** **Right-left** imbalance at 67: the new key went into the left subtree of 67's right child (an 'inside' case, so a single rotation would not work). Fix: double rotation (`doubleWithRightChild`) with k1 = 67, k3 = 84, k2 = 81 (the right-left grandchild). 81 becomes the new subtree root with 67 as its left child and 84 as its right child; 81's old left subtree (the subtree rooted at 70) becomes 67's right subtree and its old right subtree (the subtree rooted at 83) becomes 84's left subtree. New subtree root: 81.\n\nOnly one rotation is needed for an insertion; the nodes above it are only checked (balance() keeps going up to the root).\n\n**Tree after:** `81(67(41(40,49),70(,79)),84(83,96(92,99)))`\n\n```\n                81\n            /       \\\n       67            84\n     /    \\          /   \\\n  41       70      83     96\n  /  \\        \\           /  \\\n40   49       79        92   99\n```",
+      "rubric": [
+        "Places 79 as the right child of 70",
+        "Lists the checked nodes exactly, in order, starting at the inserted node's parent and ending at the root: 70, 81, 84, 67",
+        "Identifies 67 as the node that must be rebalanced (lowest imbalanced node)",
+        "Names the correct rotation: right-left (double rotation, doubleWithRightChild)",
+        "Final tree is correct: 81(67(41(40,49),70(,79)),84(83,96(92,99)))",
+        "Does not rotate any other node; heights/ordering consistent in the drawing"
+      ]
+    },
+    {
+      "id": "avl-029",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "build-sequence",
+        "right-right",
+        "right-left",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "Build-from-sequence trace.\n\nInsert the keys **10, 20, 30, 40, 50, 25** (in this order) into an initially empty AVL tree. After each insertion, list the nodes checked for balance (parent of the new leaf up to the root, in order) and state any rotation performed (node rebalanced and rotation type). Draw the final tree.",
+      "answer": "- insert **10**: becomes the root. No nodes to check. Tree: `10`\n- insert **20**: checked 10; no rotation. Tree: `10(,20)`\n- insert **30**: checked 20, 10; **rotate at 10: right-right (single counter-clockwise rotation, rotateWithRightChild)**. Tree: `20(10,30)`\n- insert **40**: checked 30, 20; no rotation. Tree: `20(10,30(,40))`\n- insert **50**: checked 40, 30, 20; **rotate at 30: right-right (single counter-clockwise rotation, rotateWithRightChild)**. Tree: `20(10,40(30,50))`\n- insert **25**: checked 30, 40, 20; **rotate at 20: right-left (double rotation, doubleWithRightChild)**. Tree: `30(20(10,25),40(,50))`\n\nTotal rotations: 3.\n\n**Final tree:** `30(20(10,25),40(,50))`\n\n```\n       30\n     /    \\\n  20       40\n  /  \\        \\\n10   25       50\n```",
+      "rubric": [
+        "Each insertion step lists the correct checked nodes (parent up to root) - e.g. last step: 30, 40, 20",
+        "Rotations happen at the right nodes with the right type: insert 30: 10 right-right, insert 50: 30 right-right, insert 25: 20 right-left",
+        "No rotation is performed when none is needed (and only one rotation per insertion)",
+        "Final tree is correct: 30(20(10,25),40(,50))",
+        "Final drawing is a valid AVL tree (heights within 1 everywhere)"
+      ]
+    },
+    {
+      "id": "avl-030",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "build-sequence",
+        "left-left",
+        "left-right",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "Build-from-sequence trace (decreasing start).\n\nInsert the keys **50, 40, 30, 20, 10, 25, 35** (in this order) into an initially empty AVL tree. After each insertion, list the nodes checked for balance (parent of the new leaf up to the root, in order) and state any rotation performed (node rebalanced and rotation type). Draw the final tree.",
+      "answer": "- insert **50**: becomes the root. No nodes to check. Tree: `50`\n- insert **40**: checked 50; no rotation. Tree: `50(40,)`\n- insert **30**: checked 40, 50; **rotate at 50: left-left (single clockwise rotation, rotateWithLeftChild)**. Tree: `40(30,50)`\n- insert **20**: checked 30, 40; no rotation. Tree: `40(30(20,),50)`\n- insert **10**: checked 20, 30, 40; **rotate at 30: left-left (single clockwise rotation, rotateWithLeftChild)**. Tree: `40(20(10,30),50)`\n- insert **25**: checked 30, 20, 40; **rotate at 40: left-right (double rotation, doubleWithLeftChild)**. Tree: `30(20(10,25),40(,50))`\n- insert **35**: checked 40, 30; no rotation. Tree: `30(20(10,25),40(35,50))`\n\nTotal rotations: 3.\n\n**Final tree:** `30(20(10,25),40(35,50))`\n\n```\n       30\n     /     \\\n  20        40\n  /  \\      /  \\\n10   25   35   50\n```",
+      "rubric": [
+        "Each insertion step lists the correct checked nodes (parent up to root) - e.g. last step: 40, 30",
+        "Rotations happen at the right nodes with the right type: insert 30: 50 left-left, insert 10: 30 left-left, insert 25: 40 left-right",
+        "No rotation is performed when none is needed (and only one rotation per insertion)",
+        "Final tree is correct: 30(20(10,25),40(35,50))",
+        "Final drawing is a valid AVL tree (heights within 1 everywhere)"
+      ]
+    },
+    {
+      "id": "avl-031",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "build-sequence",
+        "mixed",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "Build-from-sequence trace (mixed).\n\nInsert the keys **15, 5, 25, 10, 20, 12, 18, 14** (in this order) into an initially empty AVL tree. After each insertion, list the nodes checked for balance (parent of the new leaf up to the root, in order) and state any rotation performed (node rebalanced and rotation type). Draw the final tree.",
+      "answer": "- insert **15**: becomes the root. No nodes to check. Tree: `15`\n- insert **5**: checked 15; no rotation. Tree: `15(5,)`\n- insert **25**: checked 15; no rotation. Tree: `15(5,25)`\n- insert **10**: checked 5, 15; no rotation. Tree: `15(5(,10),25)`\n- insert **20**: checked 25, 15; no rotation. Tree: `15(5(,10),25(20,))`\n- insert **12**: checked 10, 5, 15; **rotate at 5: right-right (single counter-clockwise rotation, rotateWithRightChild)**. Tree: `15(10(5,12),25(20,))`\n- insert **18**: checked 20, 25, 15; **rotate at 25: left-left (single clockwise rotation, rotateWithLeftChild)**. Tree: `15(10(5,12),20(18,25))`\n- insert **14**: checked 12, 10, 15; no rotation. Tree: `15(10(5,12(,14)),20(18,25))`\n\nTotal rotations: 2.\n\n**Final tree:** `15(10(5,12(,14)),20(18,25))`\n\n```\n          15\n      /       \\\n 10            20\n /  \\          /  \\\n5    12      18   25\n        \\\n        14\n```",
+      "rubric": [
+        "Each insertion step lists the correct checked nodes (parent up to root) - e.g. last step: 12, 10, 15",
+        "Rotations happen at the right nodes with the right type: insert 12: 5 right-right, insert 18: 25 left-left",
+        "No rotation is performed when none is needed (and only one rotation per insertion)",
+        "Final tree is correct: 15(10(5,12(,14)),20(18,25))",
+        "Final drawing is a valid AVL tree (heights within 1 everywhere)"
+      ]
+    },
+    {
+      "id": "avl-032",
+      "type": "trace",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "avl",
+        "deletion",
+        "two-rotations",
+        "leaf",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Remove **92** from this AVL tree (use the textbook's deletion: a node with two children takes the smallest key of its right subtree). List all nodes checked for balance, in the order they're checked; for every rebalancing, state which node is rebalanced and which rotation is used. Then draw the entire tree after the deletion. For a deletion, list the nodes from the *parent of the physically removed node* up to the root (a node that received the successor's key is listed under that new key).\n\nNotation: `73(28(14(9(,12),16(,20)),37(35,53(45,62))),84(74(,82),92))`\n\n```\n                              73\n                       /            \\\n               28                      84\n           /       \\                 /    \\\n      14            37            74      92\n    /    \\          /   \\            \\\n  9       16      35     53          82\n    \\        \\           /  \\\n    12       20        45   62\n```",
+      "answer": "**Convention for \"nodes checked\" in a deletion** (our extension of the HW3 insertion format; the professor's solutions only show insertions): list the nodes from the *parent of the physically removed node* up to the root, in order. A node that received the successor's key is listed under that new key, and the removed node itself is not listed.\n\n92 is a leaf, so it is simply removed; rebalancing starts at its parent.\n\n**Nodes checked for balance, in order:** 84, 73.\n\n- 84: left height 1, right height -1 -> differ by 2, **imbalanced** -> left-right (double rotation, doubleWithLeftChild).\n- 73: left height 3, right height 1 -> differ by 2, **imbalanced** -> left-left (single clockwise rotation, rotateWithLeftChild).\n\n\nNote that a deletion can need more than one rotation: fixing the lower node shortened that subtree, which unbalanced a node higher up. (An insertion can never need more than one.)\n\n**Tree after:** `28(14(9(,12),16(,20)),73(37(35,53(45,62)),82(74,84)))`\n\n```\n               28\n           /            \\\n      14                      73\n    /    \\                /       \\\n  9       16        37             82\n    \\        \\      /   \\          /  \\\n    12       20   35     53      74   84\n                         /  \\\n                       45   62\n```",
+      "rubric": [
+        "Correctly describes how the node is removed (leaf / one child / two children replaced by the minimum of the right subtree)",
+        "Lists the checked nodes in the right order: 84, 73 (starting from the old position of the physically removed node and going up to the root)",
+        "Identifies 84 as imbalanced and uses the left-right rotation",
+        "Identifies 73 as imbalanced and uses the left-left rotation",
+        "Final tree is correct: 28(14(9(,12),16(,20)),73(37(35,53(45,62)),82(74,84)))"
+      ]
+    },
+    {
+      "id": "avl-033",
+      "type": "trace",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "avl",
+        "deletion",
+        "two-rotations",
+        "two-children",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Remove **25** from this AVL tree (use the textbook's deletion: a node with two children takes the smallest key of its right subtree). List all nodes checked for balance, in the order they're checked; for every rebalancing, state which node is rebalanced and which rotation is used. Then draw the entire tree after the deletion. For a deletion, list the nodes from the *parent of the physically removed node* up to the root (a node that received the successor's key is listed under that new key).\n\nNotation: `40(25(22(12,),38),81(48(44,78(50,)),94(86,)))`\n\n```\n           40\n         /         \\\n      25                 81\n     /   \\           /       \\\n  22     38     48            94\n  /             /   \\         /\n12            44     78     86\n                     /\n                   50\n```",
+      "answer": "**Convention for \"nodes checked\" in a deletion** (our extension of the HW3 insertion format; the professor's solutions only show insertions): list the nodes from the *parent of the physically removed node* up to the root, in order. A node that received the successor's key is listed under that new key, and the removed node itself is not listed.\n\n25 has two children, so its key is replaced by the smallest key of its right subtree, **38**, and then the node that originally held 38 is removed (it has no left child, so it is easy to remove).\nRebalancing starts from the original position of 38 (its old parent) and goes up through the node that now holds 38 to the root. (In the list below, the node that used to hold 25 is called 38, because that is the key it holds when it is checked.)\n\n**Nodes checked for balance, in order:** 38, 40.\n\n- 38: left height 1, right height -1 -> differ by 2, **imbalanced** -> left-left (single clockwise rotation, rotateWithLeftChild).\n- 40: left height 1, right height 3 -> differ by 2, **imbalanced** -> right-left (double rotation, doubleWithRightChild).\n\n\nNote that a deletion can need more than one rotation: fixing the lower node shortened that subtree, which unbalanced a node higher up. (An insertion can never need more than one.)\n\n**Tree after:** `48(40(22(12,38),44),81(78(50,),94(86,)))`\n\n```\n            48\n          /       \\\n       40            81\n     /    \\         /    \\\n  22      44     78       94\n  /  \\           /        /\n12   38        50       86\n```",
+      "rubric": [
+        "Correctly describes how the node is removed (leaf / one child / two children replaced by the minimum of the right subtree)",
+        "Lists the checked nodes in the right order: 38, 40 (starting from the old position of the physically removed node and going up to the root)",
+        "Identifies 38 as imbalanced and uses the left-left rotation",
+        "Identifies 40 as imbalanced and uses the right-left rotation",
+        "Final tree is correct: 48(40(22(12,38),44),81(78(50,),94(86,)))"
+      ]
+    },
+    {
+      "id": "avl-034",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "deletion",
+        "two-children",
+        "root",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Remove **44** from this AVL tree (use the textbook's deletion: a node with two children takes the smallest key of its right subtree). List all nodes checked for balance, in the order they're checked; for every rebalancing, state which node is rebalanced and which rotation is used. Then draw the entire tree after the deletion. For a deletion, list the nodes from the *parent of the physically removed node* up to the root (a node that received the successor's key is listed under that new key).\n\nNotation: `44(22(11(9,18),30(,37)),56(53(,54),73(58,76(,92))))`\n\n```\n               44\n           /         \\\n      22                56\n    /    \\            /     \\\n 11       30       53        73\n /  \\        \\        \\      /  \\\n9   18       37       54   58    76\n                                    \\\n                                    92\n```",
+      "answer": "**Convention for \"nodes checked\" in a deletion** (our extension of the HW3 insertion format; the professor's solutions only show insertions): list the nodes from the *parent of the physically removed node* up to the root, in order. A node that received the successor's key is listed under that new key, and the removed node itself is not listed.\n\n44 has two children, so its key is replaced by the smallest key of its right subtree, **53**, and then the node that originally held 53 is removed (it has no left child, so it is easy to remove).\nRebalancing starts from the original position of 53 (its old parent) and goes up through the node that now holds 53 to the root. (In the list below, the node that used to hold 44 is called 53, because that is the key it holds when it is checked.)\n\n**Nodes checked for balance, in order:** 56, 53.\n\n- 56: left height 0, right height 2 -> differ by 2, **imbalanced** -> right-right (single counter-clockwise rotation, rotateWithRightChild).\n- 53: left height 2, right height 2 -> balanced (height updated).\n\n\n**Tree after:** `53(22(11(9,18),30(,37)),73(56(54,58),76(,92)))`\n\n```\n               53\n           /         \\\n      22                 73\n    /    \\             /    \\\n 11       30        56       76\n /  \\        \\      /  \\        \\\n9   18       37   54   58       92\n```",
+      "rubric": [
+        "Correctly describes how the node is removed (leaf / one child / two children replaced by the minimum of the right subtree)",
+        "Lists the checked nodes in the right order: 56, 53 (starting from the old position of the physically removed node and going up to the root)",
+        "Identifies 56 as imbalanced and uses the right-right rotation",
+        "Final tree is correct: 53(22(11(9,18),30(,37)),73(56(54,58),76(,92)))"
+      ]
+    },
+    {
+      "id": "avl-035",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "deletion",
+        "two-children",
+        "no-rotation",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Remove **78** from this AVL tree (use the textbook's deletion: a node with two children takes the smallest key of its right subtree). List all nodes checked for balance, in the order they're checked; for every rebalancing, state which node is rebalanced and which rotation is used. Then draw the entire tree after the deletion. For a deletion, list the nodes from the *parent of the physically removed node* up to the root (a node that received the successor's key is listed under that new key).\n\nNotation: `48(24(11(1,18),43(35,44)),78(65(60,71),87(79,90)))`\n\n```\n                48\n            /         \\\n      24                  78\n    /     \\             /     \\\n 11        43        65        87\n /  \\      /  \\      /  \\      /  \\\n1   18   35   44   60   71   79   90\n```",
+      "answer": "**Convention for \"nodes checked\" in a deletion** (our extension of the HW3 insertion format; the professor's solutions only show insertions): list the nodes from the *parent of the physically removed node* up to the root, in order. A node that received the successor's key is listed under that new key, and the removed node itself is not listed.\n\n78 has two children, so its key is replaced by the smallest key of its right subtree, **79**, and then the node that originally held 79 is removed (it has no left child, so it is easy to remove).\nRebalancing starts from the original position of 79 (its old parent) and goes up through the node that now holds 79 to the root. (In the list below, the node that used to hold 78 is called 79, because that is the key it holds when it is checked.)\n\n**Nodes checked for balance, in order:** 87, 79, 48.\n\n- 87: left height -1, right height 0 -> balanced (height updated).\n- 79: left height 1, right height 1 -> balanced (height updated).\n- 48: left height 2, right height 2 -> balanced (height updated).\n\nNo node is imbalanced - only heights are updated, no rotation.\n\n**Tree after:** `48(24(11(1,18),43(35,44)),79(65(60,71),87(,90)))`\n\n```\n                48\n            /         \\\n      24                  79\n    /     \\             /    \\\n 11        43        65       87\n /  \\      /  \\      /  \\        \\\n1   18   35   44   60   71       90\n```",
+      "rubric": [
+        "Correctly describes how the node is removed (leaf / one child / two children replaced by the minimum of the right subtree)",
+        "Lists the checked nodes in the right order: 87, 79, 48 (starting from the old position of the physically removed node and going up to the root)",
+        "States that no rotation is needed",
+        "Final tree is correct: 48(24(11(1,18),43(35,44)),79(65(60,71),87(,90)))"
+      ]
+    },
+    {
+      "id": "avl-036",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "deletion",
+        "leaf",
+        "double",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Remove **25** from this AVL tree (use the textbook's deletion: a node with two children takes the smallest key of its right subtree). List all nodes checked for balance, in the order they're checked; for every rebalancing, state which node is rebalanced and which rotation is used. Then draw the entire tree after the deletion. For a deletion, list the nodes from the *parent of the physically removed node* up to the root (a node that received the successor's key is listed under that new key).\n\nNotation: `47(26(25,),76(66(63,74),84))`\n\n```\n      47\n     /      \\\n  26            76\n  /           /    \\\n25         66      84\n           /  \\\n         63   74\n```",
+      "answer": "**Convention for \"nodes checked\" in a deletion** (our extension of the HW3 insertion format; the professor's solutions only show insertions): list the nodes from the *parent of the physically removed node* up to the root, in order. A node that received the successor's key is listed under that new key, and the removed node itself is not listed.\n\n25 is a leaf, so it is simply removed; rebalancing starts at its parent.\n\n**Nodes checked for balance, in order:** 26, 47.\n\n- 26: left height -1, right height -1 -> balanced (height updated).\n- 47: left height 0, right height 2 -> differ by 2, **imbalanced** -> right-left (double rotation, doubleWithRightChild).\n\n\n**Tree after:** `66(47(26,63),76(74,84))`\n\n```\n       66\n     /     \\\n  47        76\n  /  \\      /  \\\n26   63   74   84\n```",
+      "rubric": [
+        "Correctly describes how the node is removed (leaf / one child / two children replaced by the minimum of the right subtree)",
+        "Lists the checked nodes in the right order: 26, 47 (starting from the old position of the physically removed node and going up to the root)",
+        "Identifies 47 as imbalanced and uses the right-left rotation",
+        "Final tree is correct: 66(47(26,63),76(74,84))"
+      ]
+    },
+    {
+      "id": "avl-037",
+      "type": "trace",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "avl",
+        "mixed-operations",
+        "deletion",
+        "insertion",
+        "exam1"
+      ],
+      "points": 14,
+      "prompt": "Start with this AVL tree and perform the operations below **in order**. For each operation list the nodes checked for balance (in order) and any rotation (node and type); a node with two children is replaced by the smallest key of its right subtree (list that node under the key it holds when it is checked, i.e. the successor's key). For a deletion, list the nodes from the parent of the physically removed node up to the root. Draw the final tree.\n\nNotation: `4(2(1,3),6(5,9(7,)))`\n\n```\n      4\n    /   \\\n  2       6\n / \\     /  \\\n1   3   5     9\n             /\n            7\n```\n\nOperations: insert 8, remove 1, remove 6, insert 10.",
+      "answer": "**Convention for \"nodes checked\" in a deletion** (our extension of the HW3 insertion format; the professor's solutions only show insertions): list the nodes from the *parent of the physically removed node* up to the root, in order. A node that received the successor's key is listed under that new key, and the removed node itself is not listed.\n\n- **insert 8**: checked 7, 9, 6, 4; rotation at 9 (left-right). Tree: `4(2(1,3),6(5,8(7,9)))`\n- **remove 1**: checked 2, 4; no rotation. Tree: `4(2(,3),6(5,8(7,9)))`\n- **remove 6**: checked 8, 7, 4; no rotation. Tree: `4(2(,3),7(5,8(,9)))`\n- **insert 10**: checked 9, 8, 7, 4; rotation at 8 (right-right). Tree: `4(2(,3),7(5,9(8,10)))`\n\n**Final tree:** `4(2(,3),7(5,9(8,10)))`\n\n```\n      4\n    /   \\\n  2       7\n   \\     /  \\\n    3   5     9\n             /  \\\n            8   10\n```",
+      "rubric": [
+        "insert 8: checked 7, 9, 6, 4; rotation at 9 (left-right)",
+        "remove 1: checked 2, 4; no rotation",
+        "remove 6: checked 8, 7, 4; no rotation",
+        "insert 10: checked 9, 8, 7, 4; rotation at 8 (right-right)",
+        "Final tree is correct: 4(2(,3),7(5,9(8,10)))"
+      ]
+    },
+    {
+      "id": "avl-038",
+      "type": "trace",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "avl",
+        "mixed-operations",
+        "deletion",
+        "insertion",
+        "exam1"
+      ],
+      "points": 14,
+      "prompt": "Start with this AVL tree and perform the operations below **in order**. For each operation list the nodes checked for balance (in order) and any rotation (node and type); a node with two children is replaced by the smallest key of its right subtree (list that node under the key it holds when it is checked, i.e. the successor's key). For a deletion, list the nodes from the parent of the physically removed node up to the root. Draw the final tree.\n\nNotation: `20(10(5,15),30(25,40(35,)))`\n\n```\n      20\n    /     \\\n 10        30\n /  \\      /   \\\n5   15   25     40\n                /\n              35\n```\n\nOperations: remove 5, insert 45, insert 37, remove 20.",
+      "answer": "**Convention for \"nodes checked\" in a deletion** (our extension of the HW3 insertion format; the professor's solutions only show insertions): list the nodes from the *parent of the physically removed node* up to the root, in order. A node that received the successor's key is listed under that new key, and the removed node itself is not listed.\n\n- **remove 5**: checked 10, 20; no rotation. Tree: `20(10(,15),30(25,40(35,)))`\n- **insert 45**: checked 40, 30, 20; no rotation. Tree: `20(10(,15),30(25,40(35,45)))`\n- **insert 37**: checked 35, 40, 30, 20; rotation at 30 (right-left). Tree: `20(10(,15),35(30(25,),40(37,45)))`\n- **remove 20**: checked 30, 35, 25; no rotation. Tree: `25(10(,15),35(30,40(37,45)))`\n\n**Final tree:** `25(10(,15),35(30,40(37,45)))`\n\n```\n      25\n    /     \\\n 10        35\n    \\      /   \\\n    15   30     40\n                /  \\\n              37   45\n```",
+      "rubric": [
+        "remove 5: checked 10, 20; no rotation",
+        "insert 45: checked 40, 30, 20; no rotation",
+        "insert 37: checked 35, 40, 30, 20; rotation at 30 (right-left)",
+        "remove 20: checked 30, 35, 25; no rotation",
+        "Final tree is correct: 25(10(,15),35(30,40(37,45)))"
+      ]
+    },
+    {
+      "id": "avl-039",
+      "type": "trace",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "avl",
+        "deletion",
+        "tie-rule",
+        "single-vs-double",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Remove **7** from this AVL tree (use the textbook's deletion: a node with two children takes the smallest key of its right subtree). List all nodes checked for balance, in the order they're checked; for every rebalancing, state which node is rebalanced and which rotation is used. Then draw the entire tree after the deletion. For a deletion, list the nodes from the *parent of the physically removed node* up to the root (a node that received the successor's key is listed under that new key).\n\nNotation: `21(7(2,),34(31(25,),47(35,51)))`\n\n```\n     21\n    /      \\\n  7           34\n /           /    \\\n2         31       47\n          /        /  \\\n        25       35   51\n```\n\nHint: look at the heights of the two children of the right child of the imbalanced node, and decide whether a single or a double rotation is correct.",
+      "answer": "**Convention for \"nodes checked\" in a deletion** (our extension of the HW3 insertion format; the professor's solutions only show insertions): list the nodes from the *parent of the physically removed node* up to the root, in order. A node that received the successor's key is listed under that new key, and the removed node itself is not listed.\n\n7 has one child (2), so 7's parent links directly to 2; rebalancing starts at 7's old parent.\n\n**Nodes checked for balance, in order:** 21.\n\n- 21: left height 0, right height 2 -> differ by 2, **imbalanced** -> right-right (single counter-clockwise rotation, rotateWithRightChild).\n\n\n**Why single, not double:** after the removal, 21 has left height 0 (its left child is now 2) and right height 2, and the right child 34 has two subtrees of *equal* height (31(25,) has height 1 and 47(35,51) has height 1). A taller child whose two subtrees have the *same* height can only arise after a **deletion**, never after an insertion. The single right-right rotation is correct: 34 becomes the subtree root, 21 its left child (with 2 and 31(25,) below it), 47(35,51) stays as the right child; 21 has child heights 0 and 1 and 34 has 2 and 1, so everything is balanced and the subtree has height 3 again. A double (right-left) rotation here would put 31 on top, with 21 as its left child and 34 as its right child; 34 would then have an empty left subtree and the right subtree 47(35,51) of height 1, so 34 would be imbalanced (difference 2) and the tree would still violate the AVL condition. That is exactly why the textbook's `balance()` uses `>=` (`height(t->right->right) >= height(t->right->left)`) so that ties choose the single rotation.\n\n**Tree after:** `34(21(2,31(25,)),47(35,51))`\n\n```\n          34\n      /       \\\n 21            47\n /   \\         /  \\\n2     31     35   51\n      /\n    25\n```",
+      "rubric": [
+        "Correctly describes how the node is removed (leaf / one child / two children replaced by the minimum of the right subtree)",
+        "Lists the checked nodes in the right order: 21 (starting from the old position of the physically removed node and going up to the root)",
+        "Identifies 21 as imbalanced and uses the right-right rotation",
+        "Final tree is correct: 34(21(2,31(25,)),47(35,51))"
+      ]
+    },
+    {
+      "id": "avl-040",
+      "type": "analysis",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "avl",
+        "min-nodes",
+        "max-nodes",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Using S(h) = S(h-1) + S(h-2) + 1 with S(0) = 1 and S(1) = 2, compute the minimum number of nodes of an AVL tree of height 7 and of height 9, and the maximum number of nodes of an AVL tree of height 7 and of height 9. Then say whether an AVL tree of height 7 can have (a) 50 nodes, (b) 100 nodes, (c) 300 nodes.",
+      "answer": "S(6) = 33, S(7) = S(6) + S(5) + 1 = 33 + 20 + 1 = **54**; S(8) = 54 + 33 + 1 = 88; S(9) = 88 + 54 + 1 = **143**.\n\nMaximum (perfect tree) = 2^(h+1) - 1: height 7 -> 2^8 - 1 = **255**; height 9 -> 2^10 - 1 = **1023**.\n\nAn AVL tree of height 7 has between 54 and 255 nodes:\n(a) 50 nodes: **no** (50 < 54).\n(b) 100 nodes: possible by the bounds (54 <= 100 <= 255).\n(c) 300 nodes: **no** (300 > 255).",
+      "rubric": [
+        "S(7) = 54 and S(9) = 143",
+        "Max nodes 255 for h=7 and 1023 for h=9 using 2^(h+1) - 1",
+        "(a) no because 50 < 54",
+        "(b) allowed by the range 54..255",
+        "(c) no because 300 > 255"
+      ]
+    },
+    {
+      "id": "avl-041",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "height-bound",
+        "min-nodes",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Give the minimum and the maximum possible height of an AVL tree with N nodes for N = 50, 200, 500 and 2000. Show how you get each value (you may use S(h) = 1, 2, 4, 7, 12, 20, 33, 54, 88, 143, 232, 376, 609, 986, 1596, 2583, ...).",
+      "answer": "Minimum height: smallest h with 2^(h+1) - 1 >= N. Maximum height: largest h with S(h) <= N.\n\n| N | min height | max height |\n|---|---|---|\n| 50 | 5 (2^6 - 1 = 63 >= 50, but 2^5 - 1 = 31 < 50) | 6 (S(6) = 33 <= 50 < S(7) = 54) |\n| 200 | 7 (2^8 - 1 = 255 >= 200, but 2^7 - 1 = 127 < 200) | 9 (S(9) = 143 <= 200 < S(10) = 232) |\n| 500 | 8 (2^9 - 1 = 511 >= 500, but 2^8 - 1 = 255 < 500) | 11 (S(11) = 376 <= 500 < S(12) = 609) |\n| 2000 | 10 (2^11 - 1 = 2047 >= 2000, but 2^10 - 1 = 1023 < 2000) | 14 (S(14) = 1596 <= 2000 < S(15) = 2583) |",
+      "rubric": [
+        "Uses 2^(h+1) - 1 >= N for min height and S(h) <= N for max height",
+        "N = 50: min 5, max 6",
+        "N = 200: min 7, max 9",
+        "N = 500: min 8, max 11",
+        "N = 2000: min 10, max 14"
+      ]
+    },
+    {
+      "id": "avl-042",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "min-nodes",
+        "recurrence",
+        "induction",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Let S(h) be the minimum number of nodes in an AVL tree of height h (height of an empty tree = -1). Prove that S(h) = S(h-1) + S(h-2) + 1 for h >= 2, with S(0) = 1 and S(1) = 2.",
+      "answer": "**Facts used:** (i) every subtree of an AVL tree is itself an AVL tree; (ii) S is strictly increasing: S(0) = 1 < S(1) = 2, and for h >= 2, S(h) = S(h-1) + S(h-2) + 1 > S(h-1) (by induction the same holds for all smaller h).\n\n**Base cases:** a tree of height 0 is a single node, so S(0) = 1. A tree of height 1 needs a root and at least one child, and a root with one leaf child is an AVL tree, so S(1) = 2.\n\n**Lower bound (h >= 2):** let T be any AVL tree of height h. One of the root's subtrees has height exactly h-1 (otherwise T would not have height h). By the balance condition the other subtree has height h-1 or h-2. By (i) each subtree is an AVL tree, so it has at least S(h-1) and S(h-2) nodes respectively (for the second, even if it has height h-1 it has at least S(h-1) >= S(h-2) nodes by (ii)). Hence |T| >= 1 + S(h-1) + S(h-2).\n\n**Achievability:** take a minimum AVL tree of height h-1 and a minimum AVL tree of height h-2 and make them the subtrees of a new root. Their heights differ by 1, so the root satisfies the AVL condition, the subtrees do, and the height is h. It has exactly 1 + S(h-1) + S(h-2) nodes, so the bound is attained.\n\nTherefore S(h) = S(h-1) + S(h-2) + 1. (QED)",
+      "rubric": [
+        "Base cases S(0) = 1 and S(1) = 2 justified",
+        "Argues that one subtree has height h-1 and the other h-1 or h-2 by the balance condition",
+        "Uses that subtrees of an AVL tree are AVL trees, hence have at least S(h-1) and S(h-2) nodes (and that S is increasing)",
+        "Shows the bound is attained by constructing the tree from minimal subtrees of heights h-1 and h-2",
+        "Concludes S(h) = S(h-1) + S(h-2) + 1"
+      ]
+    },
+    {
+      "id": "avl-043",
+      "type": "proof",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "avl",
+        "height-bound",
+        "O(log n)",
+        "induction",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Prove that the height h of an AVL tree with N nodes is O(log N). Use the recurrence S(h) = S(h-1) + S(h-2) + 1 (S(0) = 1, S(1) = 2) for the minimum number of nodes of an AVL tree of height h. Then explain how the Fibonacci numbers give the textbook's sharper bound h < 1.44 log2(N+2) - 1.328.",
+      "answer": "**Claim:** S(h) >= 2^(h/2) for all h >= 0.\n\n*Proof by strong induction on h.* Base: S(0) = 1 = 2^0 and S(1) = 2 >= 2^(1/2). Step (h >= 2): S is increasing, so S(h-1) >= S(h-2) and\nS(h) = S(h-1) + S(h-2) + 1 > 2 S(h-2) >= 2 * 2^((h-2)/2) = 2^(h/2). QED.\n\n**Consequence:** an AVL tree of height h has N >= S(h) >= 2^(h/2) nodes. Taking logs: log2 N >= h/2, i.e. **h <= 2 log2 N = O(log N)**. Since the cost of contains/insert/remove is proportional to the height (plus O(1) work per level), they are O(log N) in the worst case.\n\n**Sharper bound:** let T(h) = S(h) + 1. Then T(h) = (S(h-1)+1) + (S(h-2)+1) = T(h-1) + T(h-2) with T(0) = 2 and T(1) = 3, which is the Fibonacci recurrence shifted: T(h) = F(h+3) (F(1) = F(2) = 1, so F(3) = 2, F(4) = 3). Hence **S(h) = F(h+3) - 1**. Since F(n) ~ phi^n / sqrt(5) with phi = (1 + sqrt(5))/2 ~ 1.618, N + 1 >= S(h) + 1 = F(h+3) ~ phi^(h+3)/sqrt(5), so h <~ log_phi(N) = log2(N)/log2(phi) ~ 1.44 log2 N. (The book's exact form is 1.44 log2(N+2) - 1.328.)",
+      "rubric": [
+        "States and proves S(h) >= 2^(h/2) (or another exponential lower bound) by induction, with base cases",
+        "Uses S(h) > 2 S(h-2) (because S(h-1) >= S(h-2))",
+        "Concludes N >= 2^(h/2) so h <= 2 log2 N = O(log N)",
+        "Connects S(h) + 1 to the Fibonacci numbers (S(h) = F(h+3) - 1) and phi ~ 1.618 giving ~1.44 log2 N"
+      ]
+    },
+    {
+      "id": "avl-044",
+      "type": "analysis",
+      "difficulty": 1,
+      "source": "textbook-4.18",
+      "tags": [
+        "avl",
+        "min-nodes",
+        "textbook-4.18",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "(Textbook 4.18) (a) Give a precise expression for the minimum number of nodes in an AVL tree of height h. (b) What is the minimum number of nodes in an AVL tree of height 15?",
+      "answer": "(a) S(h) = S(h-1) + S(h-2) + 1 with S(0) = 1 and S(1) = 2 (equivalently S(h) = F(h+3) - 1 where F is the Fibonacci sequence F(1) = F(2) = 1).\n(b) Continuing the table: S(9) = 143, S(10) = 232, S(11) = 376, S(12) = 609, S(13) = 986, S(14) = 1596, **S(15) = 2583** (= F(18) - 1 = 2584 - 1).",
+      "rubric": [
+        "Recurrence S(h) = S(h-1) + S(h-2) + 1 with correct base cases (or the Fibonacci closed form)",
+        "S(15) = 2583"
+      ]
+    },
+    {
+      "id": "avl-045",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "avl",
+        "definition",
+        "identify-avl",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Which of the following binary trees are AVL trees? For each one that is not, state exactly which property fails and at which node.\n\n(a) `20(10(5,15),30(25,))`\n\n```\n      20\n    /     \\\n 10        30\n /  \\      /\n5   15   25\n```\n\n(b) `20(10(5(1,),),30(25,35(,40)))`\n\n```\n         20\n        /    \\\n     10       30\n    /         /  \\\n  5         25    35\n /                   \\\n1                    40\n```\n\n(c) `20(10(5,25),30)`\n\n```\n      20\n    /    \\\n 10      30\n /  \\\n5   25\n```\n\n(d) `20(10(5,),30(25(22,),35))`\n\n```\n     20\n    /      \\\n 10           30\n /           /   \\\n5         25     35\n          /\n        22\n```",
+      "answer": "**(a)** AVL. 10 and 30 both have height 1 and 30's children heights are 0 and -1 (difference 1), 10's are 0 and 0, so every node is balanced.\n\n**(b)** Not AVL: **node 10** is imbalanced (left subtree rooted at 5 has height 1, right subtree is empty with height -1; difference 2). The root looks fine (both subtrees have height 2) and every other node is balanced - the classic trap of only checking the root.\n\n**(c)** Not AVL, because it is **not even a binary search tree**: 25 is in the left subtree of 20 but 25 > 20. (Its heights are fine, but the tree must first be a BST.)\n\n**(d)** AVL. Node 10 (children heights 0 and -1), node 25 (0 and -1) and node 30 (1 and 0) each differ by exactly 1, and the root has child heights 1 (10) and 2 (30): difference 1. Being lopsided is fine as long as every node's two subtree heights differ by at most 1.",
+      "rubric": [
+        "(a) is AVL",
+        "(b) fails at node 10 (heights 1 and -1) even though the root is balanced",
+        "(c) fails the BST ordering (25 in the left subtree of 20)",
+        "(d) is AVL (every node's difference is at most 1)",
+        "Checks balance at every node, not only the root"
+      ]
+    },
+    {
+      "id": "avl-046",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "avl",
+        "four-cases",
+        "identify-rotation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Each of the following four trees is a valid binary search tree that has just become imbalanced at its **root** (all other nodes are balanced). For each, state which of the four cases it is (left-left, left-right, right-left, right-right), whether a single or a double rotation is needed, and draw the tree after the rotation.\n\n(a) `60(40(20(10,30),50),70)`\n\n```\n            60\n          /    \\\n       40      70\n     /    \\\n  20      50\n  /  \\\n10   30\n```\n\n(b) `20(10,40(30,60(50,70)))`\n\n```\n  20\n  /   \\\n10     40\n       /   \\\n     30     60\n            /  \\\n          50   70\n```\n\n(c) `60(20(10,40(30,50)),70)`\n\n```\n            60\n        /      \\\n  20           70\n  /   \\\n10     40\n       /  \\\n     30   50\n```\n\n(d) `20(10,60(40(30,50),70))`\n\n```\n  20\n  /     \\\n10          60\n          /    \\\n       40      70\n       /  \\\n     30   50\n```",
+      "answer": "(a) **left-left**: the root's left child (40) is left-heavy (its left subtree 20(10,30) is taller than its right subtree 50). Single clockwise rotation (`rotateWithLeftChild`) at 60.\n(b) **right-right**: the root's right child (40) is right-heavy. Single counter-clockwise rotation (`rotateWithRightChild`) at 20.\n(c) **left-right**: the root's left child (20) is *right*-heavy (its right subtree 40(30,50) is taller than 10). Double rotation (`doubleWithLeftChild`) with k3 = 60, k1 = 20, k2 = 40.\n(d) **right-left**: the root's right child (60) is *left*-heavy (its left subtree 40(30,50) is taller). Double rotation (`doubleWithRightChild`) with k1 = 20, k3 = 60, k2 = 40.\n\nAll four give the same perfectly balanced tree `40(20(10,30),60(50,70))`:\n\n```\n       40\n     /     \\\n  20        60\n  /  \\      /  \\\n10   30   50   70\n```\n\nRule: look at the imbalanced node's *taller child*. If the taller subtree of that child is on the **outside** (same direction) -> single rotation; if it is on the **inside** (opposite direction) -> double rotation.",
+      "rubric": [
+        "(a) left-left, single rotation",
+        "(b) right-right, single rotation",
+        "(c) left-right, double rotation",
+        "(d) right-left, double rotation",
+        "Final tree 40(20(10,30),60(50,70)) for all four"
+      ]
+    },
+    {
+      "id": "avl-047",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "avl",
+        "debugging",
+        "height-update-order",
+        "single-rotation",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "A student writes `rotateWithLeftChild` with the two height updates in the opposite order from the textbook:\n\n```cpp\nvoid rotateWithLeftChild( AvlNode * & k2 )\n{\n    AvlNode *k1 = k2->left;\n    k2->left = k1->right;\n    k1->right = k2;\n    k1->height = max( height( k1->left ), height( k1->right ) ) + 1;   // (1)\n    k2->height = max( height( k2->left ), height( k2->right ) ) + 1;   // (2)\n    k2 = k1;\n}\n```\n(a) What is wrong? Trace what the stored heights are after inserting 3, 2, 1 into an empty AVL tree (the rotation happens at 3 when 1 is inserted). (b) Does this bug actually damage a tree built with the textbook's `balance()` (Fig. 4.42)? Explain. (c) Give the corrected lines.",
+      "answer": "**(a)** After the pointer changes, k2 is k1's *right child*, so k1's height depends on k2's height - but line (1) reads `k2->height` (through `height( k1->right )`) **before** line (2) has recomputed it, so it uses k2's stale (old, too large) height. Heights must be recomputed **children before parents**: the demoted node k2 first, then k1.\n\nTrace for 3, 2, 1: when 1 is inserted, `balance` reaches 3 with `height(3) = 1` (stale, from when 3 had only the child 2), `height(2) = 1`, `height(1) = 0`. Rotation with k2 = 3, k1 = 2: line (1) gives `height(2) = max( height(1) = 0, height(3) = 1 (stale) ) + 1 = 2`, but the true height of the new subtree rooted at 2 is 1. Line (2) then correctly sets `height(3) = 0`.\n\n**(b)** In *this* textbook code the damage is hidden: `balance( t )` ends with `t->height = max( height( t->left ), height( t->right ) ) + 1;` and `t` is now k1, so the wrong value 2 is immediately overwritten by the correct 1 (and k2's height was right). (A simulation of random insert/remove sequences with this ordering confirms that the stored heights always come out correct.) So the bug is **latent**: the function is still wrong on its own. Any caller that does not recompute the new root's height afterwards (a rotation reused in another tree class, a `balance` without that last line, ...) keeps a wrong height, and wrong heights make later balance checks rotate unnecessarily or miss an imbalance. A correct rotation must not rely on its caller to repair it.\n\n**(c)**\n```cpp\nk2->height = max( height( k2->left ), height( k2->right ) ) + 1;   // demoted node first\nk1->height = max( height( k1->left ), k2->height ) + 1;            // then the new root, using the fresh k2 height\n```\n(The mirror image `rotateWithRightChild` must update k1 before k2.)",
+      "rubric": [
+        "Identifies that k1's height is computed from k2's stale height because k2 is recomputed after k1",
+        "Gives the correct order: demoted node (k2) first, then k1 (children before parents)",
+        "Traces 3,2,1 showing k1's height computed too large (2 instead of 1)",
+        "Notes that the textbook balance()'s final height line recomputes the new root, so the bug is masked there but the rotation is still incorrect on its own",
+        "Gives corrected code"
+      ]
+    },
+    {
+      "id": "avl-048",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "debugging",
+        "reference-parameter",
+        "single-rotation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "A student implements the rotation with a by-value parameter:\n\n```cpp\nvoid rotateWithLeftChild( AvlNode * k2 )          // note: no &\n{\n    AvlNode *k1 = k2->left;\n    k2->left = k1->right;\n    k1->right = k2;\n    k2->height = max( height( k2->left ), height( k2->right ) ) + 1;\n    k1->height = max( height( k1->left ), k2->height ) + 1;\n    k2 = k1;\n}\n```\nand the rest of the AVL code (`insert`, `balance( AvlNode * & t )`) is the textbook's. What happens when 3, 2, 1 are inserted (in that order) into an empty tree? Which problems does it cause in general, and what is the fix?",
+      "answer": "The parameter `k2` is a **copy** of the pointer. The line `k2 = k1;` (which is supposed to make the *parent's link* - here `root`, via `balance`'s reference `t` - point to the new subtree root) only changes the local copy. The node-to-node pointer changes inside the function are real, but nothing re-links the parent.\n\nTrace: after inserting 3, 2, 1 the tree is the left chain 3 -> 2 -> 1 and `balance( t )` is called with `t` = `root` (pointing to 3). The rotation sets `3->left = 2->right = nullptr` and `2->right = 3`, so 2 is now the parent of 1 and 3 - but `root` **still points to 3**. The tree reachable from the root is just the single node **3**: the nodes 2 and 1 are unreachable (`contains( 1 )` and `contains( 2 )` return false), they are never freed (**memory leak**), and the tree no longer holds the inserted keys. The same happens at any depth: the rotated subtree is cut off from its parent and everything in it except the demoted node is lost. This is the mistake the book warns about on p.148 (\"forgetting to do so is easy and would destroy the tree\").\n\n**Fix:** pass the pointer by reference, `void rotateWithLeftChild( AvlNode * & k2 )` (as in the textbook), so `k2 = k1` updates the caller's pointer (the parent's `left`/`right` field or `root`). Alternatively return the new root and let the caller assign it: `t = rotateWithLeftChild( t );`.",
+      "rubric": [
+        "Identifies that the by-value pointer means `k2 = k1` does not update the parent's link",
+        "Traces 3,2,1: root still points at 3, nodes 2 and 1 become unreachable",
+        "States the consequences: lost nodes/keys and a memory leak",
+        "Fix: take the pointer by reference (AvlNode * & k2) or return the new root and assign it"
+      ]
+    },
+    {
+      "id": "avl-049",
+      "type": "trace",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "avl",
+        "debugging",
+        "height-update",
+        "build-sequence",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "A student forgets the height updates in the rotations: the two `->height = ...` lines are removed from `rotateWithLeftChild` and `rotateWithRightChild` (the double rotations call them). `balance()` is the textbook's, including its last line `t->height = max( height( t->left ), height( t->right ) ) + 1;`. All heights are stored in the nodes and `height( nullptr ) = -1`.\n\n(a) Trace the insertion of 1, 2, 3, 4, 5, 6 (in this order) with this buggy code: for each insertion say which stored heights `balance` sees at the checked nodes that matter and whether it rotates. (b) Draw the tree you end up with and show that it is not an AVL tree. (c) What is the correct tree?",
+      "answer": "A rotation moves a node *down* but never recomputes its height, and `balance` only recomputes the height of `t`, the **new** subtree root. So every demoted node keeps a stale (too large) height, and later balance checks use wrong numbers.\n\n(a) (stored heights in brackets)\n- insert 1, 2: no problem.\n- insert 3: at 1 the heights are left -1, right 1 -> rotate right-right (k1 = 1, k2 = 2). Node 1 is demoted but keeps its stored height 1 (true 0). Then `balance` sets height(2) = max( 1, 0 ) + 1 = **2** (true 1). Tree 2(1,3).\n- insert 4: checked 3, then 2: left = height(1) = **1 (stale)**, right = height(3) = 1 -> looks balanced, no rotation; height(2) = 2.\n- insert 5: checked 4, then 3: left -1, right 1 -> rotate right-right (k1 = 3, k2 = 4). 3 is demoted but keeps stored height 1 (true 0); height(4) = max( 1, 0 ) + 1 = **2** (true 1). Then 2: left = 1 (stale), right = 2 -> looks balanced; height(2) = 3.\n- insert 6: checked 5, then 4: left = height(3) = 1 (stale), right = 1 -> balanced, height(4) = 2; then 2: left = 1 (stale), right = 2 -> **difference 1, \"balanced\"**, no rotation.\n\n(b) The final tree is `2(1,4(3,5(,6)))`:\n\n```\n  2\n /  \\\n1     4\n     /  \\\n    3     5\n           \\\n            6\n```\nReal heights: the left subtree of 2 is the leaf 1 (height 0) and the right subtree 4 has height 2, so **2 is imbalanced (difference 2)** and the tree is not AVL. The stale height of 1 (stored 1, true 0) hid it. (Searches still work, but the O(log N) guarantee is gone and the tree keeps getting more skewed.)\n\n(c) With correct code the result is `4(2(1,3),5(,6))` (right-right rotations at 1, 3 and 2):\n\n```\n      4\n    /   \\\n  2       5\n / \\       \\\n1   3       6\n```",
+      "rubric": [
+        "Explains that rotations leave demoted nodes with stale heights and balance only fixes the new root",
+        "Insert 3: right-right rotation at 1; node 1 keeps stale height 1",
+        "Insert 6: node 2 sees heights 1 (stale) and 2, so it wrongly does not rotate",
+        "Final buggy tree 2(1,4(3,5(,6))) with 2 truly imbalanced (0 vs 2)",
+        "Correct tree 4(2(1,3),5(,6)) (rotations at 1, 3 and 2)"
+      ]
+    },
+    {
+      "id": "avl-050",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "debugging",
+        "tie-rule",
+        "balance",
+        "deletion",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "A student writes the tests in `balance` with a strict `>` instead of the textbook's `>=`:\n\n```cpp\nif( height( t->left ) - height( t->right ) > ALLOWED_IMBALANCE )\n    if( height( t->left->left ) > height( t->left->right ) )        // textbook: >=\n        rotateWithLeftChild( t );\n    else\n        doubleWithLeftChild( t );\nelse if( height( t->right ) - height( t->left ) > ALLOWED_IMBALANCE )\n    if( height( t->right->right ) > height( t->right->left ) )      // textbook: >=\n        rotateWithRightChild( t );\n    else\n        doubleWithRightChild( t );\n```\nThe rest of the code is correct. (a) Does this break **insertion**? (b) Show that it breaks **deletion** by removing 8 from the tree below with the student's code, and say what the correct code does.\n\nNotation: `10(8(6,),24(21(16,),48(40,55)))`\n\n```\n     10\n    /      \\\n  8           24\n /           /    \\\n6         21       48\n          /        /  \\\n        16       40   55\n```",
+      "answer": "**(a)** No. After an **insertion** the lowest imbalanced node's taller child is taller *strictly on the side where the new key went* (if both of its subtrees had equal height, its own height would not have grown and the node would not be imbalanced), so `>` and `>=` always agree.\n\n**(b)** After a **deletion** the taller child's two subtrees can have **equal** heights. Removing 8 (its child 6 takes its place) leaves node 10 with left height 0 and right height 2, so 10 is imbalanced; its right child 24 has subtrees 21(16,) and 48(40,55), both of height 1: a tie.\n\n- *Correct (`>=`):* `height( 24->right ) >= height( 24->left )` is true, so a **single** right-right rotation at 10 is done. Result `24(10(6,21(16,)),48(40,55))`, a valid AVL tree.\n- *Student (`>`):* `1 > 1` is false, so the **double** right-left rotation is done at 10 (k1 = 10, k3 = 24, k2 = 21). Result `21(10(6,16),24(,48(40,55)))`:\n\n```\n      21\n    /    \\\n 10       24\n /  \\         \\\n6   16         48\n               /  \\\n             40   55\n```\nNow **24 is imbalanced** (left subtree empty, height -1; right subtree height 1; difference 2), and the tree is not AVL. A double rotation is only correct when the inside grandchild is strictly taller; with a tie only the single rotation works. That is why the textbook says `>=` is used \"specifically to ensure that single rotations are done in these cases rather than double rotations\".",
+      "rubric": [
+        "(a) Insertion is not affected: ties cannot occur at the imbalanced node after an insertion",
+        "(b) Identifies the tie: node 24's subtrees both have height 1 when 10 is imbalanced after removing 8",
+        "States the correct result: single right-right rotation at 10 giving 24(10(6,21(16,)),48(40,55))",
+        "States the student's result: a double rotation giving 21(10(6,16),24(,48(40,55))) in which 24 is imbalanced",
+        "Explains that with a tie only the single rotation fixes the imbalance (why >= is needed)"
+      ]
+    },
+    {
+      "id": "avl-051",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "debugging",
+        "double-rotation",
+        "bst-order",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "This `doubleWithRightChild` (k1's right child k3 has a left child k2, textbook Fig. 4.39) compiles and does not crash:\n\n```cpp\nvoid doubleWithRightChild( AvlNode * & k1 )\n{\n    AvlNode *k3 = k1->right;\n    AvlNode *k2 = k3->left;\n    k1->right = k2->right;\n    k3->left  = k2->left;\n    k2->left  = k1;\n    k2->right = k3;\n    k1->height = max( height( k1->left ), height( k1->right ) ) + 1;\n    k3->height = max( height( k3->left ), height( k3->right ) ) + 1;\n    k2->height = max( k1->height, k3->height ) + 1;\n    k1 = k2;\n}\n```\nInsert 10, 5, 30, 20, 40, 15 (in this order) into an empty AVL tree using the textbook code but this rotation. Which rotation does 15 trigger, what tree do you get, and why is it wrong? Give the two corrected lines.",
+      "answer": "Before inserting 15 the tree is `10(5,30(20,40))`. Inserting 15 (left child of 20) makes 10 imbalanced (left height 0, right height 2) with the taller child 30 left-heavy: a **right-left** case, `doubleWithRightChild` with k1 = 10, k3 = 30, k2 = 20, A = 5, B = 15, C = empty, D = 40.\n\nThe code swaps B and C: `k1->right = k2->right` (should be `k2->left`, B) and `k3->left = k2->left` (should be `k2->right`, C). Result `20(10(5,),30(15,40))`:\n\n```\n     20\n    /    \\\n 10       30\n /        /  \\\n5       15   40\n```\nIt *looks* balanced (all heights are right), but the **BST order is destroyed**: 15 < 20 yet it sits in 20's right subtree (under 30). `contains( 15 )` goes left from 20 to 10, then right of 10 (empty) and returns false although 15 is stored; the same happens to every key in B or C. The correct tree is `20(10(5,15),30(,40))`:\n\n```\n      20\n    /    \\\n 10       30\n /  \\        \\\n5   15       40\n```\nCorrect lines (B goes to k1, C goes to k3):\n```cpp\nk1->right = k2->left;    // B\nk3->left  = k2->right;   // C\n```\n**Lesson:** after any rotation check that the in-order sequence A, k1, B, k2, C, k3, D is unchanged.",
+      "rubric": [
+        "Identifies the case as right-left (double rotation at 10 with k3 = 30, k2 = 20)",
+        "Identifies that B and C are swapped (k2->left / k2->right mixed up)",
+        "States that the BST ordering is violated (15 is in the right subtree of 20) so contains(15) fails",
+        "Gives the correct two lines: k1->right = k2->left; k3->left = k2->right",
+        "Correct tree: 20(10(5,15),30(,40))"
+      ]
+    },
+    {
+      "id": "avl-052",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "avl",
+        "rotation",
+        "single-rotation",
+        "coding",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Write `rotateWithRightChild( AvlNode * & k1 )` for the textbook's AVL tree (the mirror image of `rotateWithLeftChild`, textbook case 4, \"right-right\"). It must update the heights of the nodes that moved. Draw the before/after picture in a comment or on the side.",
+      "answer": "```\n      k1                         k2\n     /  \\                       /  \\\n    X    k2        -->       k1     Z\n        /  \\                /  \\\n       Y    Z              X    Y\n```\n```cpp\n/**\n * Rotate binary tree node with right child.\n * For AVL trees, this is a single rotation for case 4 (right-right).\n * Update heights, then set new root.\n */\nvoid rotateWithRightChild( AvlNode * & k1 )\n{\n    AvlNode *k2 = k1->right;\n    k1->right = k2->left;                                           // Y moves over to k1\n    k2->left = k1;                                                  // k1 becomes k2's left child\n    k1->height = max( height( k1->left ), height( k1->right ) ) + 1;   // demoted node first\n    k2->height = max( height( k2->right ), k1->height ) + 1;           // then the new root\n    k1 = k2;                                                        // reference parameter: re-links the parent\n}\n```\nOrder matters: k1's height must be recomputed before k2's, because k1 is now a child of k2.",
+      "rubric": [
+        "k2 = k1->right and k1->right = k2->left (Y re-attached to k1)",
+        "k2->left = k1",
+        "Heights: k1 recomputed first (from X and Y), then k2 (from Z and k1's new height)",
+        "k1 = k2 with the parameter taken by reference (AvlNode * &)"
+      ]
+    },
+    {
+      "id": "avl-053",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "rotation",
+        "double-rotation",
+        "efficient",
+        "coding",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Write `doubleWithRightChild( AvlNode * & k1 )` (case 3, \"right-left\", textbook Fig. 4.39) **directly** (not as two single rotations): k1's right child k3 has a left child k2, and the result must have k2 at the top with k1 and k3 as its children. Update heights.",
+      "answer": "```\n     k1                              k2\n    /  \\                           /    \\\n   A    k3            -->        k1      k3\n       /  \\                     /  \\    /  \\\n     k2    D                   A    B  C    D\n    /  \\\n   B    C\n```\n```cpp\nvoid doubleWithRightChild( AvlNode * & k1 )\n{\n    AvlNode *k3 = k1->right;\n    AvlNode *k2 = k3->left;\n    k1->right = k2->left;     // B -> k1's right\n    k3->left  = k2->right;    // C -> k3's left (before k2->right is overwritten)\n    k2->left  = k1;\n    k2->right = k3;\n    k1->height = max( height( k1->left ), height( k1->right ) ) + 1;\n    k3->height = max( height( k3->left ), height( k3->right ) ) + 1;\n    k2->height = max( k1->height, k3->height ) + 1;\n    k1 = k2;                  // k2 is the new subtree root\n}\n```\nThe in-order sequence A, k1, B, k2, C, k3, D is unchanged.",
+      "rubric": [
+        "k3 = k1->right and k2 = k3->left",
+        "k1->right = k2->left (B) and k3->left = k2->right (C), both done before k2's children are overwritten",
+        "k2->left = k1 and k2->right = k3",
+        "Heights of k1 and k3 from their children, then k2 from k1 and k3",
+        "k1 = k2 via the reference parameter"
+      ]
+    },
+    {
+      "id": "avl-054",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "balance",
+        "coding",
+        "tie-rule",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Write the textbook's `balance( AvlNode * & t )` for an AVL tree with `static const int ALLOWED_IMBALANCE = 1;`, assuming `height()`, `rotateWithLeftChild`, `rotateWithRightChild`, `doubleWithLeftChild` and `doubleWithRightChild` exist. It must work for both insertion and deletion, update the height of `t`, and handle `t == nullptr`. Explain which comparison operator choice makes it correct for deletion.",
+      "answer": "```cpp\nstatic const int ALLOWED_IMBALANCE = 1;\n\n// Assume t is balanced or within one of being balanced\nvoid balance( AvlNode * & t )\n{\n    if( t == nullptr )\n        return;\n\n    if( height( t->left ) - height( t->right ) > ALLOWED_IMBALANCE )\n        if( height( t->left->left ) >= height( t->left->right ) )\n            rotateWithLeftChild( t );          // left-left\n        else\n            doubleWithLeftChild( t );          // left-right\n    else\n    if( height( t->right ) - height( t->left ) > ALLOWED_IMBALANCE )\n        if( height( t->right->right ) >= height( t->right->left ) )\n            rotateWithRightChild( t );         // right-right\n        else\n            doubleWithRightChild( t );         // right-left\n\n    t->height = max( height( t->left ), height( t->right ) ) + 1;\n}\n```\nThe test for the single rotation must use **`>=`**: after a *deletion* the taller child can have two subtrees of equal height, and then a single rotation is correct (a double rotation would leave the tree unbalanced). After an insertion the two heights are never equal, so `>` would also work there. The last line recomputes the height of `t` (the new subtree root if a rotation happened, or the unchanged node otherwise).",
+      "rubric": [
+        "Returns immediately for nullptr",
+        "Left-heavy test (difference > ALLOWED_IMBALANCE) chooses single rotation if left->left >= left->right, else double",
+        "Right-heavy test chooses single rotation if right->right >= right->left, else double",
+        "Uses >= (ties choose the single rotation) and explains it matters for deletion",
+        "Updates t->height at the end"
+      ]
+    },
+    {
+      "id": "avl-055",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "is-avl",
+        "linear-time",
+        "coding",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Write `bool isBalanced( const AvlNode *t )` that returns true iff every node of the tree rooted at `t` satisfies the AVL balance condition, **ignoring the stored `height` fields** (assume they may be wrong; you may only use `left`, `right`, `element`). It must run in O(N). Explain why the obvious solution is slower.",
+      "answer": "```cpp\nconst int NOT_BALANCED = -2;      // any value below -1 can serve as a sentinel (heights are >= -1)\n\n// Returns the true height of the subtree rooted at t, or NOT_BALANCED if some node in it is imbalanced.\nint checkedHeight( const AvlNode *t )\n{\n    if( t == nullptr )\n        return -1;\n\n    int hl = checkedHeight( t->left );\n    if( hl == NOT_BALANCED )\n        return NOT_BALANCED;\n    int hr = checkedHeight( t->right );\n    if( hr == NOT_BALANCED )\n        return NOT_BALANCED;\n\n    if( hl - hr > 1 || hr - hl > 1 )\n        return NOT_BALANCED;\n    return 1 + max( hl, hr );\n}\n\nbool isBalanced( const AvlNode *t )\n{\n    return checkedHeight( t ) != NOT_BALANCED;\n}\n```\nEach node is visited once with O(1) extra work (a postorder traversal), so it is **O(N)**.\n\nThe obvious solution calls a recursive `computeHeight( t->left )` and `computeHeight( t->right )` at *every* node and then recurses into the children; each node's height is then recomputed once for every ancestor, which is O(N^2) on a skewed tree (O(N log N) on a balanced one). Returning the height from the same recursion removes the repeated work. (This function checks only the balance condition; to verify an *AVL tree* one also needs the BST order, e.g. by passing lower/upper bounds down.)",
+      "rubric": [
+        "Returns the height from the recursion (postorder) rather than recomputing heights at each node",
+        "Handles nullptr as height -1",
+        "Checks |hl - hr| <= 1 at every node and propagates failure upward",
+        "States O(N) with justification (each node visited once, O(1) work)",
+        "Explains that recomputing height at every node is O(N^2) in the worst case"
+      ]
+    },
+    {
+      "id": "avl-056",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "textbook-4.35",
+      "tags": [
+        "avl",
+        "min-avl",
+        "recursion",
+        "textbook-4.35",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "(Textbook 4.35) Write a function that builds the AVL tree of height h with the fewest nodes, with keys 1, 2, ..., S(h) arranged to be a valid BST, storing the correct height in every node (use `AvlNode( ele, lt, rt, h )`). What is its running time?",
+      "answer": "A minimum AVL tree of height h has a minimum AVL tree of height h-1 as its left subtree, a minimum AVL tree of height h-2 as its right subtree (or the mirror image), and a root. Numbering the keys during an *inorder* traversal gives a valid BST.\n\n```cpp\n// Builds the minimum AVL tree of height h. 'next' is the next unused key (shared by all calls).\nAvlNode * minAvl( int h, int & next )\n{\n    if( h < 0 )\n        return nullptr;                         // empty tree (height -1)\n\n    AvlNode *left = minAvl( h - 1, next );      // keys next, next+1, ... go to the left subtree\n    int key = next++;                           // then the root\n    AvlNode *right = minAvl( h - 2, next );     // then the right subtree\n    return new AvlNode{ key, left, right, h };  // this node's height is exactly h\n}\n\n// usage:   int next = 1;   AvlNode *root = minAvl( h, next );\n```\nCheck h = 2: `minAvl(2)` builds 3(2(1,),4) with 4 = S(2) nodes.\n\n**Running time:** every call either creates one node or returns nullptr, and each node is created exactly once, so the total is O(S(h)) = O(N), where N is the number of nodes (S(h) is about 1.618^h, so it is exponential in h but linear in the size of the output).",
+      "rubric": [
+        "Base case h < 0 returns nullptr",
+        "Recursive structure: left subtree of height h-1, right subtree of height h-2 (or mirror), root in between",
+        "Keys assigned in inorder order so the BST property holds (shared counter / bounds)",
+        "Each node stores height h",
+        "Time O(N) = O(S(h)) justified (one node per non-null call)"
+      ]
+    },
+    {
+      "id": "avl-057",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "avl",
+        "avl-vs-bst",
+        "why-balance",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Why use an AVL tree instead of a plain binary search tree? What does an AVL tree guarantee, what does it cost, and in which situation does a plain BST give no useful guarantee?",
+      "answer": "A plain BST has O(log N) *average* depth for random insertion orders, but its worst case is O(N): inserting already-sorted (or reverse-sorted) keys produces a chain, so N inserts take O(N^2) total and each contains/insert/remove is O(N). The deletion algorithm (always replacing with the successor) can also skew trees.\n\nAn AVL tree is a BST with the extra balance condition (every node's left and right subtree heights differ by at most 1), maintained by rotations. This **guarantees height O(log N)** (at most about 1.44 log2(N+2)), so contains, insert and remove (and findMin/findMax) are **O(log N) in the worst case**, for any input order.\n\n**Cost:** an extra `height` field in every node, more complicated code (rebalancing, four cases, rotations), and a constant-factor slowdown on insert/remove (rotations, height updates). Rotations are O(1) each.\n\nSorted input is the situation in which a plain BST degenerates; an AVL tree handles it without any problem.",
+      "rubric": [
+        "Plain BST worst case is O(N) (e.g. sorted input gives a linked list), average O(log N)",
+        "AVL guarantees height O(log N) via the balance condition, so all operations are O(log N) worst case",
+        "Mentions the cost: extra height field, rotations/more complex code, slower constant factors"
+      ]
+    },
+    {
+      "id": "avl-058",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "avl",
+        "complexity",
+        "table",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Give the asymptotic running time of each operation, for a binary search tree (average and worst case) and for an AVL tree (worst case), as a function of the number of nodes N: contains, findMin, findMax, insert, remove, makeEmpty (or copy), printTree in sorted order. Also: how long does it take to build the tree by N inserts of a sorted sequence (BST vs AVL)?",
+      "answer": "| operation | BST average | BST worst | AVL worst (and average) |\n|---|---|---|---|\n| contains | O(log N) | O(N) | O(log N) |\n| findMin / findMax | O(log N) | O(N) | O(log N) |\n| insert | O(log N) | O(N) | O(log N) |\n| remove | O(log N)* | O(N) | O(log N) |\n| makeEmpty / copy (clone) | O(N) | O(N) | O(N) |\n| printTree (inorder) | O(N) | O(N) | O(N) |\n\n\\*the average-case bound for a BST assumes random insertions; with deletions \"it is not clear that all binary search trees are equally likely\" (the textbook), and alternating insert/remove pairs can make the expected depth Theta(sqrt N).\n\nAll BST operations cost O(d) where d is the depth of the node reached (the worst-case depth of a BST is N - 1). AVL: d <= 1.44 log2(N+2), each rotation is O(1), and rebalancing walks one root-to-leaf path, so O(log N) even in the worst case.\n\n**Building from N sorted keys:** plain BST = 0 + 1 + ... + (N-1) comparisons = **O(N^2)**; AVL = N inserts of O(log N) = **O(N log N)**.",
+      "rubric": [
+        "contains/insert/remove/findMin/findMax: BST average O(log N), worst O(N)",
+        "AVL: O(log N) worst case for all of them",
+        "makeEmpty, copy and inorder print are O(N)",
+        "Sorted-input build: BST O(N^2), AVL O(N log N)"
+      ]
+    },
+    {
+      "id": "avl-059",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "why-parent-balanced",
+        "knowledge",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "The HW3 solution says: \"an insertion in a balanced AVL tree can't cause its immediate parent to be imbalanced\". Explain why this is true. Which node is the *first* one that can possibly be imbalanced after an insertion?",
+      "answer": "Let P be the parent of the newly inserted leaf x. The new leaf was attached at a `nullptr` link of P, so before the insertion P's subtree on that side was **empty** (height -1). Since P was balanced, its other subtree had height at most 0 (|-1 - h| <= 1 means h in {-1, 0}).\n- If the other side was also empty (P was a leaf), P now has child heights 0 and -1: difference 1.\n- If the other side was a single node (height 0), P now has child heights 0 and 0: difference 0.\n\nIn both cases P's new balance is within 1, so **P is never imbalanced** (only its height may change, from 0 to 1 in the first case; that is why we still \"check\" P to update its height). The first node that can be imbalanced is therefore P's parent (the grandparent of x), and only nodes on the path from x to the root can be affected at all.",
+      "rubric": [
+        "Notes the new leaf goes in an empty (height -1) subtree of P",
+        "Uses that P was balanced so its other subtree had height -1 or 0",
+        "Shows child heights after insertion differ by at most 1 in both cases",
+        "Concludes the first possibly imbalanced node is P's parent"
+      ]
+    },
+    {
+      "id": "avl-060",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "avl",
+        "insertion",
+        "one-rotation",
+        "deletion",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Why does a **single** (or double) rotation always suffice to repair an AVL tree after an **insertion**, while a **deletion** may need rotations at several levels? Give an example from the question bank or your own.",
+      "answer": "**Insertion.** Let k be the lowest imbalanced node. Before the insertion the subtree rooted at k had height H. The insertion made one subtree of k two levels deeper than the other, so just before rebalancing the subtree has height H+1. The rotation (single or double) rearranges it so that the new subtree root has two subtrees that both have height H-1, i.e. the new subtree has height **H again** - the book: \"the new height of the entire subtree is exactly the same as the height of the original subtree prior to the insertion\". The subtree that k's parent sees has the same height as before the insertion, so no ancestor's balance or height changes: at most one rotation.\n\n**Deletion.** Say k's heavy subtree has height h+2 and the shrunken one has height h (so k's height was h+3 before the deletion). Let c be the heavy child, whose subtrees are *outer* (same side) and *inner*:\n- outer = h+1, inner = h (strictly outer-heavy): a single rotation gives a subtree of height h+2 - **one level shorter** than before the deletion (h+3).\n- outer = h, inner = h+1 (inner-heavy): the double rotation gives height h+2 - again **one level shorter**.\n- outer = h+1, inner = h+1 (tie, possible only after a deletion): the single rotation gives height h+3 - the same as before, so the propagation stops.\nWhen the rebalanced subtree became shorter, its parent sees a shallower child and may itself become imbalanced, and so on, possibly all the way to the root: up to O(log N) rotations. (See the two-rotation deletion traces in this bank, e.g. removing 92 from the 16-node tree, where a left-right rotation at 84 is followed by a left-left rotation at 73.) An insertion never has this problem because the rotation restores the old height.",
+      "rubric": [
+        "Insertion: the rotation restores the subtree's height to what it was before the insertion, so ancestors are unaffected",
+        "Deletion: the rotation can leave the subtree one level shorter than before",
+        "Hence an ancestor may become imbalanced; deletion may need up to O(log N) rotations (one per level)",
+        "Mentions the tie case (equal inner/outer heights) keeps the height / that insertion needs at most one rotation"
+      ]
+    },
+    {
+      "id": "avl-061",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "avl",
+        "sorted-input",
+        "bst-vs-avl",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Insert the keys 1, 2, 3, 4, 5, 6, 7 (in this order) (a) into an empty plain binary search tree and (b) into an empty AVL tree. Give the height of each final tree, the number of comparisons spent on the 7th insertion in (a), and the number of rotations performed in (b) (name the node of each rotation). Draw both trees.",
+      "answer": "(a) Plain BST: every key is larger than all previous ones, so each goes to the right of the previous one: a right chain `1(,2(,3(,4(,5(,6(,7))))))` of height **6**. Inserting 7 follows the whole path 1, 2, ..., 6, i.e. 6 comparisons with existing keys (0 + 1 + ... + 6 = 21 comparisons in total, O(N^2)).\n\n(b) AVL tree: insert 3 -> right-right at 1; insert 5 -> right-right at 3; insert 6 -> right-right at 2 (the root); insert 7 -> right-right at 5. Inserts of 2 and 4 need no rotation. **4 rotations**, all single, final tree `4(2(1,3),6(5,7))` of height **2** (perfect):\n\n```\n      4\n    /   \\\n  2       6\n / \\     / \\\n1   3   5   7\n```",
+      "rubric": [
+        "(a) chain of height 6",
+        "(a) 6 comparisons for the 7th insertion",
+        "(b) rotations at 1, 3, 2, 5 (all right-right) - 4 in total",
+        "(b) final tree 4(2(1,3),6(5,7)) of height 2"
+      ]
+    },
+    {
+      "id": "avl-x001",
+      "type": "trace",
+      "points": 8,
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "avl",
+        "deletion",
+        "tie",
+        "left-left",
+        "single",
+        "exam1"
+      ],
+      "prompt": "**Remove 80** from this AVL tree using the textbook's `remove` (followed by rebalancing). List all nodes checked for balance, in the order they're checked. If rebalancing is necessary, state what node must be rebalanced and which rotation is used, then draw the entire tree after rebalancing.\n\nNotation: `60(30(20(10,),40(35,45)),70(,80))`\n\n```\n            60\n        /        \\\n     30            70\n    /   \\            \\\n  20     40           80\n  /     /  \\\n10    35   45\n```",
+      "answer": "80 is a leaf, so it is simply deleted.\n\n**Nodes checked for balance, in order:** 70, 60.\n\n- 70: now a leaf (left -1, right -1) -> balanced, height 0.\n- 60: left 30 has height 2, right 70 has height 0 -> differ by 2, **imbalanced**.\n\n**Node to rebalance: 60.** Its left child 30 has subtrees of EQUAL height (20(10,) = 1 and 40(35,45) = 1): a tie. In a tie the textbook uses the **single** rotation (`height(t->left->left) >= height(t->left->right)`), so this is **left-left**: single clockwise rotation at 60 (`rotateWithLeftChild`). 30 becomes the root, 60 becomes its right child, and 30's old right subtree 40(35,45) becomes 60's left child. (A double rotation lifting 40 would leave 30 with left 20(10,) of height 1 and right 35 of height 0 - fine here - but it is not what the algorithm does, and in general a double rotation in a tie can leave a node imbalanced.)\n\n**Tree after:** `30(20(10,),60(40(35,45),70))`\n\n```\n        30\n      /     \\\n    20        60\n   /        /    \\\n 10       40      70\n         /  \\\n       35    45\n```",
+      "rubric": [
+        "Removes the leaf 80",
+        "Checked nodes in order: 70, 60",
+        "Identifies 60 as the node to rebalance",
+        "Rotation: left-left SINGLE clockwise rotation (tie at 30 -> single, not double)",
+        "Final tree: 30(20(10,),60(40(35,45),70))"
+      ]
+    }
+  ]
+}

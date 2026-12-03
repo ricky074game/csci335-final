@@ -1,0 +1,755 @@
+{
+  "topic": "trees",
+  "title": "Trees & Binary Search Trees (from Exam 1)",
+  "questions": [
+    {
+      "id": "bst-001",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "bst",
+        "terminology",
+        "depth",
+        "height",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Use this binary tree (letters name the nodes):\n\n```\n            R\n        /       \\\n      S           T\n     /  \\           \\\n    U     V           W\n         /  \\         /\n        X    Y       Z\n```\nNotation: `R(S(U,V(X,Y)),T(,W(Z,)))`\n\n(a) Which node is the root, and which nodes are leaves? (b) Give the parent and the siblings of V. (c) Give the depth and the height of R, S, V, T and Z. (d) What is the height of the tree, and what is the length of the path from R to Y? (e) List the proper ancestors of Y and the proper descendants of S. (f) How many edges does the tree have?",
+      "answer": "(a) Root **R**. Leaves (no children): **U, X, Y, Z**.\n(b) V's parent is **S**; V's sibling is **U** (same parent).\n(c) Depth = number of edges from the root; height = number of edges on the longest path down to a leaf:\n\n| node | depth | height |\n|---|---|---|\n| R | 0 | 3 |\n| S | 1 | 2 |\n| V | 2 | 1 |\n| T | 1 | 2 |\n| Z | 3 | 0 |\n\n(d) Height of the tree = height of the root = **3** (R -> S -> V -> X, or R -> T -> W -> Z). The path R -> S -> V -> Y has 3 edges, so its **length is 3** (4 nodes).\n(e) Proper ancestors of Y: V, S, R. Proper descendants of S: U, V, X, Y.\n(f) A tree with N nodes has N - 1 edges: 9 nodes, so **8 edges**.",
+      "rubric": [
+        "Root R; leaves U, X, Y, Z",
+        "Parent of V is S and its sibling is U",
+        "Depths R=0, S=1, V=2, T=1, Z=3 (root depth 0)",
+        "Heights R=3, S=2, V=1, T=2, Z=0 (leaf height 0)",
+        "Tree height 3 and path length 3 (edges, not nodes)",
+        "Ancestors V,S,R and descendants U,V,X,Y",
+        "8 edges (N-1)"
+      ]
+    },
+    {
+      "id": "bst-002",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "bst",
+        "traversals",
+        "bst",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Give the preorder, inorder, postorder and level-order traversals of this binary search tree, and state its height.\n\nNotation: `40(20(10,30(25,)),60(50,70))`\n\n```\n           40\n       /       \\\n  20            60\n  /   \\         /  \\\n10     30     50   70\n       /\n     25\n```",
+      "answer": "- **Preorder** (node, left, right): 40 20 10 30 25 60 50 70\n- **Inorder** (left, node, right): 10 20 25 30 40 50 60 70 (sorted, since it is a BST)\n- **Postorder** (left, right, node): 10 25 30 20 50 70 60 40\n- **Level-order** (queue, depth by depth): 40 20 60 10 30 50 70 25\n- **Height** = 3 (40 -> 20 -> 30 -> 25).",
+      "rubric": [
+        "Preorder 40 20 10 30 25 60 50 70",
+        "Inorder 10 20 25 30 40 50 60 70",
+        "Postorder 10 25 30 20 50 70 60 40",
+        "Level-order 40 20 60 10 30 50 70 25",
+        "Height 3"
+      ]
+    },
+    {
+      "id": "bst-003",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "bst",
+        "traversals",
+        "binary-tree",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "This is a binary tree but **not** a search tree. Give its preorder, inorder, postorder and level-order traversals.\n\nNotation: `1(2(4,5(7,)),3(,6(8,9)))`\n\n```\n          1\n      /     \\\n  2           3\n /  \\           \\\n4     5           6\n     /           / \\\n    7           8   9\n```",
+      "answer": "- Preorder: 1 2 4 5 7 3 6 8 9\n- Inorder: 4 2 7 5 1 3 8 6 9\n- Postorder: 4 7 5 2 8 9 6 3 1\n- Level-order: 1 2 3 4 5 6 7 8 9\n\n(For a tree that is not a BST the inorder traversal is not sorted. Level-order lists depth 0, then depth 1, ... : 1 / 2 3 / 4 5 6 / 7 8 9.)",
+      "rubric": [
+        "Preorder 1 2 4 5 7 3 6 8 9",
+        "Inorder 4 2 7 5 1 3 8 6 9",
+        "Postorder 4 7 5 2 8 9 6 3 1",
+        "Level-order 1 2 3 4 5 6 7 8 9"
+      ]
+    },
+    {
+      "id": "bst-004",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "textbook-4.9",
+      "tags": [
+        "bst",
+        "bst-insert",
+        "bst-remove",
+        "two-children",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(Textbook 4.9) (a) Show the result of inserting 3, 1, 4, 6, 9, 2, 5, 7 into an initially empty binary search tree. (b) Show the result of deleting the root (use the textbook's removal: replace by the smallest key of the right subtree).",
+      "answer": "(a) Insert like `contains`, attaching each key as a leaf: 3 is the root; 1 < 3 left; 4 > 3 right; 6 > 3, > 4 right of 4; 9 right of 6; 2 < 3, > 1 right of 1; 5 > 3, > 4, < 6 left of 6; 7 > 6, < 9 left of 9.\n\n`3(1(,2),4(,6(5,9(7,))))`\n\n```\n      3\n    /   \\\n  1       4\n   \\        \\\n    2         6\n             /  \\\n            5     9\n                 /\n                7\n```\n\n(b) The root 3 has two children. The smallest key in its right subtree is 4 (go left from 4 as far as possible: 4 has no left child). Copy 4 into the root, then delete the old node 4: it has one child (6), so its parent (the root's right link) now points to 6.\n\n`4(1(,2),6(5,9(7,)))`\n\n```\n      4\n    /   \\\n  1       6\n   \\     /  \\\n    2   5     9\n             /\n            7\n```",
+      "rubric": [
+        "Tree (a) is 3(1(,2),4(,6(5,9(7,))))",
+        "Identifies the successor as 4 (min of right subtree)",
+        "Copies 4 into the root and removes the old 4 node by linking to its child 6",
+        "Final tree 4(1(,2),6(5,9(7,)))"
+      ]
+    },
+    {
+      "id": "bst-005",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "bst",
+        "bst-insert",
+        "bst-remove",
+        "two-children",
+        "root",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "(a) Insert the keys 45, 25, 65, 15, 35, 55, 75, 30, 40, 60 (in this order) into an empty binary search tree and draw it. (b) Then remove 25, then 45, then 15 (in this order), drawing the tree after each removal. State for each removal which of the three cases applies.",
+      "answer": "(a) `45(25(15,35(30,40)),65(55(,60),75))`\n\n```\n            45\n        /         \\\n  25                 65\n  /   \\            /    \\\n15     35       55      75\n       /  \\        \\\n     30   40       60\n```\n\n(b) **remove 25** - two children (15 and 35(30,40)). Smallest key of the right subtree = 30 (35's left child, a leaf). 25's element becomes 30 and the old node 30 is removed: `45(30(15,35(,40)),65(55(,60),75))`\n\n```\n           45\n       /         \\\n  30                65\n  /  \\            /    \\\n15    35       55      75\n         \\        \\\n         40       60\n```\n\n**remove 45** (the root) - two children. Smallest key of the right subtree 65(55(,60),75): go left 65 -> 55; 55 has no left child, so the successor is 55, which has one child (60). The root's element becomes 55 and the old node 55 is removed by linking 65's left to 60: `55(30(15,35(,40)),65(60,75))`\n\n```\n           55\n       /       \\\n  30            65\n  /  \\          /  \\\n15    35      60   75\n         \\\n         40\n```\n\n**remove 15** - a leaf: just delete it (30's left link becomes empty): `55(30(,35(,40)),65(60,75))`\n\n```\n          55\n      /       \\\n 30            65\n    \\          /  \\\n     35      60   75\n        \\\n        40\n```",
+      "rubric": [
+        "Initial tree 45(25(15,35(30,40)),65(55(,60),75))",
+        "Remove 25: two children, replaced by successor 30, giving 45(30(15,35(,40)),65(55(,60),75))",
+        "Remove 45: successor 55 (which has a right child 60) giving 55(30(15,35(,40)),65(60,75))",
+        "Remove 15: leaf, giving 55(30(,35(,40)),65(60,75))",
+        "Names the case (leaf / one child / two children) for each removal"
+      ]
+    },
+    {
+      "id": "bst-006",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "bst",
+        "expression-tree",
+        "postfix",
+        "stack",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Build the expression tree for the postfix expression `a b + c d - * e /` using the stack algorithm (show the stack after each symbol). Then give the prefix and the (fully parenthesized) infix expressions, and draw the tree.",
+      "answer": "Algorithm: operand -> push a one-node tree; operator -> pop T1 then T2, push a new tree with the operator at the root, **left = T2, right = T1**.\n\n| symbol | action | stack (bottom -> top) |\n|---|---|---|\n| a | push | [a] |\n| b | push | [a] [b] |\n| + | pop b, pop a; push +(a,b) | [+(a,b)] |\n| c | push | [+(a,b)] [c] |\n| d | push | [+(a,b)] [c] [d] |\n| - | pop d, pop c; push -(c,d) | [+(a,b)] [-(c,d)] |\n| * | pop -(c,d), pop +(a,b); push *(+(a,b), -(c,d)) | [*(...)] |\n| e | push | [*(...)] [e] |\n| / | pop e, pop *(...); push /(*(...), e) | [/(...)] |\n\n```\n          /\n        /   \\\n      *       e\n     / \\\n   +     -\n  / \\   / \\\n a   b c   d\n```\n- Prefix (preorder): `/ * + a b - c d e`\n- Infix (inorder, parenthesized): `(((a + b) * (c - d)) / e)`\n- Postfix (postorder): `a b + c d - * e /` (the input).",
+      "rubric": [
+        "Uses a stack: operands pushed as one-node trees, operators pop two trees",
+        "Left child is the second-popped tree, right child the first-popped (c-d not d-c)",
+        "Stack states shown correctly",
+        "Tree: /(*(+(a,b),-(c,d)),e) drawn",
+        "Prefix / * + a b - c d e",
+        "Infix (((a + b) * (c - d)) / e)"
+      ]
+    },
+    {
+      "id": "bst-007",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "bst",
+        "expression-tree",
+        "traversals",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Give the prefix, infix (fully parenthesized) and postfix expressions represented by this expression tree, and evaluate it for a = 7, b = 3, c = 5, d = 24, e = 1, f = 5.\n\n```\n            +\n        /       \\\n      *           /\n     / \\         /  \\\n    -   c       d    +\n   / \\              / \\\n  a   b            e   f\n```",
+      "answer": "- Postfix (postorder): `a b - c * d e f + / +`\n- Prefix (preorder): `+ * - a b c / d + e f`\n- Infix (inorder with parentheses): `(((a - b) * c) + (d / (e + f)))`\n\nValue: (a - b) * c = (7 - 3) * 5 = 20; d / (e + f) = 24 / (1 + 5) = 4; total **24**.",
+      "rubric": [
+        "Postfix a b - c * d e f + / +",
+        "Prefix + * - a b c / d + e f",
+        "Infix (((a - b) * c) + (d / (e + f)))",
+        "Value 24"
+      ]
+    },
+    {
+      "id": "bst-008",
+      "type": "trace",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "bst",
+        "reconstruct",
+        "traversals",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "A binary tree has preorder traversal 8 3 9 1 4 7 2 6 5 and inorder traversal 9 3 4 1 8 7 6 2 5. Draw the tree, and give its postorder traversal. Explain how you decide each node's position.",
+      "answer": "The first preorder element is the root: **8**. In the inorder list, everything left of 8 (9 3 4 1) is the left subtree and everything right (7 6 2 5) is the right subtree. The next preorder keys 3 9 1 4 belong to the left subtree: its root is 3; in the inorder part 9 3 4 1, 9 is left of 3 and 4 1 is right of 3. Preorder 9 then 1 4: left child 9; right subtree has root 1, with 4 left of it in the inorder (4 1), so 4 is 1's left child. The right subtree (preorder 7 2 6 5, inorder 7 6 2 5): root 7 with nothing before it, so no left child; the right part 6 2 5 has root 2, with 6 on its left and 5 on its right.\n\n```\n          8\n      /     \\\n  3           7\n /  \\           \\\n9     1           2\n     /           / \\\n    4           6   5\n```\n\nNotation: `8(3(9,1(4,)),7(,2(6,5)))`\n\nPostorder: **9 4 1 3 6 5 2 7 8**.",
+      "rubric": [
+        "Root 8 from the first preorder element, split of the inorder list",
+        "Recursively applies the same rule to both sides",
+        "Tree 8(3(9,1(4,)),7(,2(6,5)))",
+        "Postorder 9 4 1 3 6 5 2 7 8"
+      ]
+    },
+    {
+      "id": "bst-009",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "textbook-4.4",
+      "tags": [
+        "bst",
+        "proof",
+        "null-links",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(Textbook 4.4) Show that in a binary tree of N nodes there are N + 1 nullptr links representing children.",
+      "answer": "**Counting proof.** Each of the N nodes has two child links (left and right), so there are 2N child links in all. Every node except the root is the child of exactly one parent, i.e. is pointed to by exactly one of these links, so N - 1 of the 2N links are non-null. The remaining 2N - (N - 1) = **N + 1** links are nullptr.\n\n**Induction proof.** Claim: a binary tree with N >= 0 nodes has N + 1 null links (counting the pointer to the root of an empty tree as one null link). N = 0: the empty tree is a single null link: 1 = 0 + 1. Step: a tree with N >= 1 nodes consists of a root, a left subtree with i nodes and a right subtree with N - 1 - i nodes (0 <= i <= N - 1). By the induction hypothesis they have i + 1 and N - i null links, and the root has no null link of its own (its two links are the subtrees' root pointers): total (i + 1) + (N - i) = N + 1. QED.",
+      "rubric": [
+        "Counts 2N child links",
+        "Argues N - 1 are non-null (each non-root node has exactly one parent)",
+        "Concludes 2N - (N - 1) = N + 1 (or gives a correct induction with base case)"
+      ]
+    },
+    {
+      "id": "bst-010",
+      "type": "proof",
+      "difficulty": 1,
+      "source": "textbook-4.5",
+      "tags": [
+        "bst",
+        "proof",
+        "max-nodes",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(Textbook 4.5) Show that the maximum number of nodes in a binary tree of height h is 2^(h+1) - 1.",
+      "answer": "**Induction on h.** Base: h = 0 (a single node, since the height of a single node is 0): 1 = 2^1 - 1. Step: assume every binary tree of height h - 1 has at most 2^h - 1 nodes. A tree of height h has a root and a left and right subtree, each of height at most h - 1, so each has at most 2^h - 1 nodes. Total at most 2(2^h - 1) + 1 = 2^(h+1) - 1. The perfect binary tree of height h has exactly this many nodes, so the maximum is attained.\n\n**Level counting (alternative).** Depth d holds at most 2^d nodes (depth 0 has 1; each node has at most 2 children). A tree of height h has depths 0..h, so at most 1 + 2 + 4 + ... + 2^h = 2^(h+1) - 1 nodes. Consequence: N nodes need height >= ceil(log2(N + 1)) - 1.",
+      "rubric": [
+        "Base case h = 0 gives 1 node",
+        "Induction step: root + two subtrees of height <= h-1 each with <= 2^h - 1 nodes (or per-level 2^d bound)",
+        "Arrives at 2^(h+1) - 1 (geometric sum or 2(2^h-1)+1)",
+        "Notes the bound is attained by the perfect tree"
+      ]
+    },
+    {
+      "id": "bst-011",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "textbook-4.6",
+      "tags": [
+        "bst",
+        "proof",
+        "full-nodes",
+        "leaves",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(Textbook 4.6) A full node is a node with two children. Prove that the number of full nodes plus one is equal to the number of leaves in a non-empty binary tree.",
+      "answer": "**Induction on the number of nodes N.** N = 1: one leaf, zero full nodes: 0 + 1 = 1. Step: take a tree with N > 1 nodes, and look at its root.\n- The root has exactly one child: the tree has the same leaves and the same full nodes as the subtree under that child (which has N - 1 nodes), so the claim holds by the hypothesis.\n- The root has two children (it is a full node). The left subtree has l1 leaves and f1 full nodes, the right one l2 and f2, with l1 = f1 + 1 and l2 = f2 + 1 by the hypothesis. The whole tree has l1 + l2 leaves and f1 + f2 + 1 full nodes (the root adds one), and l1 + l2 = f1 + f2 + 2 = (f1 + f2 + 1) + 1. QED.\n\n**Edge-counting proof.** Let n0, n1, n2 be the numbers of nodes with 0, 1, 2 children, N = n0 + n1 + n2. A tree with N nodes has N - 1 edges, and each node contributes as many edges as it has children, so N - 1 = n1 + 2 n2. Hence n0 + n1 + n2 - 1 = n1 + 2 n2, i.e. n0 = n2 + 1.",
+      "rubric": [
+        "Base case with one node",
+        "Handles the root with one child and the root with two children (or equivalent edge-counting setup N-1 = n1 + 2 n2)",
+        "Derives leaves = full nodes + 1 correctly"
+      ]
+    },
+    {
+      "id": "bst-012",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "textbook-4.31",
+      "tags": [
+        "bst",
+        "coding",
+        "recursion",
+        "count",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(Textbook 4.31, parts a-c) Using the node type below, write efficient recursive functions that take only a pointer to the root of a binary tree and compute (a) the number of nodes, (b) the number of leaves, (c) the number of full nodes (two children). What is their running time?\n\n```cpp\nstruct BinaryNode\n{\n    int         element;\n    BinaryNode *left;\n    BinaryNode *right;\n};\n```",
+      "answer": "```cpp\nint countNodes( const BinaryNode *t )\n{\n    if( t == nullptr )\n        return 0;\n    return 1 + countNodes( t->left ) + countNodes( t->right );\n}\n\nint countLeaves( const BinaryNode *t )\n{\n    if( t == nullptr )\n        return 0;\n    if( t->left == nullptr && t->right == nullptr )\n        return 1;                                        // a leaf: do not recurse\n    return countLeaves( t->left ) + countLeaves( t->right );\n}\n\nint countFull( const BinaryNode *t )\n{\n    if( t == nullptr )\n        return 0;\n    int here = ( t->left != nullptr && t->right != nullptr ) ? 1 : 0;\n    return here + countFull( t->left ) + countFull( t->right );\n}\n```\nEach function visits every node once and does O(1) work per node, so each runs in **O(N)** (postorder-style traversals). (Check: countLeaves = countFull + 1 for a non-empty tree.)",
+      "rubric": [
+        "Base case nullptr returns 0 in each function",
+        "countNodes = 1 + left + right",
+        "countLeaves returns 1 exactly when both children are null",
+        "countFull adds 1 only when both children are non-null",
+        "Running time O(N) with justification"
+      ]
+    },
+    {
+      "id": "bst-013",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "bst",
+        "coding",
+        "height",
+        "postorder",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Write a function `int height( const BinaryNode *t )` for the node type below that returns the height of the tree (the height of an empty tree is -1, of a single node 0). Which traversal order does it use, and why can't it be a preorder computation? What is its running time?\n\n```cpp\nstruct BinaryNode\n{\n    int         element;\n    BinaryNode *left;\n    BinaryNode *right;\n};\n```",
+      "answer": "```cpp\nint height( const BinaryNode *t )\n{\n    if( t == nullptr )\n        return -1;\n    return 1 + max( height( t->left ), height( t->right ) );\n}\n```\nIt is a **postorder** traversal: the heights of both subtrees must be known before the height of the node can be computed (preorder would process the node before its children, when nothing is known yet). Each node is visited once with O(1) work: **O(N)**. Returning -1 for the empty tree makes a leaf come out as 1 + max(-1, -1) = 0.",
+      "rubric": [
+        "Base case returns -1 for nullptr",
+        "1 + max of the children's heights",
+        "Identifies postorder (children first)",
+        "O(N)"
+      ]
+    },
+    {
+      "id": "bst-014",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "textbook-4.32",
+      "tags": [
+        "bst",
+        "coding",
+        "isBST",
+        "trap",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "(Textbook 4.32) Write a recursive linear-time function that tests whether a binary tree satisfies the search tree order property at every node (distinct keys, left subtree smaller, right subtree larger). Then explain why the following simple version is **wrong**, giving a tree on which it fails.\n\n```cpp\nstruct BinaryNode\n{\n    int         element;\n    BinaryNode *left;\n    BinaryNode *right;\n};\n```\n\n```cpp\nbool isBSTWrong( const BinaryNode *t )\n{\n    if( t == nullptr ) return true;\n    if( t->left != nullptr && !( t->left->element < t->element ) ) return false;\n    if( t->right != nullptr && !( t->element < t->right->element ) ) return false;\n    return isBSTWrong( t->left ) && isBSTWrong( t->right );\n}\n```",
+      "answer": "**Why the simple version is wrong:** it only compares a node with its *immediate* children. The BST property is about the whole subtrees: *every* key in the left subtree must be smaller. Counter-example `6(2(1,4(,7)),8)`:\n\n```\n        6\n      /   \\\n     2     8\n    / \\\n   1   4\n        \\\n         7\n```\nEvery parent/child pair is in order (2 < 6, 8 > 6, 1 < 2, 4 > 2, 7 > 4), so `isBSTWrong` returns true, but 7 is in the left subtree of 6 and 7 > 6 (a slightly simplified version of the right-hand tree of the book's Fig. 4.15, which is `6(2(1,4(3,7)),8)`: the same flaw, 7 in the left subtree of 6).\n\n**Correct version:** pass down the open interval (lo, hi) that every key of the subtree must lie in (nullptr = no bound):\n```cpp\nbool isBST( const BinaryNode *t, const int *lo, const int *hi )\n{\n    if( t == nullptr )\n        return true;\n    if( lo != nullptr && !( *lo < t->element ) )       // must be > lower bound\n        return false;\n    if( hi != nullptr && !( t->element < *hi ) )       // must be < upper bound\n        return false;\n    return isBST( t->left,  lo,         &t->element )  // left subtree: keys < t->element\n        && isBST( t->right, &t->element, hi );         // right subtree: keys > t->element\n}\nbool isBST( const BinaryNode *root ) { return isBST( root, nullptr, nullptr ); }\n```\nEach node is visited once with O(1) work: **O(N)**. (Alternative: do an inorder traversal and check that each key is strictly larger than the previously visited one.)",
+      "rubric": [
+        "Explains the simple version only checks immediate children and misses ancestors' constraints",
+        "Gives a valid counter-example (e.g. 6(2(1,4(,7)),8))",
+        "Passes lower/upper bounds down the recursion (or checks inorder is strictly increasing)",
+        "Left recursion updates the upper bound, right recursion the lower bound; handles nullptr",
+        "O(N)"
+      ]
+    },
+    {
+      "id": "bst-015",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "textbook-4.37",
+      "tags": [
+        "bst",
+        "coding",
+        "range",
+        "bst",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "(Textbook 4.37 variant) Given a binary search tree with the node type below, write `int countInRange( const BinaryNode *t, int k1, int k2 )` that returns the number of keys x in the tree with k1 <= x <= k2 (k1 <= k2). It must **not** visit subtrees that cannot contain keys in the range. Bound its running time in terms of N, the height h and the answer K.\n\n```cpp\nstruct BinaryNode\n{\n    int         element;\n    BinaryNode *left;\n    BinaryNode *right;\n};\n```",
+      "answer": "```cpp\nint countInRange( const BinaryNode *t, int k1, int k2 )\n{\n    if( t == nullptr )\n        return 0;\n\n    int count = 0;\n    if( k1 < t->element )                 // keys in the left subtree are < t->element: only worth visiting if k1 < t->element\n        count += countInRange( t->left, k1, k2 );\n    if( k1 <= t->element && t->element <= k2 )\n        ++count;                          // t itself is in range\n    if( t->element < k2 )                 // right subtree keys are > t->element: only if t->element < k2\n        count += countInRange( t->right, k1, k2 );\n    return count;\n}\n```\n**Running time:** every visited node is either in the range (K of them) or lies on one of the two root-to-leaf search paths for k1 and k2 (at most about 2h nodes, since at a node outside the range we only recurse towards the range). So it is **O(K + h)**: O(K + log N) on average for a BST, O(K + N) in the worst case (h = N - 1). (Printing the keys instead of counting them is the textbook's version of 4.37, which asks for O(K + log N) average time.)",
+      "rubric": [
+        "Returns 0 for nullptr",
+        "Only recurses left when k1 < element and right when element < k2 (pruning)",
+        "Counts the node itself when k1 <= element <= k2",
+        "Bounds the time as O(K + h), i.e. O(K + log N) on average",
+        "Justifies: visited nodes are K in-range ones plus the nodes on two search paths"
+      ]
+    },
+    {
+      "id": "bst-016",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "bst",
+        "coding",
+        "findMin",
+        "findMax",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "For the textbook BST, the book gives `findMin` recursively and `findMax` iteratively. Write the other two versions: an **iterative** `findMin` and a **recursive** `findMax`. Both take a `BinaryNode *t` and return a pointer to the node holding the smallest/largest element (or `nullptr` for an empty tree).",
+      "answer": "```cpp\nBinaryNode * findMin( BinaryNode *t ) const            // iterative\n{\n    if( t != nullptr )\n        while( t->left != nullptr )\n            t = t->left;                               // safe: t is a copy of the pointer\n    return t;\n}\n\nBinaryNode * findMax( BinaryNode *t ) const            // recursive\n{\n    if( t == nullptr )\n        return nullptr;                                // degenerate case: empty tree\n    if( t->right == nullptr )\n        return t;\n    return findMax( t->right );\n}\n```\nBoth follow left (min) or right (max) links until there is none: O(depth), i.e. O(log N) on average and O(N) worst case. The empty tree must be handled first. Changing `t` is harmless because it is a copy of the pointer (writing `t->right = t->right->right` would change the tree).",
+      "rubric": [
+        "Iterative findMin loops while left != nullptr and handles an empty tree",
+        "Recursive findMax has base cases for nullptr and no right child",
+        "Follows only left links for min and only right links for max",
+        "States O(depth)"
+      ]
+    },
+    {
+      "id": "bst-017",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "bst",
+        "coding",
+        "mirror",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Write `void mirror( BinaryNode *t )` that transforms a binary tree into its mirror image (left and right children swapped at every node). Is the result still a binary *search* tree? What is the running time?\n\n```cpp\nstruct BinaryNode\n{\n    int         element;\n    BinaryNode *left;\n    BinaryNode *right;\n};\n```",
+      "answer": "```cpp\nvoid mirror( BinaryNode *t )\n{\n    if( t == nullptr )\n        return;\n    std::swap( t->left, t->right );   // swap the two child pointers\n    mirror( t->left );\n    mirror( t->right );\n}\n```\n(Swapping first and then recursing, or recursing first and then swapping, both work; each node is swapped exactly once.) Running time **O(N)**. The mirror of a BST is *not* a BST with the usual ordering (the larger keys are now on the left); it is a BST for the reversed order (`>` instead of `<`).",
+      "rubric": [
+        "Base case nullptr",
+        "Swaps the two child pointers at each node",
+        "Recurses on both (new) children",
+        "O(N)",
+        "Notes the mirror of a BST is no longer ordered (reverse order)"
+      ]
+    },
+    {
+      "id": "bst-018",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-4.3",
+      "tags": [
+        "bst",
+        "coding",
+        "makeEmpty",
+        "destructor",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Write the destructor and the private recursive `makeEmpty( BinaryNode * & t )` for the textbook's `BinarySearchTree`. Why must the children be deleted before the node, and why is the parameter a reference?",
+      "answer": "```cpp\n~BinarySearchTree( )\n{\n    makeEmpty( );              // public version simply calls makeEmpty( root )\n}\n\nvoid makeEmpty( BinaryNode * & t )\n{\n    if( t != nullptr )\n    {\n        makeEmpty( t->left );  // delete the whole left subtree\n        makeEmpty( t->right ); // delete the whole right subtree\n        delete t;              // only now delete the node itself\n    }\n    t = nullptr;               // t is the real link, so root (or the parent's link) no longer dangles\n}\n```\nThis is a **postorder** traversal: once `delete t` has run, `t->left` and `t->right` can no longer be read, so the children must be handled first (otherwise their pointers are lost and the subtrees leak). The parameter is a reference so that the final `t = nullptr` changes the actual `root` pointer (or the parent's `left`/`right` field) instead of a copy, leaving no dangling pointer. O(N).",
+      "rubric": [
+        "Recursion on left and right before deleting the node (postorder)",
+        "Deletes the node only when non-null",
+        "Sets t = nullptr through a reference parameter",
+        "Explains why children must come first (leak/lost pointers)",
+        "Destructor calls makeEmpty"
+      ]
+    },
+    {
+      "id": "bst-020",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "bst",
+        "complexity",
+        "average-vs-worst",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "State the average-case and worst-case running time of contains, insert and remove in a binary search tree with N nodes and explain *why* they differ. Give an input sequence that produces the worst case.",
+      "answer": "All three operations take O(d), where d is the depth of the node reached (the length of the search path).\n\n- **Average case: O(log N)** - for random insertion orders (all N! orders equally likely) the average depth of a node is O(log N) (the internal path length satisfies D(N) = D(i) + D(N-i-1) + N - 1 and averages to O(N log N), so the average depth is O(log N)).\n- **Worst case: O(N)** - the tree can degenerate into a linked list of depth N - 1. Inserting keys in sorted (or reverse sorted) order, e.g. 1, 2, 3, ..., N, makes every key the right child of the previous one; then contains/insert/remove are O(N), and building the tree takes O(N^2).\n\n(The average-case claim assumes no deletions, or lazy deletion: the textbook's remove always takes the successor from the right subtree, which tends to skew the tree to the left, so it is unclear that all trees stay equally likely.) AVL trees fix this by guaranteeing height O(log N), so their *worst case* is O(log N).",
+      "rubric": [
+        "Average O(log N), worst O(N) for each operation",
+        "Both come from the cost being proportional to the depth of the node",
+        "Average depth O(log N) for random insertions (internal path length argument)",
+        "Worst-case input: sorted/reverse sorted gives a chain (depth N-1)",
+        "Mentions that balancing (AVL) gives O(log N) worst case"
+      ]
+    },
+    {
+      "id": "bst-021",
+      "type": "proof",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "bst",
+        "remove",
+        "successor",
+        "why",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "(From the slides) When a node with two children is deleted from a BST, it is replaced by a neighbouring element in the sorted order (the slides say the \"next lowest element\"; the textbook code takes the smallest element of the right subtree, i.e. the next *larger* key) and that element is \"guaranteed to have 0 or 1 children\". Explain why this is guaranteed and say how to find the element. Does the same hold for the other neighbour?",
+      "answer": "The replacement is the **smallest element of the right subtree** (the inorder successor): start at the node's right child and follow `left` links as long as they exist; the last node reached is the minimum (`findMin( t->right )`).\n\n**Why it has at most one child:** it is the minimum of that subtree because it has no left child - if it had a left child, that child (and everything below it) would be smaller, contradicting that it is the minimum. A node without a left child has 0 children or only a right child. So physically deleting it is one of the easy cases (leaf, or bypass the node by linking its parent to its right child), and the second `remove( t->element, t->right )` call does not recurse into the two-children case again. (The same argument works for the predecessor = the largest element of the left subtree, which has no right child.)",
+      "rubric": [
+        "Identifies the replacement as the minimum of the right subtree (leftmost node)",
+        "Argues it has no left child (otherwise the left child would be smaller)",
+        "Concludes it has 0 or 1 child so its removal is an easy case"
+      ]
+    },
+    {
+      "id": "bst-022",
+      "type": "knowledge",
+      "difficulty": 3,
+      "source": "textbook-4.3",
+      "tags": [
+        "bst",
+        "remove",
+        "skew",
+        "average-case",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "The textbook says that because of deletions \"it is not clear that all binary search trees are equally likely\". What exactly is the problem with the standard `remove` (replace by the smallest element of the right subtree) when many insertions and deletions are mixed? What is the long-term effect, and what fix is suggested?",
+      "answer": "Insertions of random keys produce each tree shape with the right probability, but the deletion algorithm is **asymmetric**: a node with two children is always replaced by an element taken from its **right** subtree, which makes the *right* subtree shallower and so favours **left subtrees that are deeper**. Repeated random insert/remove pairs therefore make the tree increasingly left-heavy: it has been shown that after Theta(N^2) alternating insertions and deletions the expected depth is **Theta(sqrt N)** instead of O(log N) (the book's experiment: average depth 9.98 for a random 500-node tree vs 12.51 after a quarter-million random insert/remove pairs). The exact effect is still unknown for other numbers of operations (with o(N^2) pairs the tree even seems to gain balance), and it is mostly a theoretical curiosity: it does not show up for small trees.\n\n**Fix:** choose at random (or alternate) between the smallest element of the right subtree and the largest element of the left subtree. This apparently removes the bias, but nobody has proved it. Other options: lazy deletion (no structural change), or a balanced tree (AVL).",
+      "rubric": [
+        "Explains the asymmetry: the replacement always comes from the right subtree, skewing the tree (left-deeper)",
+        "States the effect: expected depth becomes Theta(sqrt N) after many insert/remove pairs (not O(log N))",
+        "Suggests randomly choosing between predecessor and successor (unproven) or lazy deletion/balancing"
+      ]
+    },
+    {
+      "id": "bst-023",
+      "type": "analysis",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "bst",
+        "internal-path-length",
+        "average-depth",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Compute the internal path length of this binary search tree (the sum of the depths of all its nodes), its average node depth, its height, its number of leaves and its number of full nodes (nodes with two children). Check that full nodes + 1 = leaves.\n\nNotation: `45(25(15,35(30,40)),65(55(,60),75))`\n\n```\n            45\n        /         \\\n  25                 65\n  /   \\            /    \\\n15     35       55      75\n       /  \\        \\\n     30   40       60\n```",
+      "answer": "Depths: 45 -> 0; 25, 65 -> 1; 15, 35, 55, 75 -> 2; 30, 40, 60 -> 3.\n\n- Internal path length = 0 + 2*1 + 4*2 + 3*3 = 0 + 2 + 8 + 9 = **19**.\n- Average depth = 19 / 10 = **1.9**.\n- Height = **3**.\n- Leaves: 15, 30, 40, 60, 75 = **5**.\n- Full nodes: 45, 25, 35, 65 = **4**; 4 + 1 = 5 = number of leaves.",
+      "rubric": [
+        "Internal path length 19 (correct depths for all 10 nodes)",
+        "Average depth 1.9",
+        "Height 3",
+        "Leaves 5 and full nodes 4, checks 4 + 1 = 5"
+      ]
+    },
+    {
+      "id": "bst-024",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "textbook-4.3",
+      "tags": [
+        "bst",
+        "internal-path-length",
+        "recurrence",
+        "average-case",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Let D(N) be the average internal path length (sum of node depths) of a binary search tree built from a random permutation of N keys. (a) Explain the recurrence D(N) = (2/N) * sum_{j=0}^{N-1} D(j) + N - 1 with D(0) = D(1) = 0. (b) Use it to compute D(2), D(3), D(4) and check D(3) by listing all 6 insertion orders of 1, 2, 3. (c) What does D(N) = O(N log N) imply for the average depth of a node, and for the cost of contains/insert?",
+      "answer": "**(a)** The first key inserted becomes the root, and it is equally likely to be any of the N keys (all N! orders equally likely), so the left subtree has i nodes and the right N - i - 1 nodes with i uniform in 0..N-1. In the whole tree every node of both subtrees is one level deeper than in its own subtree, which adds one per non-root node, N - 1 in all: D(N) = D(i) + D(N-i-1) + N - 1. Averaging over i, and noting that D(i) and D(N-i-1) have the same average (1/N) sum D(j), gives D(N) = (2/N) sum_{j=0}^{N-1} D(j) + N - 1.\n\n**(b)** D(2) = (2/2)(D(0) + D(1)) + 1 = **1**. D(3) = (2/3)(0 + 0 + 1) + 2 = **8/3**. D(4) = (2/4)(0 + 0 + 1 + 8/3) + 3 = (1/2)(11/3) + 3 = **29/6** (about 4.83).\nCheck D(3): insertion orders 123 and 132 give root 1 (depth sums 0+1+2 = 3), orders 321 and 312 give root 3 (3), orders 213 and 231 give root 2 with two leaves (0+1+1 = 2): average (4*3 + 2*2)/6 = 16/6 = 8/3. OK.\n\n**(c)** The average depth of a node is D(N)/N = O(log N) (about 1.39 log2 N), so on average a search/insertion costs O(log N) (the cost is O(depth)). This holds for random insertion orders, without deletions.",
+      "rubric": [
+        "Explains the recurrence: i-node left subtree, N-i-1 right, plus N-1 for the extra level of non-root nodes",
+        "Averages over equally likely i to obtain the sum form",
+        "D(2) = 1, D(3) = 8/3, D(4) = 29/6",
+        "Verifies D(3) by enumerating the 6 insertion orders",
+        "Concludes average depth O(log N) so average search/insert O(log N)"
+      ]
+    },
+    {
+      "id": "bst-025",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "bst",
+        "first-child-next-sibling",
+        "preorder",
+        "coding",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "A general tree is stored with the first-child/next-sibling representation of the textbook:\n\n```cpp\nstruct TreeNode\n{\n    string     element;\n    TreeNode  *firstChild;\n    TreeNode  *nextSibling;\n};\n```\n(a) Draw the tree `A(B(E,F(H,I)),C,D(G))` (A has children B, C, D; B has E and F; F has H and I; D has G) in this representation: give the firstChild and nextSibling of every node. (b) Write a function `void listAll( const TreeNode *t, int depth )` that prints the subtree rooted at `t` in preorder, one name per line, indented by `depth` tabs. (c) What is its running time?",
+      "answer": "**(a)**\n\n| node | firstChild | nextSibling |\n|---|---|---|\n| A | B | nullptr |\n| B | E | C |\n| C | nullptr | D |\n| D | G | nullptr |\n| E | nullptr | F |\n| F | H | nullptr |\n| G | nullptr | nullptr |\n| H | nullptr | I |\n| I | nullptr | nullptr |\n\n(Following firstChild goes down a level; following nextSibling moves along the children of the same parent.)\n\n**(b)**\n```cpp\nvoid listAll( const TreeNode *t, int depth )\n{\n    cout << string( depth, '\\t' ) << t->element << endl;          // work at the node first: preorder\n    for( const TreeNode *c = t->firstChild; c != nullptr; c = c->nextSibling )\n        listAll( c, depth + 1 );                                   // each child is one level deeper\n}\n```\nCall `listAll( root, 0 )` for a non-empty tree. Output: A, then B, E, F, H, I (each deeper), then C, then D, G.\n\n**(c)** Each node is printed once and the loops follow each nextSibling link once: constant work per node, **O(N)** (the number of child calls is N - 1, as the book argues).",
+      "rubric": [
+        "Table gives each node's firstChild and nextSibling correctly",
+        "Prints the node before recursing (preorder) with depth tabs",
+        "Loops over the children via firstChild then nextSibling, with depth + 1",
+        "O(N) with justification"
+      ]
+    },
+    {
+      "id": "bst-026",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "bst",
+        "debugging",
+        "reference-parameter",
+        "insert",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "A student writes the private `insert` of a binary search tree like this (note the parameter):\n\n```cpp\nvoid insert( const Comparable & x, BinaryNode * t )\n{\n    if( t == nullptr )\n        t = new BinaryNode{ x, nullptr, nullptr };\n    else if( x < t->element )\n        insert( x, t->left );\n    else if( t->element < x )\n        insert( x, t->right );\n}\n```\nwith the public `void insert( const Comparable & x ) { insert( x, root ); }`. What happens when you insert 5, 3, 8 into an empty tree? Explain why, and fix it.",
+      "answer": "`t` is a **copy** of the pointer, so `t = new BinaryNode{...}` only changes the local variable. The new node is never linked into the tree: `root` stays `nullptr` after the first insert, and in a non-empty tree the parent's `left`/`right` field is never set. After inserting 5, 3, 8 the tree is **still empty** (`root == nullptr`); every inserted node is allocated and then lost: **three memory leaks**, `contains` returns false for everything.\n\n**Fix:** take the pointer by reference, `void insert( const Comparable & x, BinaryNode * & t )`. Then `t` is an alias of `root` (or of the parent's `left`/`right` field, since the recursive call is `insert( x, t->left )`), and the assignment `t = new BinaryNode{...}` attaches the new leaf to its parent.",
+      "rubric": [
+        "Identifies the by-value pointer parameter (missing &)",
+        "States the effect: the new node is never attached, tree stays empty",
+        "Mentions the memory leak",
+        "Fix: BinaryNode * & t (explains the reference aliases the parent's link)"
+      ]
+    },
+    {
+      "id": "bst-027",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "bst",
+        "debugging",
+        "remove",
+        "recursion",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "A student writes the two-children case of the textbook's BST `remove` as follows:\n\n```cpp\nelse if( t->left != nullptr && t->right != nullptr )   // two children\n{\n    t->element = findMin( t->right )->element;\n    remove( t->element, t );                              // <-- student's line\n}\n```\n(a) What happens when this code runs on the tree `50(30,70(60,80))` with `remove( 50 )`? (b) What is the correct line? (c) What would happen if the student had *omitted* the second line altogether?",
+      "answer": "(a) After `t->element = findMin( t->right )->element;` the root holds **60** (and the old node 60 is still in the right subtree). `remove( 60, t )` starts again at the root: `x == t->element`, and the root still has two children, so the code enters the two-children case again, copies `findMin( t->right )->element` (= 60 again), and calls `remove( 60, t )` again - **infinite recursion** (stack overflow).\n\n(b) The second call must search for the duplicate in the **right subtree**: `remove( t->element, t->right );`. It finds the old node 60 (a leaf), deletes it, and the tree becomes `60(30,70(,80))`.\n\n(c) Without the second line the tree would contain the key 60 twice (the copy in the root and the old node), violating the strict BST ordering, and the node count would be unchanged after a `remove`.",
+      "rubric": [
+        "(a) Infinite recursion (root still has two children and the same value)",
+        "(b) remove( t->element, t->right )",
+        "Result tree 60(30,70(,80))",
+        "(c) The duplicate key remains; nothing was actually removed"
+      ]
+    },
+    {
+      "id": "bst-028",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-4.40",
+      "tags": [
+        "bst",
+        "coding",
+        "level-order",
+        "queue",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "(Textbook 4.40) Write a routine to list out the nodes of a binary tree in **level-order**: the root, then the nodes at depth 1, then depth 2, and so on. It must run in linear time; prove the bound. Why can't it be written as a simple recursive function like the other traversals?\n\n```cpp\nstruct BinaryNode\n{\n    int         element;\n    BinaryNode *left;\n    BinaryNode *right;\n};\n```",
+      "answer": "```cpp\nvoid levelOrder( const BinaryNode *root, ostream & out )\n{\n    if( root == nullptr )\n        return;\n    queue<const BinaryNode *> q;\n    q.push( root );\n    while( !q.empty( ) )\n    {\n        const BinaryNode *t = q.front( );\n        q.pop( );\n        out << t->element << \" \";\n        if( t->left  != nullptr ) q.push( t->left );\n        if( t->right != nullptr ) q.push( t->right );\n    }\n}\n```\n**Why a queue:** a recursive traversal uses the call stack (LIFO), which finishes a whole subtree before moving on - depth-first. Level-order needs first-in first-out: the children of the nodes of depth d are queued behind all nodes of depth d, so all of depth d are processed before depth d + 1.\n\n**Running time:** each node is pushed exactly once (when its parent is processed; the root at the start) and popped exactly once, and each push/pop/print is O(1). So the loop runs N times with O(1) work each: **O(N)**. The queue holds at most one level of the tree (up to about N/2 nodes), so the extra space is O(N) in the worst case.",
+      "rubric": [
+        "Uses a queue initialised with the root",
+        "Pops, prints, and enqueues non-null children",
+        "Explains why a queue (FIFO) instead of recursion's stack",
+        "Proves O(N): each node enqueued and dequeued once, O(1) per operation"
+      ]
+    },
+    {
+      "id": "bst-029",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-4.33",
+      "tags": [
+        "bst",
+        "coding",
+        "recursion",
+        "remove-leaves",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(Textbook 4.33) Write a recursive function that takes a pointer to the root node of a tree T and returns a pointer to the root node of the tree that results from removing all leaves from T (the removed leaves must be freed).\n\n```cpp\nstruct BinaryNode\n{\n    int         element;\n    BinaryNode *left;\n    BinaryNode *right;\n};\n```",
+      "answer": "```cpp\nBinaryNode * removeLeaves( BinaryNode *t )\n{\n    if( t == nullptr )\n        return nullptr;\n    if( t->left == nullptr && t->right == nullptr )\n    {\n        delete t;                       // a leaf: remove it\n        return nullptr;                 // the parent's link becomes nullptr\n    }\n    t->left  = removeLeaves( t->left );  // reassign: a child that was a leaf is now nullptr\n    t->right = removeLeaves( t->right );\n    return t;\n}\n// usage:  root = removeLeaves( root );   (a tree consisting of a single node becomes empty)\n```\nThe new subtree root is returned and assigned by the caller, so no reference parameter is needed. Each node is visited once: O(N).",
+      "rubric": [
+        "nullptr returns nullptr",
+        "A leaf is deleted and nullptr returned",
+        "Recursive calls on both children with their results assigned back to t->left / t->right",
+        "Returns t for internal nodes; O(N)"
+      ]
+    },
+    {
+      "id": "bst-030",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-4.45",
+      "tags": [
+        "bst",
+        "coding",
+        "recursion",
+        "similar-trees",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(Textbook 4.45) Two binary trees are *similar* if they are both empty, or both non-empty and have similar left and right subtrees (similar = same shape; the keys are ignored). Write a function to decide whether two binary trees are similar. What is its running time?\n\n```cpp\nstruct BinaryNode\n{\n    int         element;\n    BinaryNode *left;\n    BinaryNode *right;\n};\n```",
+      "answer": "```cpp\nbool similar( const BinaryNode *a, const BinaryNode *b )\n{\n    if( a == nullptr || b == nullptr )\n        return a == b;                  // true only if BOTH are empty\n    return similar( a->left, b->left ) && similar( a->right, b->right );\n}\n```\nIf exactly one tree is empty they are not similar; if both are empty they are. Otherwise the shapes agree iff both pairs of subtrees agree. The recursion stops as soon as a difference is found and never goes beyond the smaller of the two trees: **O(min(N1, N2))** (O(N) with N1 = N2 when they are similar).",
+      "rubric": [
+        "Both null -> true; exactly one null -> false",
+        "Recurses on left/left and right/right combined with &&",
+        "Ignores the keys",
+        "Running time O(min(N1,N2)) or O(N)"
+      ]
+    },
+    {
+      "id": "bst-031",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-4.3",
+      "tags": [
+        "bst",
+        "lazy-deletion",
+        "why",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "What is lazy deletion in a binary search tree? Why does the textbook say that if the number of real nodes equals the number of \"deleted\" nodes the depth of the tree is expected to go up by only a small constant? When is it a good idea?",
+      "answer": "**Lazy deletion:** to delete an element, leave it in the tree and mark it as deleted (a flag or, with duplicates, decrement a frequency count); `contains`/`findMin`/`printTree` must ignore marked nodes; a later re-insertion just clears the mark and avoids allocating a new node.\n\n**Why the depth only goes up by O(1):** if half of the nodes in the tree are real and half are deleted, the tree has at most twice as many nodes (2N) as the N real ones. An average-depth bound of about log N becomes about log(2N) = log N + log 2 = **log N + 1**: a constant increase. So the time penalty is tiny.\n\n**When:** if the number of deletions is expected to be small, or duplicates are present; it also keeps the tree's shape unaffected by the skewing remove algorithm. The downside is memory/space for dead nodes (they can be purged by a rebuild) and more complicated findMin/findMax (which must be recursive to skip deleted nodes).",
+      "rubric": [
+        "Describes marking instead of removing",
+        "Explains the tree has at most 2N nodes so depth increases by about log 2 = O(1)",
+        "States when it is useful (few deletions / duplicate counts / reinsertion reuses the node)"
+      ]
+    },
+    {
+      "id": "bst-032",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-4.3",
+      "tags": [
+        "bst",
+        "bst-property",
+        "identify-bst",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Which of the following binary trees are binary search trees (distinct keys)? For each one that is not, name the exact violation.\n\n(a) `6(2(1,4(3,)),8)`\n\n```\n          6\n      /    \\\n  2         8\n /  \\\n1     4\n     /\n    3\n```\n\n(b) `6(2(1,4(,7)),8)`\n\n```\n          6\n      /    \\\n  2         8\n /  \\\n1     4\n       \\\n        7\n```\n\n(c) `10(5(2,),15(12,20))`\n\n```\n     10\n    /    \\\n  5       15\n /        /  \\\n2       12   20\n```\n\n(d) `10(5,15(12(11,),20(,25(,30))))`\n\n```\n 10\n /     \\\n5         15\n         /   \\\n      12      20\n      /          \\\n    11            25\n                     \\\n                     30\n```",
+      "answer": "**(a)** BST (inorder 1 2 3 4 6 8 is sorted).\n**(b)** **Not** a BST: 7 is in the left subtree of 6 (the root), yet 7 > 6, although 7 is correctly larger than its own parent 4 (a simplified version of the right-hand tree of the book's Fig. 4.15, `6(2(1,4(3,7)),8)`, with the same violation). Its inorder traversal 1 2 4 7 6 8 is not sorted.\n**(c)** BST (inorder 2 5 10 12 15 20).\n**(d)** BST (inorder 5 10 11 12 15 20 25 30) - it is lopsided but the order property holds everywhere; being unbalanced does not matter for the BST property.\n\nQuick test: a binary tree is a BST iff its inorder traversal is strictly increasing.",
+      "rubric": [
+        "(a) BST",
+        "(b) not a BST: 7 in the left subtree of 6",
+        "(c) and (d) are BSTs",
+        "Uses the whole-subtree property (or the inorder-sorted test), not just parent/child comparisons"
+      ]
+    },
+    {
+      "id": "bst-033",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "textbook-4.48",
+      "tags": [
+        "bst",
+        "coding",
+        "order-statistics",
+        "size-field",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "(Textbook 4.48) Add the operation `findKth( k )` (the k-th smallest item, k = 1 is the minimum, all items distinct) to a binary search tree in O(depth) = O(log N) average time without hurting the other operations. Describe the change to the node and to `insert`, and write `findKth` for the node type below. (Assume 1 <= k <= number of nodes.)\n\n```cpp\nstruct BinaryNode\n{\n    int         element;\n    int         size;       // number of nodes in the subtree rooted here (new field)\n    BinaryNode *left;\n    BinaryNode *right;\n};\n```",
+      "answer": "**Idea:** store in every node the size of its subtree. Then the rank of a node within its subtree is 1 + size( left ), which tells which way to go.\n\n**Maintaining `size`:** a new node has size 1 (`BinaryNode{ x, 1, nullptr, nullptr }`); in `insert`, add 1 to `t->size` on the way down for every node on the search path (only if the item was really inserted - for duplicates ignore), and in `remove` subtract 1 for every node on the path to the physically removed node. This is O(1) extra work per node on a path that is visited anyway, so the time bounds do not change.\n\n```cpp\nint sizeOf( const BinaryNode *t ) { return t == nullptr ? 0 : t->size; }\n\nconst int & findKth( const BinaryNode *t, int k )       // 1 <= k <= sizeOf( t )\n{\n    int leftSize = sizeOf( t->left );\n    if( k <= leftSize )\n        return findKth( t->left, k );                    // the k-th smallest is in the left subtree\n    else if( k == leftSize + 1 )\n        return t->element;                               // t itself is the (leftSize + 1)-th smallest\n    else\n        return findKth( t->right, k - leftSize - 1 );    // skip the left subtree and t\n}\n```\nEach call descends one level, so the time is **O(depth)**: O(log N) on average (O(h) in general).",
+      "rubric": [
+        "Adds a size field and maintains it in insert/remove with O(1) extra work per path node",
+        "Left-subtree size decides: k <= leftSize go left",
+        "k == leftSize + 1 returns the node",
+        "Otherwise goes right with k - leftSize - 1",
+        "O(depth), O(log N) average"
+      ]
+    },
+    {
+      "id": "bst-034",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "original",
+      "tags": [
+        "bst",
+        "traversals",
+        "which-traversal",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "For each task name the traversal order (preorder, inorder, postorder or level-order) that is the natural choice and why: (a) printing a BST's keys in sorted order; (b) computing the height of a tree; (c) copying a tree (`clone`); (d) deleting all nodes of a tree (`makeEmpty`); (e) printing the nodes in order of depth (all depth-1 nodes before depth-2 nodes); (f) printing a directory listing with indentation.",
+      "answer": "(a) **Inorder** - for a BST it visits keys in increasing order.\n(b) **Postorder** - the height of a node needs the heights of both children first.\n(c) **Preorder** in spirit: create the node, then give it clones of its two children. (The book's `clone` passes `clone( t->left )` and `clone( t->right )` as arguments of the new node's constructor, so a purist would call it postorder; either order is a valid way to copy a tree, since every node is visited exactly once and its children are handled by the same recursion.)\n(d) **Postorder** - the children must be deleted before the node, or their pointers are lost.\n(e) **Level-order** - queue-based, not recursive.\n(f) **Preorder** - print the name at the node before processing its children, with depth + 1 for the indentation.",
+      "rubric": [
+        "(a) inorder",
+        "(b) postorder",
+        "(c) preorder (or equivalently a postorder-style construction where the node is created around the children's clones)",
+        "(d) postorder",
+        "(e) level-order with a queue",
+        "(f) preorder"
+      ]
+    },
+    {
+      "id": "bst-x001",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "bst",
+        "coding",
+        "recursion",
+        "remove-leaves",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Write a recursive function\n\n```cpp\nBinaryNode * removeSmallLeaves( BinaryNode *t, int k );\n```\n\nthat removes (and frees) every **leaf** of the tree whose element is **less than k**, and returns a pointer to the root of the resulting tree. Leaves with element >= k and all non-leaf nodes stay. Only the leaves of the *original* tree are considered (a node that becomes a leaf because its children were removed stays). State the running time.\n\n```cpp\nstruct BinaryNode\n{\n    int         element;\n    BinaryNode *left;\n    BinaryNode *right;\n};\n```\nExample: for `50(30(20,40),70)` and k = 45 the result is `50(30,70)` (20 and 40 removed; 70 is a leaf but 70 >= 45).",
+      "answer": "```cpp\nBinaryNode * removeSmallLeaves( BinaryNode *t, int k )\n{\n    if( t == nullptr )\n        return nullptr;\n    if( t->left == nullptr && t->right == nullptr )   // an original leaf: test BEFORE recursing\n    {\n        if( t->element < k )\n        {\n            delete t;\n            return nullptr;          // parent's link becomes nullptr\n        }\n        return t;                    // big leaf: keep it\n    }\n    t->left  = removeSmallLeaves( t->left, k );   // store the answers\n    t->right = removeSmallLeaves( t->right, k );\n    return t;                        // internal node stays\n}\n// usage: root = removeSmallLeaves( root, k );\n```\nEach node is visited once: O(N).",
+      "rubric": [
+        "nullptr returns nullptr",
+        "Leaf test before the recursion; a leaf < k is deleted and nullptr returned, a leaf >= k is returned unchanged",
+        "Recursive results assigned back to t->left and t->right",
+        "Returns t for internal nodes; states O(N)"
+      ]
+    }
+  ]
+}

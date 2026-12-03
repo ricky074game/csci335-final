@@ -1,0 +1,304 @@
+{
+  "topic": "coding",
+  "title": "STL and Iterators - External Resources (cplusplus.com) and Slides (from Exam 1)",
+  "questions": [
+    {
+      "id": "stl-e001",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "external:cplusplus.com",
+      "tags": [
+        "vector",
+        "push_back",
+        "iterator-validity",
+        "reallocation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "```cpp\nstd::vector<int> v = {1, 2, 3};\nv.reserve(10);\nauto it  = v.begin() + 1;   // refers to 2\nint& r   = v[0];\nint* p   = &v[2];\nauto e   = v.end();\nv.push_back(4);                                  // (A)\nfor (int i = 0; i < 1000; ++i) v.push_back(i);   // (B)\n```\n(a) After (A), which of `it`, `r`, `p`, `e` are still valid? Why?\n(b) After (B), which are valid?\n(c) State the return value and the complexity of `vector::push_back` as given on cplusplus.com, including the\ncost when a reallocation occurs.",
+      "answer": "(a) `reserve(10)` makes the capacity at least 10, so pushing the 4th element needs **no reallocation**. The\ncplusplus.com rule: if no reallocation happens, **only the `end()` iterator is invalidated**; iterators,\npointers and references to existing elements stay valid. So `it`, `r`, `p` remain valid; `e` (the old\n`end()`) is **invalid** (it no longer refers to one-past-the-last).\n\n(b) The 1000 pushes exceed the capacity, so at least one reallocation occurs, and then **all iterators,\npointers and references are invalidated**. None of `it`, `r`, `p`, `e` may be used (stale iterators/dangling\nreferences; using them is undefined behaviour, and it can appear to work for a while).\n\n(c) `push_back` returns nothing (void). Complexity: **constant amortized**; when a reallocation happens that\nsingle call costs time linear in the size (all elements are moved/copied to the new buffer), but this is\nspread over many calls.",
+      "rubric": [
+        "(a) it, r, p valid and e invalid because no reallocation",
+        "(a) states: no reallocation -> only end() invalidated",
+        "(b) all invalid because a reallocation occurs (all iterators, pointers, references)",
+        "(c) no return value",
+        "(c) constant amortized",
+        "(c) a reallocating call is linear in size"
+      ]
+    },
+    {
+      "id": "stl-e002",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "vector",
+        "list",
+        "insert",
+        "complexity",
+        "iterator-validity",
+        "comparison",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "The Iterators slide says that `insert` has equivalent syntax and functionality for `vector` and `list`\nbut differs in efficiency, and that \"if we go through the documentation section by section\" the\ncomplexity, iterator validity, data races and exception safety differ. Complete the table for\n`insert(position, val)` (single element) as documented on cplusplus.com:\n\n| Section | `vector::insert` | `list::insert` |\n|---|---|---|\n| Iterator category of `position` | | |\n| Return value | | |\n| Complexity | | |\n| Iterator validity | | |\n\nThen say which container you would choose for a loop that inserts many elements in the middle and why.",
+      "answer": "| Section | `vector::insert` | `list::insert` |\n|---|---|---|\n| Category of `position` | random-access iterator | bidirectional iterator |\n| Return value | iterator to the **first newly inserted element** | the same: iterator to the first newly inserted element |\n| Complexity | **linear in the number of elements inserted plus the number of elements after `position`** that must be moved (plus a linear reallocation if capacity is exceeded) | **linear in the number of elements inserted only** (one element = O(1) once you hold the iterator) |\n| Iterator validity | if reallocation: **all** iterators, pointers, references invalidated; otherwise those **at `position` and after** are invalidated (those before stay valid) | **no changes** - all existing iterators stay valid |\n\nSignatures, parameters and return values are functionally identical; the difference is purely in\nimplementation: vector must shift the tail of its array, list just relinks nodes.\nFor many insertions in the middle, `list` (O(1) each given the position, no invalidation) - provided you\nalready hold an iterator to the place; finding the position in a list is itself O(n).",
+      "rubric": [
+        "vector position = random access; list position = bidirectional",
+        "both return an iterator to the first inserted element",
+        "vector complexity linear in inserted + elements after position (list: inserted only)",
+        "vector invalidation: all on reallocation, else position and after",
+        "list: no iterators invalidated",
+        "recommends list for middle insertions (with the caveat about finding the position)"
+      ]
+    },
+    {
+      "id": "stl-e003",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "erase",
+        "iterator-invalidation",
+        "bug",
+        "vector",
+        "list",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "The Iterator Demo slide removes every element divisible by 5 with\n`for (auto it = nums.begin(); it != nums.end(); ++it) if (*it % 5 == 0) it = nums.erase(it);`.\n\nConsider this variant that also prints the survivors, run on `std::vector<int> v = {5, 10, 11, 15, 16};`\n\n```cpp\nfor (auto it = v.begin(); it != v.end(); ++it) {\n    if (*it % 5 == 0) it = v.erase(it);\n    else std::cout << *it << ' ';\n}\n```\n(a) Give the exact output and the final contents of `v`, and explain the bug.\n(b) Rewrite the loop correctly (C++11, iterators, `auto`).\n(c) What goes wrong if the first branch is written `v.erase(it);` without assigning to `it` -- for a\n`std::vector`, and for a `std::list`?\n(d) Give the asymptotic cost of removing all multiples of 5 from `n` numbers using your loop for a vector and\nfor a list.",
+      "answer": "(a) Trace: `it` at 5 -> erased, `v = {10, 11, 15, 16}`, `erase` returns an iterator to **10**; the loop's `++it`\nthen moves to 11, so **10 is skipped**. 11 is printed. `++it` -> 15: erased, `v = {10, 11, 16}`, `it` now refers\nto 16, `++it` -> `end()`, so **16 is never examined**. Output: `11 ` ; final `v = {10, 11, 16}` (should be\n`{11, 16}` with output `11 16`).\nBug: `erase` already returns the iterator to the next element, and the `for` header's `++it` advances again,\nskipping an element (and if the erased one was last, `it == end()` and `++it` is undefined behaviour). The\nslide's demo only appears to work because the element after any multiple of 5 is never itself a multiple of 5.\n\n(b)\n```cpp\nfor (auto it = v.begin(); it != v.end(); ) {\n    if (*it % 5 == 0) it = v.erase(it);      // erase returns the next element\n    else { std::cout << *it << ' '; ++it; }\n}\n```\n(c) Vector: `it` is a **stale iterator** (iterators at/after the erase point are invalidated); using it is\nundefined behaviour, which may seem to work (the slot is reused) until a bad moment - a hard-to-find bug,\nas the slide warns. List: the erased node is destroyed, `it` dangles; `++it` is undefined behaviour (often a\ncrash).\n\n(d) Vector: each `erase` shifts the elements after it, O(n); with Theta(n) erasures (every 5th element) total\n**O(n^2)**. List: each `erase` is O(1) (relink) and the traversal is O(n), total **O(n)**.",
+      "rubric": [
+        "(a) output `11 ` and final v = {10, 11, 16}",
+        "(a) bug: erase already returns the next element, then ++it skips one",
+        "(b) uses it = v.erase(it) in one branch and ++it only in the other",
+        "(c) vector: stale iterator, UB",
+        "(c) list: erased node destroyed, iterator dangles, UB",
+        "(d) vector O(n^2), list O(n)"
+      ]
+    },
+    {
+      "id": "stl-e004",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "external:cplusplus.com",
+      "tags": [
+        "iterator-categories",
+        "random-access",
+        "bidirectional",
+        "set",
+        "list",
+        "vector",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "Using the iterator-category requirements on cplusplus.com (input, output, forward, bidirectional, random\naccess), state the category of the iterators of `std::vector<int>`, `std::list<int>` and `std::set<int>`,\nand for each statement below say whether it compiles for each of the three containers (`it`, `it1`, `it2`\nare valid iterators of that container; `c` is the container).\n\n1. `it += 2;`  2. `auto j = it + 2;`  3. `--it;`  4. `if (it1 < it2) {}`  5. `*it = 7;`\n6. `auto d = it2 - it1;`  7. `std::sort(c.begin(), c.end());`",
+      "answer": "Categories: `vector` -> **random access**; `list` -> **bidirectional**; `set` -> **bidirectional**\n(and a set's iterators point to **const** elements).\n\n| Statement | vector | list | set |\n|---|---|---|---|\n| 1. `it += 2` | yes | no | no |\n| 2. `it + 2` | yes | no | no |\n| 3. `--it` | yes | yes | yes |\n| 4. `it1 < it2` | yes | no (use `!=`) | no |\n| 5. `*it = 7` | yes | yes | **no** (elements are const) |\n| 6. `it2 - it1` | yes | no | no |\n| 7. `std::sort(c.begin(), c.end())` | yes | no (use `list::sort`) | no (already ordered, elements const) |\n\nReason: `+`, `-`, `+=`, `<`, `>`, `[]` are added only by the random-access category; bidirectional adds\nonly `--` to a forward iterator (which adds default construction and multi-pass to input). On a list use\n`std::next(it, 2)` / `std::advance` (linear time) and loop with `it != c.end()`.",
+      "rubric": [
+        "vector random access, list bidirectional, set bidirectional",
+        "random-access-only operations: +, -, +=, <, []",
+        "--it works for all three",
+        "set elements are const so *it = 7 fails",
+        "sort needs random access (list has its own sort)",
+        "mentions std::next/advance or `!=` as the alternative for bidirectional iterators"
+      ]
+    },
+    {
+      "id": "stl-e005",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "external:cplusplus.com",
+      "tags": [
+        "set",
+        "lower_bound",
+        "upper_bound",
+        "insert",
+        "erase",
+        "iterator-validity",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "```cpp\nstd::set<int> s = {10, 20, 30, 40, 50, 60, 70, 80, 90};\nauto a = s.lower_bound(35);\nauto b = s.upper_bound(60);\nauto c = s.lower_bound(60);\nauto r1 = s.insert(40);\nauto r2 = s.insert(45);\ns.erase(a, b);\nstd::size_t k1 = s.erase(70);\nstd::size_t k2 = s.erase(75);\n```\n(a) What do `*a`, `*b`, `*c` refer to (before the erase)? What are `r1.second`, `r2.second`?\n(b) Give the contents of `s` after the range erase and at the end, and the values of `k1`, `k2`.\n(c) After `s.erase(a, b)`, which of `a`, `b`, `c` are still valid? After `s.erase(70)`, is `b` valid?\n(d) Give the complexity (in `n = s.size()`) of each kind of call used, as documented.",
+      "answer": "(a) `lower_bound(35)` = first element **not less than** 35 -> **40** (`*a == 40`). `upper_bound(60)` = first\nelement **greater than** 60 -> **70**. `lower_bound(60)` -> **60** (lower_bound returns the element itself if\npresent; upper_bound never does). `insert(40)`: already present -> `r1.first` refers to 40, `r1.second ==\nfalse`. `insert(45)` -> inserted, `r2.second == true`.\n\n(b) After the inserts `s = {10,20,30,40,45,50,60,70,80,90}`. `erase(a, b)` removes `[40, 70)` = 40, 45, 50, 60\n-> `s = {10, 20, 30, 70, 80, 90}`. `erase(70)` removes it and returns **1** (`k1 = 1`) -> `{10,20,30,80,90}`;\n`erase(75)` removes nothing and returns **0** (`k2 = 0`). Final `s = {10, 20, 30, 80, 90}`.\n\n(c) Erase invalidates only iterators to the **erased** elements: `a` (40) and `c` (60) are invalid; `b`\n(referring to 70, the excluded end of the range) is still valid. After `erase(70)`, `b` refers to an erased\nelement, so it is invalid.\n\n(d) `lower_bound`, `upper_bound`, `find`, single `insert`: **logarithmic**, O(log n). `erase(val)`: **O(log n)**;\n`erase(position)`: amortized constant; `erase(first, last)`: **linear in `distance(first, last)`** (here 4) as cplusplus.com states (the C++ standard words it as log(size) + distance; the total is the same).\nSo the whole range erase with the two bounds costs O(log n + k).",
+      "rubric": [
+        "*a = 40, *b = 70, *c = 60",
+        "r1.second false, r2.second true",
+        "after range erase {10,20,30,70,80,90}",
+        "k1 = 1, k2 = 0, final {10,20,30,80,90}",
+        "(c) a and c invalid, b valid after range erase, b invalid after erase(70)",
+        "(d) bounds/insert/erase(val) logarithmic; range erase linear in distance"
+      ]
+    },
+    {
+      "id": "stl-e006",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "external:cplusplus.com",
+      "tags": [
+        "set",
+        "vector",
+        "list",
+        "erase",
+        "range",
+        "complexity",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Delete all elements with `lo <= x <= hi` from a container of `n` ordered integers, where `k` elements are in\nthat range. Give a tight complexity and the C++ code (C++11) for each of:\n(a) `std::set<int> s` (b) a sorted `std::vector<int> v` (c) a sorted `std::list<int> L`.\nAlso give the complexity of the naive set version that loops over the keys and calls `s.erase(key)` for each.",
+      "answer": "(a) `s.erase(s.lower_bound(lo), s.upper_bound(hi));` - `lower_bound` and `upper_bound` are O(log n) each and\n`erase(first, last)` is linear in the distance = k. Total **O(log n + k)**.\n(b) `v.erase(std::lower_bound(v.begin(), v.end(), lo), std::upper_bound(v.begin(), v.end(), hi));` - binary\nsearch O(log n) (random access), but `vector::erase` is linear in the erased count **plus the number of\nelements after the range** (they must be shifted left): **O(log n + k + (n - position))** = **O(n)** worst case.\n(c) Finding the position in a list is a linear scan (no random access): walk to the first element >= lo, then\n`L.erase(first, last)`; scanning O(n), erasing O(k) relinks, total **O(n)** (the erase itself is O(k)).\nNaive set loop: k calls of `erase(key)`, each O(log n): **O(k log n)** - worse than O(log n + k) when k is\nlarge.",
+      "rubric": [
+        "(a) uses lower_bound/upper_bound with a range erase",
+        "(a) O(log n + k)",
+        "(b) vector range erase pays for shifting the tail: O(n)",
+        "(c) list needs a linear scan to find the range: O(n)",
+        "naive set loop is O(k log n)"
+      ]
+    },
+    {
+      "id": "stl-e007",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "containers",
+        "adaptors",
+        "deque",
+        "priority_queue",
+        "set",
+        "unordered",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "From the C++ STL slides and the cplusplus.com container table:\n(a) Which default underlying container do `stack`, `queue` and `priority_queue` use, and why can a\n`priority_queue` not use a `list`?\n(b) What is a `deque`'s memory layout (draw it) and what advantage does it have over a vector and over a list?\n(c) How are `set` and `unordered_set` typically implemented, what are their typical costs for insert/find, and\nwhat can `set` do that `unordered_set` cannot do efficiently?",
+      "answer": "(a) `stack` and `queue` default to **`deque`**; `priority_queue` defaults to **`vector`** (a binary heap stored in an\narray). A priority queue needs **random access** (index arithmetic for parent/child), which a list does not\nhave; deque has O(1) access but is slower than a vector in practice.\n\n(b) A `deque` is a \"map\" array of pointers to fixed-size chunks (blocks) of elements:\n```\n map (array of chunk pointers)        chunks (fixed-size blocks)\n [ unused  ]\n [ chunk 0 ] ---------------> [ unused | unused | d0 | d1 | d2 ]      <- begin() points at d0\n [ chunk 1 ] ---------------> [ d3 | d4 | d5 | d6 | d7 ]\n [ chunk 2 ] ---------------> [ d8 | unused | unused | unused | unused ]   <- end() points just after d8\n [ unused  ]\n```\nAdvantage over a **vector**: when it runs out of room it just allocates one more chunk (and updates the map)\ninstead of moving every element; cheap insertion at both ends. Advantage over a **list**: it does not allocate\nevery element separately (many insertions need fewer allocations) and keeps O(1) random access.\n\n(c) `set` = binary search tree, typically a self-balancing **red-black tree**: O(log n) insert/find/erase,\nelements kept ordered, bidirectional iterators. `unordered_set` = **hash table**: O(1) average insert/find. `set`\ncan iterate in sorted order and over a range, stay sorted, and answer findMin/findMax/range queries (e.g.\n`lower_bound`) efficiently; the unordered containers cannot.",
+      "rubric": [
+        "(a) stack/queue use deque, priority_queue uses vector",
+        "(a) priority_queue needs random access (heap in an array)",
+        "(b) deque = array of pointers to chunks, grows by adding a chunk",
+        "(b) vs vector: no moving everything on growth; vs list: fewer allocations",
+        "(c) set = red-black/balanced BST O(log n); unordered_set = hash table O(1) average",
+        "(c) set supports ordered traversal and range queries / findMin"
+      ]
+    },
+    {
+      "id": "stl-e008",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "external:cplusplus.com",
+      "tags": [
+        "vector",
+        "erase",
+        "return-value",
+        "iterator-validity",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "```cpp\nstd::vector<int> v{10, 20, 30, 40, 50, 60};\nauto a = v.begin() + 1;   // 20\nauto b = v.begin() + 4;   // 50\nauto r = v.erase(a);                     // (1)\nr = v.erase(r, r + 2);                   // (2)\nr = v.erase(v.end() - 1);                // (3)\n```\nFor each of (1)-(3) give the contents of `v` and the element (or `end()`) that `r` refers to afterwards.\nIs `b` valid after (1)? Give the cost of each call as documented on cplusplus.com.",
+      "answer": "(1) Removes 20: `v = {10, 30, 40, 50, 60}`; `r` refers to **30** (the element that now occupies the position of\nthe erased one). `b` is **invalid**: iterators, pointers and references **at or after** the erase point are\ninvalidated (only those before it, e.g. an iterator to 10, remain valid), even though a slot still exists there.\nCost: linear in the number erased (1) plus the elements after it that are shifted (4).\n(2) `erase(r, r + 2)` removes `[30, 40)` = 30 and 40: `v = {10, 50, 60}`; `r` refers to **50** (the element that now\noccupies the position of the last erased element). Cost: 2 destructions + 2 shifted elements.\n(3) Erases the last element 60: `v = {10, 50}`; the return value is **`v.end()`** (the last element was erased).\nCost: O(1), nothing shifted (and it never throws).\nGeneral rule: `erase` returns an iterator to the element following the last erased one, `end()` if there is none.",
+      "rubric": [
+        "(1) v = {10,30,40,50,60}, r -> 30",
+        "b invalid because it is at/after the erase point",
+        "(2) v = {10,50,60}, r -> 50",
+        "(3) v = {10,50}, r == end()",
+        "complexity: linear in erased count plus elements after",
+        "states the return-value rule"
+      ]
+    },
+    {
+      "id": "stl-e009",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "external:cplusplus.com",
+      "tags": [
+        "vector",
+        "list",
+        "insert",
+        "complexity",
+        "range-insert",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "A vector `v` holds `n` elements and we must put `m` new values at its **front**. Using the complexity\nstatements on cplusplus.com for `vector::insert` and `list::insert`, give the tight cost of:\n(a) a loop of `m` calls `v.insert(v.begin(), x_i)`;\n(b) one call `v.insert(v.begin(), first, last)` with a range of `m` elements (forward iterators);\n(c) the same loop as (a) but on a `std::list`.\n(d) Which of (a)-(c) would you use for a vector, and why? What if the `m` values were appended at the end?",
+      "answer": "`vector::insert` is linear in (number inserted) + (number of elements after the position that must be moved).\n(a) The i-th call moves all current n + i - 1 elements: sum over i = 1..m of (n + i) = **Theta(m*n + m^2)** (plus\noccasional reallocations, which are also linear).\n(b) One call: the existing `n` elements are moved once, `m` inserted: **O(n + m)**.\n(c) `list::insert` is linear only in the number inserted and invalidates nothing: **O(1)** per call, **O(m)**\nfor the loop.\n(d) For a vector use (b): O(n + m) instead of Theta(mn + m^2). If the values are appended at the end,\nthere are no elements after the position, so even repeated `push_back`/`insert(v.end(), x)` is O(m) total\n(amortized), and one range insert is O(m).",
+      "rubric": [
+        "(a) Theta(mn + m^2) with the sum justified",
+        "(b) O(n + m)",
+        "(c) O(m) because each list insert is O(1)",
+        "(d) choose the single range insert; appending at the end costs O(m)"
+      ]
+    },
+    {
+      "id": "stl-e010",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "external:wikipedia",
+      "tags": [
+        "iterators",
+        "indexes",
+        "range-for",
+        "best-practices",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "(a) Give three reasons from the slides / Wikipedia to traverse a container with iterators instead of an\ninteger index. (b) Why is prefix `++it` preferred over `it++` for iterators? (c) For each case choose\nrange-based `for`, iterator loop, or index loop: (i) sum a vector of ints; (ii) erase elements while\nscanning; (iii) binary search midpoint; (iv) compare each element with the previous one in a list;\n(v) print a vector backwards in C++11.",
+      "answer": "(a) Any three: counting loops do not suit structures without (fast) random access such as lists and trees; one\nuniform traversal interface across containers (readability, reuse, resilience if the container is changed);\niterators isolate the user from the internal structure; they can enforce restrictions (no skipped or repeated\nelements); they allow modification of the container with predictable results via the returned iterators.\n(b) Postfix must return the old value, i.e. make a copy of the iterator, increment, then return the copy;\nprefix increments and returns itself. The copy may or may not be optimized away, so prefix is the safe habit.\n(c) (i) range-for (`for (int x : v)`); (ii) iterator loop (insert/erase needed, use the returned iterator);\n(iii) index/loop variable (pointer arithmetic more complex than +/-); (iv) iterator loop (two elements per\niteration, e.g. with `std::prev` / a saved previous iterator); (v) iterator loop with `rbegin()/rend()` (the\nreverse range-for only exists from C++20).",
+      "rubric": [
+        "(a) three valid reasons",
+        "(b) postfix copies the iterator, prefix does not",
+        "(c)(i) range-for",
+        "(c)(ii) iterator loop",
+        "(c)(iii) loop variable",
+        "(c)(iv) iterator loop",
+        "(c)(v) reverse iterators rbegin/rend"
+      ]
+    },
+    {
+      "id": "stl-e011",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "external:cplusplus.com",
+      "tags": [
+        "list",
+        "insert",
+        "erase",
+        "iterator-validity",
+        "return-value",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "```cpp\nstd::list<int> L = {1, 2, 3, 4, 5};\nauto it = L.begin(); ++it;              // refers to 2\nauto r  = L.insert(it, 2, 9);           // (1)\nit      = L.erase(it);                  // (2)\nauto e  = L.insert(L.end(), 7);         // (3)\n```\n(a) Give the contents of `L` after each of (1), (2), (3), and what `r`, `it` and `e` refer to.\n(b) Is `r` still valid after (2)? Was `it` valid after (1)?\n(c) Compute `std::distance(L.begin(), r)` and `std::distance(r, it)` after (2).\n(d) If `L` were a `std::vector<int>`, what would be wrong with this code?",
+      "answer": "(a) (1) inserts two 9s **before** 2: `L = 1 9 9 2 3 4 5`; `r` -> the first inserted 9 (index 1); `it` still -> 2.\n(2) erases 2: `L = 1 9 9 3 4 5`; erase returns the iterator to the next element, so `it` -> 3.\n(3) appends 7: `L = 1 9 9 3 4 5 7`; `e` -> 7 (the first, only, inserted element).\n(b) Yes: `list::insert` invalidates nothing, and `erase` invalidates only the erased element's iterator,\nso `r` is valid; `it` was valid after (1) (it kept referring to 2, which is why we could erase it).\n(c) After (2): `r` is at index 1 and `it` at index 3: `distance(L.begin(), r) = 1`, `distance(r, it) = 2`.\n(d) For a vector, `insert` may reallocate (size 5 -> 7 can exceed a capacity of 5) and even without reallocation it\ninvalidates the iterators at and after the insertion point, so `it` is **stale after (1)** and `L.erase(it)` is\nundefined behaviour. Use the iterator returned by `insert` instead (`it = r + 2` refers to the 2).",
+      "rubric": [
+        "(1) L = 1 9 9 2 3 4 5, r -> first 9",
+        "(2) L = 1 9 9 3 4 5, it -> 3 (return value of erase)",
+        "(3) L = 1 9 9 3 4 5 7, e -> 7",
+        "(b) list iterators stay valid, r still valid",
+        "(c) distances 1 and 2",
+        "(d) vector: it is stale after insert, UB; use returned iterator"
+      ]
+    },
+    {
+      "id": "stl-e012",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "external:cplusplus.com",
+      "tags": [
+        "vector",
+        "insert",
+        "return-value",
+        "range-insert",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Adapted from the `vector::insert` example. Give the contents of `v` after the code, and say what the first\n`insert` returns.\n\n```cpp\nstd::vector<int> v(2, 7);                 // two 7s\nauto it = v.begin();\nit = v.insert(it + 1, 5);                 // (1)\nv.insert(v.end(), 2, 8);                  // (2)\nit = v.begin();                           // old iterators may be stale\nstd::vector<int> w{1, 2};\nv.insert(it + 2, w.begin(), w.end());     // (3)\n```",
+      "answer": "Start `v = 7 7`. (1) `insert(it + 1, 5)` inserts **before** the second 7: `7 5 7`; it returns an iterator to the\n**first newly inserted element**, i.e. the 5 (that is why `it = v.insert(...)` gives a valid iterator again).\n(2) `insert(v.end(), 2, 8)` appends two copies: `7 5 7 8 8`. (3) after re-fetching `it = v.begin()`, the range\n`[1, 2]` is inserted before index 2: `7 5 1 2 7 8 8`.\nFinal `v = 7 5 1 2 7 8 8`. (Re-fetching `it` after (2) is required: (2) may reallocate.)",
+      "rubric": [
+        "(1) v = 7 5 7 and returns an iterator to the 5",
+        "(2) 7 5 7 8 8",
+        "(3) final 7 5 1 2 7 8 8",
+        "insert places elements before position",
+        "notes iterators must be re-obtained after a possible reallocation"
+      ]
+    }
+  ]
+}

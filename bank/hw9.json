@@ -1,0 +1,349 @@
+{
+  "topic": "dp",
+  "title": "HW9: Dynamic programming with 1D/2D tables (10.3, 10.3.1)",
+  "questions": [
+    {
+      "id": "hw9-001",
+      "topic": "dp",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "hw9",
+      "tags": [
+        "dp",
+        "2d-table",
+        "pascal",
+        "hw9",
+        "10.3.1",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "(HW9 #1, LeetCode 118 Pascal's Triangle) Given `numRows` (1 <= numRows <= 30), return the first `numRows` rows of Pascal's triangle, where each number is the sum of the two numbers directly above it. Example: `generate(5)` returns `[[1],[1,1],[1,2,1],[1,3,3,1],[1,4,6,4,1]]`.\n\nWrite the function **using a dynamic-programming table** (bottom-up, no recursion), state the recurrence and base cases, and give the time and space complexity.\n\n```cpp\nvector<vector<int>> generate(int numRows);\n```",
+      "answer": "Table entry `T[i][j]` = entry j of row i (0-indexed); row i has i+1 entries.\n- Base cases: `T[i][0] = T[i][i] = 1`.\n- Recurrence: `T[i][j] = T[i-1][j-1] + T[i-1][j]` for `0 < j < i`.\n- Fill row by row from the top: row i only reads row i-1, which is already complete.\n\n```cpp\nvector<vector<int>> generate(int numRows) {\n    vector<vector<int>> T(numRows);\n    for (int i = 0; i < numRows; i++) {\n        T[i].assign(i + 1, 1);              // ends are 1\n        for (int j = 1; j < i; j++)         // interior\n            T[i][j] = T[i - 1][j - 1] + T[i - 1][j];\n    }\n    return T;\n}\n```\n\n**Time O(numRows^2)**: numRows(numRows+1)/2 entries, O(1) each. **Space O(numRows^2)**, which is just the output (no extra memory). A plain recursive `pascal(i,j)` without a table would recompute the same entries over and over (exponential, like recursive Fibonacci).",
+      "rubric": [
+        "Base cases: first and last entry of each row are 1 (handles rows 0 and 1 correctly, no out-of-bounds access)",
+        "Recurrence T[i][j] = T[i-1][j-1] + T[i-1][j] for interior entries only",
+        "Rows are sized correctly (row i has i+1 entries) and filled top to bottom; returns the table",
+        "Complexity: O(numRows^2) time and space, with a reason (number of entries, O(1) each)"
+      ]
+    },
+    {
+      "id": "hw9-002",
+      "topic": "dp",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "hw9",
+      "tags": [
+        "dp",
+        "1d-table",
+        "perfect-squares",
+        "hw9",
+        "10.3.1",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "(HW9 #2, LeetCode 279 Perfect Squares) Given an integer n (1 <= n <= 10^4), return the **least number of perfect squares** (1, 4, 9, 16, ...) that sum to n. Examples: `numSquares(12) = 3` (4+4+4), `numSquares(13) = 2` (4+9).\n\n(a) Define the DP table, write the recurrence and base case, and say in what order you fill the table and why that order works.\n(b) Write the function bottom-up with a 1D table.\n(c) Give the time and space complexity.\n(d) Why does \"always take the largest square that fits\" not work?\n\n```cpp\nint numSquares(int n);\n```",
+      "answer": "**(a)** `dp[i]` = least number of squares summing to i, for i = 0..n. The last square used is some j*j <= i, and the rest (i - j*j) must also be optimal:\n- `dp[0] = 0`\n- `dp[i] = 1 + min{ dp[i - j*j] : j >= 1, j*j <= i }`\n\nFill i = 1, 2, ..., n. Since j >= 1, every `dp[i - j*j]` has a smaller index and is already filled.\n\n**(b)**\n```cpp\nint numSquares(int n) {\n    vector<int> dp(n + 1, INT_MAX);\n    dp[0] = 0;\n    for (int i = 1; i <= n; i++)\n        for (int j = 1; j * j <= i; j++)\n            dp[i] = min(dp[i], dp[i - j * j] + 1);\n    return dp[n];\n}\n```\n\n**(c)** Time **O(n sqrt(n))**: n entries, at most sqrt(n) candidate squares each. Space **O(n)** for the table.\n\n**(d)** Greedy fails. For 12 it takes 9 and then 1+1+1, which is 4 squares, but 4+4+4 uses 3. Picking a big square can leave a remainder that is expensive, so we must try every possible last square.",
+      "rubric": [
+        "(a) Correct meaning of dp[i], base case dp[0]=0, recurrence 1 + min over all squares j*j <= i of dp[i-j*j]",
+        "(a) Fill order increasing i, justified (i - j*j < i is already computed)",
+        "(b) Correct code: table of size n+1, initialized to a large value, inner loop j*j <= i, returns dp[n]",
+        "(c) O(n sqrt n) time, O(n) space, with justification; (d) counterexample to greedy (12 = 9+1+1+1 vs 4+4+4)"
+      ]
+    },
+    {
+      "id": "hw9-003",
+      "topic": "dp",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "hw9",
+      "tags": [
+        "dp",
+        "1d-table",
+        "perfect-squares",
+        "table-fill",
+        "hw9",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "(HW9 #2 trace) Using the recurrence `dp[0] = 0`, `dp[i] = 1 + min{ dp[i - j*j] : j >= 1, j*j <= i }`, fill in the table **dp[0..13]** for `numSquares(13)`. For dp[12] and dp[13], show every candidate you compared. What is the answer?",
+      "answer": "| i | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| dp[i] | 0 | 1 | 2 | 3 | 1 | 2 | 3 | 4 | 2 | 1 | 2 | 3 | 3 | 2 |\n\n- dp[12]: j=1 -> dp[11]+1 = 4; j=2 -> dp[8]+1 = **3**; j=3 -> dp[3]+1 = 4. So dp[12] = 3.\n- dp[13]: j=1 -> dp[12]+1 = 4; j=2 -> dp[9]+1 = **2**; j=3 -> dp[4]+1 = **2**. So dp[13] = 2.\n\n**Answer: 2** (13 = 4 + 9).",
+      "rubric": [
+        "dp[0..7] correct (0 1 2 3 1 2 3 4)",
+        "dp[8..11] correct (2 1 2 3)",
+        "dp[12] = 3 with all three candidates (4, 3, 4) shown",
+        "dp[13] = 2 with candidates (4, 2, 2) shown; final answer 2"
+      ]
+    },
+    {
+      "id": "hw9-004",
+      "topic": "dp",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "hw9",
+      "tags": [
+        "dp",
+        "when-dp",
+        "dijkstra",
+        "bfs",
+        "grid",
+        "hw9",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "(HW9 #3, LeetCode 3341 Find Minimum Time to Reach Last Room I) You are given an n x m grid `moveTime`. You start in room (0,0) at time 0. You may move to an adjacent room (**up, down, left or right**); each move takes exactly 1 second, and you may only start moving into room (i,j) at a time t >= `moveTime[i][j]` (you may wait). Return the minimum time to reach room (n-1, m-1).\n\n(a) Explain why this problem can **not** be solved with dynamic programming (a 1D/2D table filled in one pass), even though Unique Paths / Minimum Path Sum on a grid can.\n(b) What technique should be used instead? Describe it, including how a \"move\" is costed.\n(c) Waiting means a move does not always cost the same. Why is your technique still correct?\n(d) Why is plain BFS not enough?\n(e) Give the running time.",
+      "answer": "**(a)** DP needs optimal substructure and overlapping subproblems, **and** an order of the subproblems in which each one depends only on subproblems that are already solved. In other words, the subproblem dependency graph must be acyclic. Here `best(r,c) = min over the 4 neighbors p of max(best(p), moveTime[r][c]) + 1`. Because moves go in all 4 directions, `best(0,1)` depends on `best(1,1)` and `best(1,1)` depends on `best(0,1)`: the dependencies have **cycles**.\n- Recursion would loop forever, and memoization doesn't help because the needed value isn't computed yet.\n- No fill order of the table (row by row, column by column, ...) guarantees that the neighbor giving the minimum is final, because the best route can go up or left around slow rooms. Which room is \"earlier\" depends on the data, not on the position.\n\nIn Unique Paths / Minimum Path Sum moves are only right/down, so `f(r,c)` depends only on the cell above and the cell to the left, and the dependency graph is a DAG.\n\n**(b)** Treat it as a graph: rooms are vertices and adjacent rooms are joined by edges. This is a single-source shortest path problem, solved with **Dijkstra's algorithm** using a min priority queue keyed on arrival time. Leaving a room at time t, you arrive at neighbor v at time `max(t, moveTime[v]) + 1`. Pop the smallest time; the first pop of a room is final; relax its 4 neighbors; the answer is the time of (n-1, m-1).\n\n**(c)** Two facts make it correct:\n- `max(t, M) + 1 >= t + 1 > t`, so times only increase along a route (like positive edge weights).\n- `max(t, M) + 1` never decreases as t grows: arriving earlier is never worse, because you can always wait.\n\nSo the smallest time in the queue can't be improved by a route through rooms whose times are already >= it. This is the same greedy argument as normal Dijkstra.\n\n**(d)** BFS finds the route with the **fewest moves**. That is the fastest route only if every move costs the same. Here a move costs 1 plus a wait of anywhere from 0 to 10^9. A fewest-moves route can hit a room with a huge moveTime, while a longer detour is faster. For example, in a 5x3 \"snake\" grid whose fast route must go left along a row, every fewest-moves route takes 102 but the snake route takes 10.\n\n**(e)** V = nm and E <= 4V, so the time is O(E log V) = **O(nm log(nm))** with a binary heap. Space is O(nm).",
+      "rubric": [
+        "(a) Names the DP requirements, including an acyclic order of subproblems (not just optimal substructure / overlap)",
+        "(a) Explains the cycle: 4-direction moves make neighbors depend on each other, so no table fill order works (contrast with right/down-only grid DP)",
+        "(b) Dijkstra with a min priority queue on the grid graph, arrival = max(t, moveTime) + 1",
+        "(c) Correctness: times strictly increase (>= t+1) and arrival is non-decreasing in t (waiting allowed), so the first pop is final",
+        "(d) BFS minimizes number of moves, not time; unequal (waiting) costs make fewest moves not fastest, with an example or clear reason",
+        "(e) O(nm log(nm)) time (O(E log V) with E = O(V))"
+      ]
+    },
+    {
+      "id": "hw9-005",
+      "topic": "dp",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "hw9",
+      "tags": [
+        "dp",
+        "when-dp",
+        "optimal-substructure",
+        "overlapping-subproblems",
+        "hw9",
+        "10.3",
+        "final"
+      ],
+      "points": 5,
+      "prompt": "(HW9 / DP slides) (a) What two properties must a problem have for dynamic programming to be useful? Define each one in one sentence.\n(b) What extra requirement does the bottom-up **table** method need?\n(c) If a problem has optimal substructure but **no** overlapping subproblems, which technique should you use instead? Give an example.\n(d) Why is the textbook's recursive `fib(n)` (Fig. 10.40) exponential, and how does the table version fix it?",
+      "answer": "**(a)**\n- **Optimal substructure:** an optimal solution can be built from optimal solutions of its subproblems.\n- **Overlapping subproblems:** a recursive algorithm for the problem solves the same subproblem many times.\n\n**(b)** You need an **order** of the subproblems where each one depends only on subproblems that are already solved. That means the subproblem dependency graph has no cycles (a DAG). It is what lets you fill the 1D/2D table in a loop. In a grid with 4-direction moves (LeetCode 3341) no such order exists, so you use Dijkstra instead.\n\n**(c)** **Divide and conquer** (plain recursion). The subproblems are independent, so there is nothing to reuse. Examples: mergesort, quicksort, binary search, maximum subsequence sum by divide and conquer.\n\n**(d)** `fib(n)` calls `fib(n-1)` and `fib(n-2)`, and `fib(n-1)` calls `fib(n-2)` again. The subproblems overlap, so T(N) >= T(N-1) + T(N-2) and T(N) grows like the Fibonacci numbers themselves, which is exponential. The table version computes each F(i) once from the two previous values. That is O(N) time, and O(1) space if you keep only the last two values (Fig. 10.41).",
+      "rubric": [
+        "(a) Both properties named and correctly defined",
+        "(b) Needs an acyclic order of subproblems (each depends only on already-solved ones)",
+        "(c) Divide and conquer, with a valid example (mergesort, quicksort, ...)",
+        "(d) Repeated subproblems give T(N) >= T(N-1)+T(N-2), exponential; the table computes each once, O(N)"
+      ]
+    },
+    {
+      "id": "hw9-006",
+      "topic": "dp",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "hw9",
+      "tags": [
+        "dp",
+        "2d-table",
+        "count-squares",
+        "hw9",
+        "10.3.1",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "(HW9 #4, LeetCode 1277 Count Square Submatrices with All Ones) Given an m x n matrix of 0s and 1s, return how many **square** submatrices (any size) contain only 1s. Example: `[[0,1,1,1],[1,1,1,1],[0,1,1,1]]` -> 15.\n\nHint: overwrite each 1 with the size of the largest all-ones square whose bottom-right corner it is.\n\nWrite the function, state the recurrence (with base cases), explain why the sum of the table is the answer, and give the time and extra space complexity.\n\n```cpp\nint countSquares(vector<vector<int>>& matrix);\n```",
+      "answer": "`dp[i][j]` = side of the largest all-ones square whose bottom-right corner is (i,j). It is stored in the matrix itself.\n- `dp[i][j] = 0` if `matrix[i][j] == 0`.\n- `dp[i][j] = 1` if it is a 1 in row 0 or column 0.\n- Otherwise `dp[i][j] = 1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])` (up, left, diagonal). A k x k square needs (k-1)-squares ending at all three neighbors, so the smallest one is the limit.\n\nA cell with value k is the bottom-right corner of exactly k squares (sizes 1..k), so **the answer is the sum of all entries**. Fill row by row, left to right, so up/left/diagonal are already final.\n\n```cpp\nint countSquares(vector<vector<int>>& matrix) {\n    int m = matrix.size(), n = matrix[0].size(), total = 0;\n    for (int i = 0; i < m; i++)\n        for (int j = 0; j < n; j++) {\n            if (matrix[i][j] == 1 && i > 0 && j > 0)\n                matrix[i][j] = 1 + min({matrix[i-1][j], matrix[i][j-1], matrix[i-1][j-1]});\n            total += matrix[i][j];\n        }\n    return total;\n}\n```\n\nTime **O(mn)**, since each cell is O(1). Extra space **O(1)** because the input is overwritten (O(mn) if you copy it). For the example the table is `0 1 1 1 / 1 1 2 2 / 0 1 2 3`, whose sum is 15.",
+      "rubric": [
+        "Correct recurrence: 1 + min(up, left, diagonal) for interior 1s; zeros stay 0",
+        "Correct base cases for row 0 / column 0 (no out-of-bounds access)",
+        "Explains that the sum of the table is the count (value k = k squares ending there) and code sums correctly",
+        "Row-major fill order justified; O(mn) time and O(1) extra space (or O(mn) with a copy)"
+      ]
+    },
+    {
+      "id": "hw9-007",
+      "topic": "dp",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "hw9",
+      "tags": [
+        "dp",
+        "2d-table",
+        "count-squares",
+        "table-fill",
+        "hw9",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "(HW9 #4 trace) Apply the Count Square Submatrices DP (overwrite each 1 with `1 + min(up, left, diagonal)`; row 0 / column 0 ones stay 1; zeros stay 0) to this matrix. Show the final table and the answer.\n\n```\n1 1 0 1\n1 1 1 1\n0 1 1 1\n1 1 1 1\n```",
+      "answer": "```\n1 1 0 1\n1 2 1 1\n0 1 2 2\n1 1 2 3\n```\nSome of the cells:\n- (1,1) = 1 + min(1,1,1) = 2.\n- (1,2) = 1 + min(up 0, left 2, diag 1) = 1.\n- (2,2) = 1 + min(1,1,2) = 2.\n- (2,3) = 1 + min(1,2,1) = 2.\n- (3,2) = 1 + min(2,1,1) = 2.\n- (3,3) = 1 + min(2,2,2) = 3.\n\nSum = 3 + 5 + 5 + 7 = **20**. That is 14 squares of side 1, 5 of side 2 and 1 of side 3.",
+      "rubric": [
+        "Rows 0 and 1 of the table correct (1 1 0 1 / 1 2 1 1)",
+        "Row 2 correct (0 1 2 2)",
+        "Row 3 correct (1 1 2 3)",
+        "Answer 20 (sum of the table)"
+      ]
+    },
+    {
+      "id": "hw9-008",
+      "topic": "dp",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "hw9",
+      "tags": [
+        "dp",
+        "1d-table",
+        "min-cost-tickets",
+        "hw9",
+        "10.3.1",
+        "final"
+      ],
+      "points": 12,
+      "prompt": "(HW9 #5, LeetCode 983 Minimum Cost For Tickets) You will travel on the days in `days` (strictly increasing, each between 1 and 365). A 1-day pass costs `costs[0]`, a 7-day pass costs `costs[1]` and a 30-day pass costs `costs[2]`. A pass covers that many consecutive days. Return the minimum cost to cover every travel day. Example: `days = [1,4,6,7,8,20]`, `costs = [2,7,15]` -> 11.\n\nDefine the table, write the recurrence (including non-travel days and base case), write the function bottom-up, and give the complexity.\n\n```cpp\nint mincostTickets(vector<int>& days, vector<int>& costs);\n```",
+      "answer": "`dp[d]` = minimum cost to cover all travel days in 1..d, for d = 0..last day. Think of the **last** pass, the one that ends on day d.\n- `dp[0] = 0`.\n- If d is not a travel day: `dp[d] = dp[d-1]`.\n- If d is a travel day: `dp[d] = min(dp[d-1] + costs[0], dp[max(0,d-7)] + costs[1], dp[max(0,d-30)] + costs[2])`.\n\nFill d = 1..last. Each entry only reads smaller indices.\n\n```cpp\nint mincostTickets(vector<int>& days, vector<int>& costs) {\n    int last = days.back();\n    vector<bool> travel(last + 1, false);\n    for (int d : days) travel[d] = true;\n    vector<int> dp(last + 1, 0);\n    for (int d = 1; d <= last; d++) {\n        if (!travel[d]) { dp[d] = dp[d - 1]; continue; }\n        dp[d] = min({dp[d - 1] + costs[0],\n                     dp[max(0, d - 7)] + costs[1],\n                     dp[max(0, d - 30)] + costs[2]});\n    }\n    return dp[last];\n}\n```\n\nTime **O(W + N)** where W = last day (<= 365) and N = days.size(), with O(1) per entry. Space **O(W)**. Both are effectively constant because W <= 365.\n\n(An equivalent alternative uses `dp[i]` over the *indices* of `days` and searches for the first day not covered by a 7/30-day pass. That is O(N) with two pointers, or O(N log N) with binary search.)",
+      "rubric": [
+        "Correct table meaning and base case dp[0] = 0; non-travel day copies dp[d-1]",
+        "Travel day: min of the three options with the right offsets (d-1, d-7, d-30) and clamping at 0",
+        "Correct code: marks travel days (set/bool array), fills in increasing d, returns dp[last]",
+        "Fill order justified (only smaller indices read)",
+        "Complexity O(W + N) time / O(W) space (or equivalent for an index-based table) with reason"
+      ]
+    },
+    {
+      "id": "hw9-009",
+      "topic": "dp",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "hw9",
+      "tags": [
+        "dp",
+        "1d-table",
+        "min-cost-tickets",
+        "table-fill",
+        "hw9",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "(HW9 #5 trace) `days = [2,3,4,6,10,11]`, `costs = [3,8,20]` (1-day, 7-day, 30-day). Using\n`dp[0] = 0`; `dp[d] = dp[d-1]` if d is not a travel day; otherwise `dp[d] = min(dp[d-1] + 3, dp[max(0,d-7)] + 8, dp[max(0,d-30)] + 20)`,\nfill in **dp[0..11]**, showing the three candidates on each travel day. What is the answer, and which passes are bought?",
+      "answer": "| d | travel? | candidates (1-day, 7-day, 30-day) | dp[d] |\n|---|---|---|---|\n| 0 | - | base case | 0 |\n| 1 | no | copy | 0 |\n| 2 | yes | 0+3, 0+8, 0+20 | 3 |\n| 3 | yes | 3+3, 0+8, 0+20 | 6 |\n| 4 | yes | 6+3, dp[0]+8 = **8**, 20 | 8 |\n| 5 | no | copy | 8 |\n| 6 | yes | 8+3, dp[0]+8 = **8**, 20 | 8 |\n| 7, 8, 9 | no | copy | 8 |\n| 10 | yes | 8+3 = **11**, dp[3]+8 = 14, dp[0]+20 = 20 | 11 |\n| 11 | yes | 11+3 = **14**, dp[4]+8 = 16, dp[0]+20 = 20 | 14 |\n\n`dp[0..11] = 0 0 3 6 8 8 8 8 8 8 11 14`. **Answer 14**: one 7-day pass covering days 2, 3, 4, 6, plus 1-day passes on days 10 and 11 (8 + 3 + 3 = 14).",
+      "rubric": [
+        "dp[0..3] correct (0 0 3 6)",
+        "dp[4..9] correct (8 on every entry), recognizing the 7-day pass from dp[0]",
+        "dp[10] = 11 and dp[11] = 14 with candidates shown",
+        "Answer 14 and the purchase plan (7-day + two 1-day)"
+      ]
+    },
+    {
+      "id": "hw9-010",
+      "topic": "paths",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "hw9",
+      "tags": [
+        "dijkstra",
+        "grid",
+        "priority_queue",
+        "hw9",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "(HW9 #3 follow-up) Run Dijkstra's algorithm for LeetCode 3341 on this `moveTime` grid. Start in (0,0) at time 0. Moving from a room at time t into neighbor (r,c) arrives at `max(t, moveTime[r][c]) + 1`, and moves go up, down, left or right.\n\n```\n0 2 5\n3 9 1\n4 1 2\n```\nList the rooms in the order they are popped (finalized), with their times. Give the final earliest-arrival time for every room, and the answer for room (2,2).",
+      "answer": "Pop order as (time, room):\n1. (0, (0,0))\n2. (3, (0,1)): max(0,2)+1\n3. (4, (1,0)): max(0,3)+1\n4. (5, (2,0)): max(4,4)+1\n5. (6, (0,2)): max(3,5)+1\n6. (6, (2,1)): max(5,1)+1\n7. (7, (1,2)): max(6,1)+1, from (0,2)\n8. (7, (2,2)): max(6,2)+1, from (2,1)\n9. (10, (1,1)): max(3,9)+1, from (0,1)\n\nTies at 6 and 7 may be popped in either order.\n\nFinal times:\n```\n0  3  6\n4 10  7\n5  6  7\n```\n**Answer 7.** (1,1) gets 10, because you can't start entering it before t = 9.",
+      "rubric": [
+        "Correct use of arrival = max(t, moveTime) + 1 (waiting handled)",
+        "Pop order by increasing time (ties in any order)",
+        "Correct final times for all 9 rooms",
+        "Answer 7 for (2,2); (1,1) = 10"
+      ]
+    },
+    {
+      "id": "hw9-011",
+      "topic": "dp",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "hw9",
+      "tags": [
+        "dp",
+        "2d-table",
+        "min-path-sum",
+        "grid",
+        "variation",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "(New, like HW9; LeetCode 64 Minimum Path Sum) Given an m x n grid of non-negative integers, find a path from the top-left to the bottom-right cell that minimizes the sum of the numbers along it. You may only move **right or down**. Example: `[[1,3,1],[1,5,1],[4,2,1]]` -> 7 (1->3->1->1->1).\n\n(a) Write the recurrence with base cases and say why a table works here, unlike LeetCode 3341.\n(b) Write the function with a 2D table (you may overwrite `grid`).\n(c) Fill the table for `[[3,1,4,1],[1,5,9,2],[6,5,3,5]]` and give the answer.\n(d) Complexity?\n\n```cpp\nint minPathSum(vector<vector<int>>& grid);\n```",
+      "answer": "**(a)** `dp[i][j]` = minimum path sum from (0,0) to (i,j).\n- `dp[0][0] = grid[0][0]`.\n- Row 0: `dp[0][j] = dp[0][j-1] + grid[0][j]`. Column 0: `dp[i][0] = dp[i-1][0] + grid[i][0]`.\n- Otherwise `dp[i][j] = grid[i][j] + min(dp[i-1][j], dp[i][j-1])`.\n\nMoves are only right/down, so each cell depends only on the cell above and the cell to the left. The dependencies form a DAG, and filling row by row, left to right always has them ready. In LeetCode 3341 moves go in all 4 directions, which creates cycles.\n\n**(b)**\n```cpp\nint minPathSum(vector<vector<int>>& grid) {\n    int m = grid.size(), n = grid[0].size();\n    for (int i = 0; i < m; i++)\n        for (int j = 0; j < n; j++) {\n            if (i == 0 && j == 0) continue;\n            if (i == 0) grid[i][j] += grid[i][j - 1];\n            else if (j == 0) grid[i][j] += grid[i - 1][j];\n            else grid[i][j] += min(grid[i - 1][j], grid[i][j - 1]);\n        }\n    return grid[m - 1][n - 1];\n}\n```\n\n**(c)**\n```\n3  4  8  9\n4  9 17 11\n10 14 17 16\n```\n**Answer 16** (3 -> 1 -> 4 -> 1 -> 2 -> 5).\n\n**(d)** Time **O(mn)**, with O(1) per cell. Extra space **O(1)** when overwriting the grid, or O(mn) with a separate table.",
+      "rubric": [
+        "(a) Correct recurrence and base cases (first row/column are prefix sums)",
+        "(a) Explains why a table works: right/down only gives an acyclic order (contrast with 4-direction moves)",
+        "(b) Correct code with edge handling; returns the bottom-right value",
+        "(c) Correct table, answer 16",
+        "(d) O(mn) time, O(1) extra (or O(mn)) space"
+      ]
+    },
+    {
+      "id": "hw9-012",
+      "topic": "dp",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "hw9",
+      "tags": [
+        "dp",
+        "1d-table",
+        "coin-change",
+        "greedy",
+        "table-fill",
+        "variation",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "(New, like HW9 #2; LeetCode 322 Coin Change) Coins `{1, 5, 6, 9}` (unlimited supply), amount 11. Let `dp[a]` = the fewest coins that make amount a.\n(a) Write the recurrence and base case.\n(b) Fill in **dp[0..11]**.\n(c) What does the greedy method (always take the largest coin that fits) give for 11, and why does DP get a better answer?",
+      "answer": "**(a)** `dp[0] = 0`; `dp[a] = 1 + min{ dp[a - c] : c in coins, c <= a }`. Each amount is filled from smaller amounts, in order a = 1..11. (If no coin fits, the amount can't be made. With a 1-coin every amount can be made.)\n\n**(b)**\n\n| a | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| dp[a] | 0 | 1 | 2 | 3 | 4 | 1 | 1 | 2 | 3 | 1 | 2 | 2 |\n\n- dp[10] = 1 + min(dp[9], dp[5], dp[4], dp[1]) = 1 + min(1,1,4,1) = 2. That is 9+1 or 5+5.\n- dp[11] = 1 + min(dp[10], dp[6], dp[5], dp[2]) = 1 + min(2,1,1,2) = **2**. That is 5+6.\n\n**(c)** Greedy takes 9, then 1, then 1: **3 coins**. DP gives **2** (5 + 6). Greedy commits to the biggest coin without seeing what it leaves behind. DP tries every possible last coin and uses the already-optimal answers for the smaller amounts (optimal substructure), so it can't be fooled.",
+      "rubric": [
+        "(a) Correct recurrence and base case dp[0] = 0",
+        "(b) dp[0..6] correct (0 1 2 3 4 1 1)",
+        "(b) dp[7..11] correct (2 3 1 2 2)",
+        "(c) Greedy gives 3 (9+1+1) vs DP 2 (5+6), with the reason (DP tries all last coins)"
+      ]
+    },
+    {
+      "id": "hw9-013",
+      "topic": "dp",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "hw9",
+      "tags": [
+        "dp",
+        "1d-table",
+        "climbing-stairs",
+        "fibonacci",
+        "variation",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "(New, like the Climbing Stairs slide; LeetCode 746 Min Cost Climbing Stairs) `cost[i]` is the cost of stepping **on** stair i (n = cost.size(), 2 <= n <= 1000). You may start on stair 0 or stair 1. From stair i you pay cost[i] and climb 1 or 2 stairs. The top is position n (just past the last stair). Return the minimum cost to reach the top. Examples: `[10,15,20]` -> 15; `[1,100,1,1,1,100,1,1,100,1]` -> 6.\n\nWrite the recurrence with base cases, the function using a 1D table, the table for the second example, and the complexity.\n\n```cpp\nint minCostClimbingStairs(vector<int>& cost);\n```",
+      "answer": "`dp[i]` = minimum cost to stand on position i (before paying cost[i]).\n- `dp[0] = dp[1] = 0`, since you may start on either one for free.\n- `dp[i] = min(dp[i-1] + cost[i-1], dp[i-2] + cost[i-2])` for i = 2..n. You arrived from one step below or from two steps below.\n- The answer is `dp[n]`. Fill in increasing i; each entry reads only the two before it, as in Fibonacci.\n\n```cpp\nint minCostClimbingStairs(vector<int>& cost) {\n    int n = cost.size();\n    vector<int> dp(n + 1, 0);\n    for (int i = 2; i <= n; i++)\n        dp[i] = min(dp[i - 1] + cost[i - 1], dp[i - 2] + cost[i - 2]);\n    return dp[n];\n}\n```\n\nSecond example: `dp[0..10] = 0 0 1 2 2 3 3 4 4 5 6`, so the **answer is 6**. First example: dp = 0 0 10 15, so the answer is 15.\n\nTime **O(n)**, space **O(n)**. You can get O(1) space by keeping only the last two values, like the textbook's Fig. 10.41.",
+      "rubric": [
+        "Correct base cases (dp[0] = dp[1] = 0) and target position n",
+        "Recurrence min(dp[i-1]+cost[i-1], dp[i-2]+cost[i-2])",
+        "Correct code returning dp[n]; correct table 0 0 1 2 2 3 3 4 4 5 6 (answer 6)",
+        "O(n) time; O(n) space (mentions O(1) with two variables for full credit)"
+      ]
+    },
+    {
+      "id": "hw9-014",
+      "topic": "dp",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "hw9",
+      "tags": [
+        "dp",
+        "recursion",
+        "complexity",
+        "perfect-squares",
+        "hw9",
+        "10.3.1",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "(HW9 #2 analysis) A student writes Perfect Squares recursively, without a table:\n\n```cpp\nint ns(int n) {\n    if (n == 0) return 0;\n    int best = INT_MAX;\n    for (int j = 1; j * j <= n; j++)\n        best = min(best, 1 + ns(n - j * j));\n    return best;\n}\n```\n(a) Is it correct? (b) Why is it slow? Give a lower bound on its running time. (c) How does the DP table version fix it, and what is its complexity?",
+      "answer": "**(a)** Yes. It computes exactly the recurrence `ns(n) = 1 + min ns(n - j^2)`, with `ns(0) = 0`.\n\n**(b)** The subproblems **overlap**, and each one is recomputed every time it is reached. Using only the j = 1 and j = 2 calls, T(n) >= T(n-1) + T(n-4). That grows exponentially, at least c^n for some c > 1 (c is about 1.38). It's the same blow-up as recursive Fibonacci, Fig. 10.40/10.42. Even n = 100 is hopeless.\n\n**(c)** The table `dp[0..n]` stores each ns(i) once, computed in increasing i. Each entry is then O(sqrt i) work, using already-stored values. Time **O(n sqrt n)**, space **O(n)**. Memoization would give the same bound, but the course uses the bottom-up table.",
+      "rubric": [
+        "(a) Correct (it implements the recurrence)",
+        "(b) Identifies overlapping subproblems recomputed",
+        "(b) Exponential lower bound with a recurrence (e.g. T(n) >= T(n-1)+T(n-4)) or a Fibonacci comparison",
+        "(c) Table computes each subproblem once: O(n sqrt n) time, O(n) space"
+      ]
+    }
+  ]
+}

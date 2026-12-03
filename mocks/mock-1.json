@@ -1,0 +1,218 @@
+{
+ "id": "mock-1",
+ "title": "Final Mock 1 (120 min, standard: Dijkstra, topological sort, Prim analysis, BFS, heaps)",
+ "minutes": 120,
+ "total_points": 100,
+ "instructions": "Closed book, closed notes, no electronic devices. You have 120 minutes for 100 points (about 1.2 minutes per point): budget your time by the point values. Read every question fully before answering. Write all work you want graded on the FRONT of the page; the backs of pages are scrap and will not be graded. Provide only the number of examples/items a question asks for. Use the TEXTBOOK (Weiss) version of every algorithm; a different but valid variant is graded as incorrect. GRAPH TRACES: use the textbook table format with columns v, known, dv, pv (pv 0 = no previous vertex, dv inf = not reached yet). Show the initial table and then one table after EACH vertex is declared known (Dijkstra pp. 394-396, Prim pp. 415-417); for unweighted shortest paths, one table after each dequeue (Figure 9.19). Kruskal's algorithm is ONE table: the edges in the order they are considered, their weight, and Accepted/Rejected, stopping when |V|-1 edges have been accepted (Figure 9.58). Topological sort shows the indegree of every vertex before each dequeue plus the Enqueue and Dequeue rows (Figure 9.6). Adjacency lists are in alphabetical (or numeric) order of the neighbor. TIE RULE: if two unknown vertices have the same dv, take the one first in alphabetical/numeric order; vertices that enter a queue at the same time enter it in alphabetical/numeric order; Kruskal edges of equal weight are taken in alphabetical order of their endpoints; dv (and pv) change only on a strict improvement (<). BIG-O: give the tightest bound you know and justify it (the cost of each step times how many times it runs, then the total); a correct but loose bound earns no credit. Say average vs worst case wherever it matters (hashing, plain BSTs, quicksort/quickselect, heap insert) and amortized where it applies. Graph bounds use both |V| and |E|. Heaps (Chapter 6) use the textbook array layout: index 0 is not part of the heap (it holds the value being moved), the root is at index 1, the children of i are at 2i and 2i+1. Array indices are 0-based unless stated. CODE must be complete C++11 or later (not pseudo-code) using the standard library; the function header is given; assume the needed #includes are present and write std:: explicitly. No question involves class design or move semantics. Point values are shown next to each question.",
+ "questions": [
+  {
+   "id": "mock1-q1",
+   "type": "trace",
+   "difficulty": 2,
+   "source": "original",
+   "tags": [
+    "paths",
+    "dijkstra",
+    "table trace",
+    "strict improvement"
+   ],
+   "points": 14,
+   "prompt": "**Question 1 (Dijkstra trace, 14 points)**\n\nA **directed, weighted** graph has vertices A, B, C, D, E, F, G and these 14 edges (`X>Y:w` = an edge from X to Y with cost w):\n\n`A>B:4, A>C:2, B>D:5, B>E:9, B>G:9, C>B:1, C>D:8, C>E:10, D>E:2, D>F:6, E>F:3, E>G:7, G>C:3, G>F:4`\n\nIn words: A has edges to B (cost 4) and C (2); B to D (5), E (9) and G (9); C to B (1), D (8) and E (10); D to E (2) and F (6); E to F (3) and G (7); G to C (3) and F (4); F has no outgoing edges.\n\na) **(10 points)** Run Dijkstra's algorithm from start vertex **A**. Show the initial table and the table after each vertex is declared known (columns v, known, dv, pv).\n\nb) **(2 points)** Give the order in which the vertices are declared known, and the shortest path (as a vertex sequence) and its cost from A to **F** and from A to **G**.\n\nc) **(2 points)** When B is declared known, what happens to E's entry in the table, and why? Answer using the textbook's update rule.",
+   "answer": "Engine-verified (`study graph dijkstra ... --start A`):\n\n```text\nDijkstra's algorithm (Fig. 9.31) from A - graph\n\n    Initial configuration      After A is declared known  After C is declared known  After B is declared known\nv   known dv  pv               known dv  pv               known dv  pv               known dv  pv\nA   F     0   0                T     0   0                T     0   0                T     0   0\nB   F     inf 0                F     4   A                F     3   C                T     3   C\nC   F     inf 0                F     2   A                T     2   A                T     2   A\nD   F     inf 0                F     inf 0                F     10  C                F     8   B\nE   F     inf 0                F     inf 0                F     12  C                F     12  C\nF   F     inf 0                F     inf 0                F     inf 0                F     inf 0\nG   F     inf 0                F     inf 0                F     inf 0                F     12  B\n\n    After D is declared known  After E is declared known  After G is declared known  After F is declared known\nv   known dv  pv               known dv  pv               known dv  pv               known dv  pv\nA   T     0   0                T     0   0                T     0   0                T     0   0\nB   T     3   C                T     3   C                T     3   C                T     3   C\nC   T     2   A                T     2   A                T     2   A                T     2   A\nD   T     8   B                T     8   B                T     8   B                T     8   B\nE   F     10  D                T     10  D                T     10  D                T     10  D\nF   F     14  D                F     13  E                F     13  E                T     13  E\nG   F     12  B                F     12  B                T     12  B                T     12  B\n\nwhat happened:\n  After A is declared known: B: dv inf -> 4, pv 0 -> A; C: dv inf -> 2, pv 0 -> A\n  After C is declared known: B: dv 4 -> 3, pv A -> C; D: dv inf -> 10, pv 0 -> C; E: dv inf -> 12, pv 0 -> C\n  After B is declared known: D: dv 10 -> 8, pv C -> B; E: 3+9=12 is not < 12, unchanged; G: dv inf -> 12, pv 0 -> B\n  After D is declared known: E: dv 12 -> 10, pv C -> D; F: dv inf -> 14, pv 0 -> D\n  After E is declared known: F: dv 14 -> 13, pv D -> E; G: 10+7=17 is not < 12, unchanged\n  After G is declared known: F: 12+4=16 is not < 13, unchanged\n  After F is declared known: no unknown adjacent vertices\n\norder declared known: A, C, B, D, E, G, F\n\nshortest paths (printPath, Fig. 9.30):\n  A: A   (cost 0)\n  B: A to C to B   (cost 3)\n  C: A to C   (cost 2)\n  D: A to C to B to D   (cost 8)\n  E: A to C to B to D to E   (cost 10)\n  F: A to C to B to D to E to F   (cost 13)\n  G: A to C to B to G   (cost 12)\n(Conventions: adjacency lists in vertex order; smallest dv wins, ties -> first in vertex order (any tie order is accepted); dv changes only on strict improvement; pv 0 = none.)\n```\n\n**a)** The eight tables above. Key moments: after A, B = 4 and C = 2 (both pv A). C (2) is declared known next and **improves B to 3** (pv C), and sets D = 10, E = 12 (pv C). B (3) is next: D improves to 8 (pv B), G becomes 12 (pv B); E stays 12. D (8): E improves to 10 (pv D), F = 14 (pv D). E (10): F improves to 13 (pv E); G is not changed (10 + 7 = 17 is not < 12). G (12) is declared known before F (13): its edge to F gives 16, not < 13; its edge to C goes to a known vertex. F (13) last.\n\nFinal table: A 0 (pv 0), B 3 (C), C 2 (A), D 8 (B), E 10 (D), F 13 (E), G 12 (B).\n\n**b)** Declared known: **A, C, B, D, E, G, F**. A to F: **A, C, B, D, E, F, cost 13**. A to G: **A, C, B, G, cost 12**.\n\n**c)** **Nothing changes.** When B is declared known, the edge B>E offers d_B + 9 = 3 + 9 = 12, but E already has d_E = 12 (through C). The textbook updates d_w and p_w only when d_v + c(v,w) < d_w (a strict improvement), so E keeps dv 12 and pv C. (Later D lowers E to 10 anyway.)",
+   "rubric": [
+    "(1) initial table: A dv 0, every other vertex dv inf and pv 0, all unknown",
+    "(2) after A and after C: B 4 (A) then improved to 3 (C); C 2 (A); D 10 (C); E 12 (C)",
+    "(2) after B: D improved to 8 (pv B), G set to 12 (pv B), E unchanged at 12 (pv C)",
+    "(2) after D and after E: E improved to 10 (pv D); F 14 (pv D) then improved to 13 (pv E); G still 12 (pv B)",
+    "(2) G declared known before F (12 < 13), G's edges cause no change, F last; one table per vertex declared known",
+    "(1) final table A 0/0, B 3/C, C 2/A, D 8/B, E 10/D, F 13/E, G 12/B",
+    "(1) order declared known A, C, B, D, E, G, F",
+    "(1) paths A-C-B-D-E-F cost 13 and A-C-B-G cost 12",
+    "(2) E unchanged: 3 + 9 = 12 is not strictly less than the current 12, and dv/pv change only on a strict improvement"
+   ]
+  },
+  {
+   "id": "mock1-q2",
+   "type": "trace",
+   "difficulty": 2,
+   "source": "original",
+   "tags": [
+    "graphs",
+    "topological sort",
+    "indegree table",
+    "cycle"
+   ],
+   "points": 8,
+   "prompt": "**Question 2 (topological sort trace, 8 points)**\n\nEight jobs A through H must be scheduled. An edge `X>Y` means job X must finish before job Y starts:\n\n`A>E, A>F, B>C, C>D, E>B, E>G, F>G, G>C, G>D, H>B, H>E`\n\nIn words: A must precede E and F; B precedes C; C precedes D; E precedes B and G; F precedes G; G precedes C and D; H precedes B and E.\n\na) **(6 points)** Run the textbook's queue-based topological sort (Figure 9.7). Show the indegree of every vertex before each dequeue, with the Enqueue and Dequeue rows, in the format of Figure 9.6. (The vertices of indegree 0 are first enqueued in alphabetical order; adjacency lists are alphabetical.)\n\nb) **(1 point)** Give the resulting topological order.\n\nc) **(1 point)** Suppose the edge `D>H` is added. What does the algorithm do now, and what does that tell you about the graph?",
+   "answer": "Engine-verified (`study graph topo ...`):\n\n```text\nTopological sort (queue version, Fig. 9.7) of graph\n\n         Indegree Before Dequeue #\nVertex   1     2     3     4     5     6     7     8\nA        0     0     0     0     0     0     0     0\nB        2     2     1     1     0     0     0     0\nC        2     2     2     2     2     1     0     0\nD        2     2     2     2     2     2     1     0\nE        2     1     0     0     0     0     0     0\nF        1     0     0     0     0     0     0     0\nG        2     2     2     1     0     0     0     0\nH        0     0     0     0     0     0     0     0\nEnqueue  A, H  F     E     -     B, G  -     C     D\nDequeue  A     H     F     E     B     G     C     D\n\ntopological order: A, H, F, E, B, G, C, D\n(Conventions: adjacency lists in vertex order; initial queue in vertex order.)\n```\n\n**a)** Initial indegrees: A 0, B 2, C 2, D 2, E 2, F 1, G 2, H 0, so A and H are enqueued. Dequeue A: E 2->1, F 1->0 (enqueue F). Dequeue H: B 2->1, E 1->0 (enqueue E). Dequeue F: G 2->1. Dequeue E: B 1->0 and G 1->0 (enqueue B, G in that order). Dequeue B: C 2->1. Dequeue G: C 1->0 (enqueue C), D 2->1. Dequeue C: D 1->0 (enqueue D). Dequeue D. (Column i of the table shows the indegrees just before the i-th dequeue; the Enqueue row shows what entered the queue since the previous dequeue.)\n\n**b)** **A, H, F, E, B, G, C, D.** (Any valid topological order earns this point; the queue order above is the textbook's.)\n\n**c)** With `D>H`, H's indegree is 1, so only A starts in the queue. After A and F are dequeued the queue is **empty although only 2 of the 8 vertices were output** (E, G, B, C, D, H never reach indegree 0). The textbook's code detects this (counter != NUM_VERTICES) and throws CycleFoundException: the graph now has a **cycle** (H>E>G>D>H), so **no topological order exists**.",
+   "rubric": [
+    "(1) initial indegrees correct (A0 B2 C2 D2 E2 F1 G2 H0) and A, H enqueued",
+    "(1) dequeue A makes F 0 (enqueued) and E 1; dequeue H makes E 0 (enqueued) and B 1",
+    "(1) dequeue F lowers G to 1; dequeue E makes B and G 0, enqueued as B then G",
+    "(1) dequeue B, G, C, D: C enqueued after G, D enqueued after C",
+    "(2) presented as the Figure 9.6 table: one indegree column per dequeue plus the Enqueue and Dequeue rows",
+    "(1) order A, H, F, E, B, G, C, D (or another valid topological order)",
+    "(1) with D>H the queue empties after 2 vertices: a cycle (H-E-G-D-H), no topological order"
+   ]
+  },
+  {
+   "id": "mock1-q3",
+   "type": "analysis",
+   "difficulty": 2,
+   "source": "original",
+   "tags": [
+    "mst",
+    "prim",
+    "analysis",
+    "dense vs sparse",
+    "heap"
+   ],
+   "points": 13,
+   "prompt": "**Question 3 (algorithm analysis, 13 points)**\n\nAnalyze the complexity of **Prim's algorithm** on a connected, undirected graph G = (V, E) stored as adjacency lists:\n\na) **(5 points)** using an update table (known / dv / pv arrays indexed by vertex) and scanning the whole table each time to find the next vertex to declare known;\n\nb) **(5 points)** keeping the candidate vertices in a binary min-heap ordered by dv, where every time a vertex's dv improves you **insert a new (dv, v) pair** (no decreaseKey), and a popped vertex that is already known is discarded.\n\nState and prove the complexity of each, step by step.\n\nc) **(3 points)** Which version is better for a **dense** graph (|E| = Theta(|V|^2)) and which for a **sparse** graph (|E| = Theta(|V|))? Why? Does the fact that each undirected edge appears in the adjacency lists of **both** endpoints change your bounds?",
+   "answer": "**a) Update table: O(|V|^2).** Prim's loop runs once per vertex, |V| iterations. In each iteration:\n- find the unknown vertex with the smallest dv by scanning the table: **O(|V|)**;\n- mark it known: O(1);\n- go through its adjacency list and, for each unknown neighbor w, set dw = min(dw, c(v,w)) and pv: O(1) per edge because the table gives O(1) lookup and update.\n\nThe scans cost |V| x O(|V|) = O(|V|^2). Over the whole run every adjacency list is traversed once, so all the updates together cost O(|E|) (2|E| list entries for an undirected graph). Total O(|V|^2 + |E|) = **O(|V|^2)** since |E| <= |V|^2 (actually <= |V|(|V|-1)/2).\n\n**b) Binary heap with lazy inserts: O(|E| log |V|).** Each time an edge (v, w) improves dw, one (dw, w) pair is pushed, so there are at most O(|E|) pushes (plus the start vertex), and the heap holds O(|E|) entries. Every pushed pair is popped at most once: O(|E|) deleteMins; a popped vertex that is already known is just skipped (O(1) extra work). Each push and each deleteMin costs O(log(heap size)) = O(log |E|). The adjacency lists are again traversed once in total: O(|E|) edge checks. Total O(|E| log |E| + |V|) = O(|E| log |E|), and since |E| <= |V|^2, log |E| <= 2 log |V|, so this is **O(|E| log |V|)**. This needs adjacency lists: with a matrix, finding the neighbors alone would cost Theta(|V|^2).\n\n**c)** **Dense** (|E| = Theta(|V|^2)): the heap version costs O(|V|^2 log |V|), worse than the table's O(|V|^2), so the **update table** is better (it is optimal there, since every edge must be looked at anyway). **Sparse** (|E| = Theta(|V|)): the heap costs O(|V| log |V|), much better than O(|V|^2), so the **heap** wins.\n\nStoring each undirected edge twice gives 2|E| list entries and up to 2|E| heap pushes: only a constant factor, so the bounds **do not change** (O(2|E| log |V|) = O(|E| log |V|)).",
+   "rubric": [
+    "(2) table: |V| iterations, each with an O(|V|) scan for the smallest unknown dv",
+    "(1) table: updates are O(1) each and O(|E|) in total over all adjacency lists",
+    "(2) table total O(|V|^2) with the reason |E| <= |V|^2 (so O(|V|^2 + |E|) = O(|V|^2))",
+    "(2) heap: at most O(|E|) pushes (one per improvement), heap size O(|E|), each push/deleteMin O(log |E|); stale entries skipped",
+    "(1) heap: adjacency lists scanned once, O(|E|) total, giving O(|E| log |E|)",
+    "(2) heap: O(|E| log |E|) = O(|E| log |V|) because log |E| <= 2 log |V|",
+    "(2) dense -> table (O(|V|^2) vs O(|V|^2 log |V|)); sparse -> heap (O(|V| log |V|) vs O(|V|^2))",
+    "(1) undirected edges stored twice only double the work: bounds unchanged"
+   ]
+  },
+  {
+   "id": "mock1-q4",
+   "type": "analysis",
+   "difficulty": 2,
+   "source": "original",
+   "tags": [
+    "analysis",
+    "design",
+    "priority_queue",
+    "unordered_set",
+    "heaps",
+    "hashing"
+   ],
+   "points": 12,
+   "prompt": "**Question 4 (design and analyze, 12 points)**\n\nA hospital emergency room sees **n** patients per day. Each patient has a unique ID (a string of bounded length) and a severity from 1 to 1,000,000 (larger = more urgent). These operations arrive interleaved, in any order, over the day:\n\n- `arrive(id, severity)`: the patient enters the waiting room;\n- `treatNext()`: remove and return the waiting patient with the **highest severity** (on a tie, the one who **arrived earlier**);\n- `isWaiting(id)`: is this patient in the waiting room right now?\n\nAt the end of the day the system prints every patient who was treated, **sorted by ID**. Assume there are O(n) calls of each kind.\n\nTo be most efficient as measured by algorithmic time complexity, what data structure(s) will you use and why? Describe your design step by step (name the STL containers and the operations you call) and **fully analyze** the cost of each operation and of the whole day in terms of n. Say average vs worst case where it matters. Finally, name one alternative for the waiting room that you rejected and give its cost.",
+   "answer": "**Waiting room = a max-heap: `std::priority_queue`.** Store, for each waiting patient, (severity, arrival number, id), where the arrival number is a counter incremented on every `arrive`. Order: larger severity first; for equal severity the **smaller** arrival number first (a comparator, or push the pair (severity, -arrivalNumber)). We only ever need the most urgent patient, which is exactly what a heap gives without sorting everything.\n- `arrive`: `pq.push(...)`: **O(log n) worst**, O(1) average (percolate up).\n- `treatNext`: `pq.top()` O(1), then `pq.pop()`: **O(log n)** (worst and average).\n\n**Membership = a hash set: `std::unordered_set<std::string> waiting`.** `arrive` does `waiting.insert(id)`; `treatNext` does `waiting.erase(id)` for the patient it removes; `isWaiting` is `waiting.count(id) > 0`. Each is **O(1) average**, **O(n) worst** (all IDs in one bucket); rehashing is amortized O(1). A heap cannot answer \"is X in here?\" faster than O(n), which is why the second structure is needed.\n\n**Treated list = `std::vector<std::string> treated`.** `treatNext` does `push_back(id)`: amortized O(1). At the end, `std::sort(treated.begin(), treated.end())`: **O(n log n)** (string compares are O(1) for bounded length), then print in O(n).\n\n**Whole day.** O(n) arrivals x O(log n) + O(n) treatments x O(log n) + O(n) isWaiting x O(1) avg + final sort O(n log n) = **O(n log n) average**. Worst case: the hash operations can degrade to O(n) each, giving O(n^2). (Using a `std::set<std::string>` for membership instead gives O(log n) worst case per operation and **O(n log n) worst case** overall.)\n\n**Rejected alternative:** keeping the waiting room as a vector sorted by (severity, arrival): `treatNext` from the back is O(1), but every `arrive` must shift elements, O(n), so O(n^2) for the day. (Or an unsorted vector: O(1) arrive but O(n) to find the max: O(n^2).)",
+   "rubric": [
+    "(3) priority_queue (max-heap) for the waiting room, with the tie on severity broken by arrival order (counter or comparator)",
+    "(2) heap costs: push O(log n) (O(1) average), top O(1), pop O(log n)",
+    "(2) unordered_set (or unordered_map) of waiting IDs kept in sync on arrive/treat; isWaiting O(1) average, O(n) worst",
+    "(2) treated IDs collected (vector push_back amortized O(1)) and sorted once at the end in O(n log n) (or a std::set of treated IDs)",
+    "(2) whole-day total O(n log n) average with the steps added correctly, and the worst case stated",
+    "(1) a rejected alternative with its correct, larger cost (e.g. sorted vector O(n) per arrive, O(n^2) total)"
+   ]
+  },
+  {
+   "id": "mock1-q5",
+   "type": "coding",
+   "difficulty": 2,
+   "source": "original",
+   "tags": [
+    "paths",
+    "bfs",
+    "unweighted shortest path",
+    "queue",
+    "coding"
+   ],
+   "points": 14,
+   "prompt": "**Question 5 (coding, 14 points)**\n\nA **directed, unweighted** graph has vertices 0..n-1 stored as adjacency lists: `adj[v]` lists every w with an edge v -> w. Using the textbook's **queue-based unweighted shortest-path algorithm** (breadth-first search), write a function that groups the vertices reachable from `s` by their shortest-path distance (number of edges) from s: `result[d]` lists every vertex whose distance from s is exactly d, **in the order the queue dequeues them**. Vertices not reachable from s do not appear.\n\nExample: `adj = {{1, 3}, {2, 4}, {5}, {4}, {5}, {}, {0}}` and `s = 0` give `{{0}, {1, 3}, {2, 4}, {5}}` (vertex 6 is unreachable).\n\n```cpp\nstd::vector<std::vector<int>> bfsLevels(const std::vector<std::vector<int>>& adj, int s) {\n    // write code here\n}\n```\n\n(11 points for the code.) Then **(3 points)**: give the tight running time in terms of |V| and |E| and justify it. What would it become if the graph were stored as an adjacency **matrix** instead?",
+   "answer": "```cpp\nstd::vector<std::vector<int>> bfsLevels(const std::vector<std::vector<int>>& adj, int s) {\n    std::vector<int> dist(adj.size(), -1);          // -1 = not reached yet (the book's INFINITY)\n    std::vector<std::vector<int>> levels;\n    std::queue<int> q;\n    dist[s] = 0;\n    q.push(s);\n    while (!q.empty()) {\n        int v = q.front();\n        q.pop();\n        if (dist[v] == static_cast<int>(levels.size()))   // first vertex of a new level\n            levels.push_back(std::vector<int>());\n        levels[dist[v]].push_back(v);\n        for (int w : adj[v]) {\n            if (dist[w] == -1) {                    // first time w is seen\n                dist[w] = dist[v] + 1;\n                q.push(w);\n            }\n        }\n    }\n    return levels;\n}\n```\n\n(Compiled with g++ -std=c++17 -Wall and tested: the example gives {{0}, {1, 3}, {2, 4}, {5}}; a start vertex with no out-edges gives {{s}}.)\n\nWhy it works: the queue dequeues vertices in nondecreasing order of distance (all of distance d before any of distance d+1), so a new level starts exactly when a vertex with dist == levels.size() is dequeued. A vertex is marked (dist set) **when it is enqueued**, so it is enqueued only once and its first distance is its shortest one.\n\n**Complexity: O(|V| + |E|).** Initializing `dist` is O(|V|). Each reachable vertex is enqueued and dequeued once (O(1) each) and appended to one level (amortized O(1)): O(|V|). When v is dequeued its adjacency list is scanned once, so over the whole run every edge is examined once: O(|E|). Total O(|V| + |E|).\n\nWith an **adjacency matrix**, finding the neighbors of v means scanning its whole row, Theta(|V|) per dequeued vertex, so the algorithm becomes **O(|V|^2)**.",
+   "rubric": [
+    "(2) distance/visited vector initialized to 'unseen' for all vertices, dist[s] = 0, s enqueued",
+    "(2) loop while the queue is not empty: front() then pop() (pop returns void)",
+    "(3) for each neighbor w not yet seen: dist[w] = dist[v] + 1 and enqueue w (marked when enqueued, so enqueued once)",
+    "(2) dequeued vertex appended to result[dist[v]], creating the new level when needed (no out-of-range access)",
+    "(2) returns the levels; compiles; unreachable vertices left out; correct order",
+    "(2) O(|V| + |E|): each vertex enqueued/dequeued once, each adjacency list scanned once, O(|V|) initialization",
+    "(1) adjacency matrix: O(|V|^2) because each neighbor scan is a whole row"
+   ]
+  },
+  {
+   "id": "mock1-q6",
+   "type": "coding",
+   "difficulty": 2,
+   "source": "original",
+   "tags": [
+    "heaps",
+    "insert",
+    "percolate up",
+    "index 0",
+    "coding"
+   ],
+   "points": 12,
+   "prompt": "**Question 6 (coding, 12 points)**\n\nImplement **insert** for the textbook binary min-heap. The heap occupies `heap[1]` through `heap[heap.size()-1]`; index 0 is not part of the heap. As in the textbook, the new value must be **parked in index 0**: store x in `heap[0]` at the start, and in the percolate-up loop compare against `heap[0]` (not against x or any other variable holding the value). Index 0 also serves as a **sentinel**: your loop must **not** test whether the hole has reached the root (no `hole > 1` condition). Only when the hole has stopped moving may the value be copied from `heap[0]` into the hole.\n\nExample: inserting 14 into the heap `13 21 16 24 31 19 68 65 26 32` (positions 1-10) gives `13 14 16 24 21 19 68 65 26 32 31`.\n\n```cpp\nvoid insert(std::vector<int>& heap, int x) {\n    // write code here\n}\n```\n\na) **(8 points)** The code.\n\nb) **(2 points)** Explain why your loop stops at the root even without a `hole > 1` test, and what happens when x is **equal** to its parent.\n\nc) **(2 points)** Give the worst-case and the average-case running time of insert on a heap of n elements, with a one-line reason for each.",
+   "answer": "**a)**\n```cpp\nvoid insert(std::vector<int>& heap, int x) {\n    heap.push_back(x);                                   // size grows by one: the new last cell is the hole\n    std::vector<int>::size_type hole = heap.size() - 1;\n    heap[0] = x;                                         // value parked in index 0 (also the sentinel)\n    for (; heap[0] < heap[hole / 2]; hole /= 2)          // stops at hole == 1: heap[0] < heap[0] is false\n        heap[hole] = heap[hole / 2];                     // slide the parent down into the hole\n    heap[hole] = heap[0];\n}\n```\n(Tested: the example gives 13 14 16 24 21 19 68 65 26 32 31, matching `study heap insert`; then inserting 5 gives 5 14 13 24 21 16 68 65 26 32 31 19; inserting into an empty heap {0} puts x at index 1; 2000 random inserts keep heap order.) `heap.push_back(x)` is only used to make room; `resize(heap.size() + 1)` or `push_back(0)` is just as good.\n\n**b)** When the hole reaches 1, its \"parent\" index is 1/2 = 0, which holds the value itself, and `heap[0] < heap[0]` is false, so the loop stops with the hole at the root. The comparison is a **strict** `<`, so a value equal to its parent stops right there: moving it further would not fix anything (heap order allows parent <= child) and would only cost time.\n\n**c)** **Worst case O(log n)**: the new value can percolate from the bottom to the root, the height of a complete tree, floor(log n) levels, O(1) work per level. **Average O(1)** (about 2.6 comparisons): in a heap of random values the new element usually belongs near the bottom, since about half the nodes are leaves and most of the heap's elements are within a few levels of the bottom, so it moves up only about 1.6 levels on average.",
+   "rubric": [
+    "(2) grows the vector by one (push_back/resize) and starts the hole at the last index heap.size()-1",
+    "(1) stores x in heap[0] before the loop",
+    "(3) loop condition heap[0] < heap[hole/2], body heap[hole] = heap[hole/2], step hole /= 2",
+    "(1) no hole > 1 test and no other variable used as the moving value in the comparisons",
+    "(1) after the loop heap[hole] = heap[0]",
+    "(1) sentinel: at hole 1 the parent index is 0, heap[0] < heap[0] is false",
+    "(1) equal keys stop the loop (strict <), heap order still holds",
+    "(1) worst case O(log n) because of the tree height",
+    "(1) average O(1) (about 2.6 comparisons / 1.6 levels) with the reason"
+   ]
+  },
+  {
+   "id": "mock1-q7",
+   "type": "knowledge",
+   "difficulty": 1,
+   "source": "original",
+   "tags": [
+    "complexity",
+    "graphs",
+    "heaps",
+    "trees",
+    "hashing",
+    "sorting",
+    "stl"
+   ],
+   "points": 12,
+   "prompt": "**Question 7 (complexity, 2 points each, 12 points)**\n\nGive the tight big-O bound for each, with a one-sentence justification (1 point for the bound(s), 1 point for the justification). Graph bounds in terms of |V| and |E|.\n\na) Testing whether the edge (u, v) exists in a graph stored as (i) an adjacency matrix, (ii) adjacency lists.\n\nb) buildHeap on n elements (the textbook's: percolateDown(i) for i = n/2 down to 1).\n\nc) Inserting the keys 1, 2, 3, ..., n (in that order) into an initially empty (i) plain binary search tree, (ii) AVL tree. Give the total for all n inserts.\n\nd) `find` in a `std::unordered_set` holding n strings of bounded length: average case and worst case.\n\ne) Heapsort (textbook Figure 7.10) of n elements: total time and extra space.\n\nf) Inserting one element at the **front** of (i) a `std::vector` of n elements, (ii) a `std::list` of n elements.",
+   "answer": "**a)** (i) **O(1)**: read the cell m[u][v]. (ii) **O(deg(u))**, which is O(|V|) in the worst case: scan u's list.\n\n**b)** **O(n)**: percolateDown(i) costs O(height of i), and the sum of the heights of all nodes of a complete tree is less than n (n/4 nodes of height 1, n/8 of height 2, ...), so the total is O(n), not O(n log n).\n\n**c)** (i) **O(n^2)**: sorted input builds a chain (every key goes to the right of all previous ones), so the i-th insert walks i-1 nodes: 0 + 1 + ... + (n-1) = Theta(n^2). (ii) **O(n log n)**: AVL height stays O(log n) (rotations keep it balanced), so each insert costs O(log n).\n\n**d)** **Average O(1), worst O(n)**: hash to a bucket and compare with the few keys there; if all n keys collide into one bucket, the search scans all n.\n\n**e)** **O(n log n) time, O(1) extra space**: buildHeap O(n) + (n - 1) deleteMax operations at O(log n) each; it sorts inside the array (in place).\n\n**f)** (i) **O(n)**: every element shifts one place to the right. (ii) **O(1)**: `push_front` / insert at begin() relinks two pointers.",
+   "rubric": [
+    "(2) a) matrix O(1); list O(deg(u)) (worst O(|V|)) with reasons",
+    "(2) b) O(n) with the sum-of-heights reason",
+    "(2) c) plain BST O(n^2) (chain, 0+1+...+(n-1)); AVL O(n log n) (height O(log n))",
+    "(2) d) average O(1), worst O(n) with the collision reason",
+    "(2) e) O(n log n) time (buildHeap O(n) + n deleteMax of O(log n)) and O(1) extra space",
+    "(2) f) vector O(n) (shift), list O(1) (relink)"
+   ]
+  },
+  {
+   "id": "mock1-q8",
+   "type": "knowledge",
+   "difficulty": 1,
+   "source": "original",
+   "tags": [
+    "short answer",
+    "trees",
+    "avl",
+    "paths",
+    "dp",
+    "hashing",
+    "sorting"
+   ],
+   "points": 15,
+   "prompt": "**Question 8 (short answers, 3 points each, 15 points)**\n\nAnswer each part in two or three sentences.\n\na) What is the balance condition (the defining property) of an AVL tree? What is the minimum number of nodes in an AVL tree of height 4? Show the recurrence you used.\n\nb) Why can Dijkstra's algorithm give a wrong answer when some edge costs are negative, even if there is no negative-cost cycle? Give a small example (at most 3 vertices) and say what Dijkstra outputs and what the correct answer is.\n\nc) What two properties must a problem have for dynamic programming to be useful? Briefly define each, and say what the table version of Fibonacci (textbook Figure 10.41) gains over the plain recursive version, in big-O terms.\n\nd) What load factor does the textbook allow before rehashing (i) a separate-chaining table and (ii) a probing table? What is **primary clustering**, and which collision-resolution method causes it?\n\ne) What does it mean for a sorting algorithm to be **stable**? Of insertion sort, mergesort, quicksort and heapsort, which are stable?",
+   "answer": "**a)** For **every** node, the heights of its left and right subtrees differ by **at most 1** (an empty subtree has height -1). Minimum nodes: S(h) = S(h-1) + S(h-2) + 1 (a root over minimal subtrees of heights h-1 and h-2), S(0) = 1, S(1) = 2, so S(2) = 4, S(3) = 7, **S(4) = 12**.\n\n**b)** Dijkstra declares a vertex known as soon as it has the smallest dv, assuming no later path can be cheaper, because extending a path can never decrease its cost. A negative edge breaks that assumption: a path through a vertex that is still unknown can later turn out cheaper. Example: S>X:1, S>Y:4, Y>X:-5. Dijkstra declares X known with dv 1 (pv S), and when Y (4) is processed X is already known and is not updated, so it outputs 1, but the true shortest path S, Y, X costs **-1**.\n\n**c)** **Optimal substructure**: an optimal solution is built from optimal solutions of smaller subproblems (so a recurrence exists). **Overlapping subproblems**: the recursion solves the same subproblems again and again, so storing each answer once in a table saves work. Fibonacci: the plain recursion recomputes F(N-2), F(N-3), ... many times and takes **exponential** time (it grows like F(N), about 1.6^N); filling a table (or keeping the last two values) from F(0), F(1) upward is **O(N)**.\n\n**d)** (i) Separate chaining: rehash when lambda > 1. (ii) Probing: keep lambda <= 0.5 (rehash when the table is more than half full). **Primary clustering**: with **linear probing**, occupied cells form long contiguous blocks; any key that hashes into a block must probe to its end and then makes the block longer, so insert and search times grow.\n\n**e)** **Stable**: elements with equal keys stay in their original relative order. **Insertion sort and mergesort** are stable (with the textbook's code: insertion sort moves only strictly greater elements, merge takes from the left half on ties); **quicksort and heapsort are not** (long-distance swaps).",
+   "rubric": [
+    "(2) a) every node: left and right subtree heights differ by at most 1",
+    "(1) a) S(h) = S(h-1) + S(h-2) + 1, S(0)=1, S(1)=2 giving S(4) = 12",
+    "(2) b) known vertices are never revisited, but a negative edge can later give a cheaper path through an unknown vertex",
+    "(1) b) a correct small example with Dijkstra's (wrong) output and the true cost",
+    "(2) c) optimal substructure and overlapping subproblems, each defined",
+    "(1) c) Fibonacci: exponential recursion vs O(N) table",
+    "(1) d) chaining lambda > 1, probing lambda > 0.5 (more than half full)",
+    "(2) d) primary clustering defined (growing contiguous blocks of occupied cells) and caused by linear probing",
+    "(1) e) stable = equal keys keep their relative order",
+    "(2) e) insertion sort and mergesort stable; quicksort and heapsort not"
+   ]
+  }
+ ]
+}

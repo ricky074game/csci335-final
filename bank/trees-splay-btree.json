@@ -1,0 +1,761 @@
+{
+  "topic": "trees",
+  "title": "Splay Trees, B-Trees, Sets & Maps (from Exam 1)",
+  "questions": [
+    {
+      "id": "splay_btree-001",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "hw4",
+      "tags": [
+        "amortized",
+        "splay",
+        "average-case",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Splay trees guarantee logarithmic **worst-case amortized** insertions, deletions, and searches. Explain what this means, and how it differs from logarithmic **average-case** insertions, deletions, and searches in a regular BST.",
+      "answer": "**Worst-case amortized O(log N) (splay tree).** For *every* sequence of M operations (starting from an empty tree), the **total** running time is O(M log N). Equivalently, the cost per operation, averaged over the sequence, is O(log N). No probability is involved and it holds for the worst possible sequence, so there are no bad input sequences. It does **not** mean every operation is O(log N): one splay operation can still take Θ(N) (e.g. finding the deepest node of a long chain), but the rotations that bring that node to the root roughly halve the depth of the nodes on the path, so that expensive operation is paid for by many cheap operations.\n\n**Average case O(log N) (regular BST).** This is an *expected* cost that assumes the input is random (e.g. keys inserted in random order, so the tree is typically of height O(log N)). It describes typical data and gives no guarantee for any particular input. If the input is adversarial, e.g. keys inserted in sorted order 1, 2, ..., N, the BST degenerates into a linked list, each operation costs Θ(N) and M operations cost Θ(M·N). A plain BST never repairs itself, so that bad sequence can be repeated forever.\n\n**Difference:** amortized worst case = a guarantee over *all* sequences (total O(M log N)), but individual operations may be slow; average case = a statement about *random/typical* inputs, with no protection against bad inputs and Θ(N) per operation (Θ(M·N) total) in the worst case.",
+      "rubric": [
+        "States that amortized cost means the total cost of ANY sequence of M operations is O(M log N), i.e. O(log N) per operation averaged over the sequence",
+        "States that this is a worst-case guarantee over sequences and involves no randomness/probability",
+        "States that an individual splay operation can still be expensive (Θ(N)) - the caveat",
+        "States that BST average-case O(log N) assumes random/typical input data",
+        "Gives a bad input for the BST (e.g. sorted insertions) that gives Θ(N) per operation / Θ(M·N) total",
+        "Clearly contrasts: guarantee for all sequences (amortized) vs expectation over random inputs (average)"
+      ]
+    },
+    {
+      "id": "splay_btree-002",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "exam-sample",
+      "tags": [
+        "splay",
+        "complexity",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "List the asymptotic complexity of inserting an element into a **splay tree** with N nodes in: (a) the average case, (b) the worst case (a single operation), (c) the worst-case amortized case.",
+      "answer": "(a) Average case: **O(log N)**.\n(b) Worst case (one operation): **O(N)** (e.g. inserting/finding at the bottom of a long chain-shaped tree; splay trees can get arbitrarily deep).\n(c) Worst-case amortized: **O(log N)** (any M consecutive operations starting from an empty tree cost O(M log N) in total).",
+      "rubric": [
+        "(a) O(log N) average",
+        "(b) O(N) worst case for a single operation (not O(log N))",
+        "(c) O(log N) worst-case amortized"
+      ]
+    },
+    {
+      "id": "splay_btree-003",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "amortized",
+        "definition",
+        "vector",
+        "exam1"
+      ],
+      "points": 5,
+      "prompt": "(a) Define **amortized running time** of a data structure's operations. (b) What is the caveat about individual operations? (c) Give one example from `std::vector` (not a tree) of an operation that is amortized O(1) but not worst-case O(1).",
+      "answer": "(a) If a sequence of M operations has total worst-case cost O(M · f(N)) **regardless of which sequence it is**, the amortized running time is O(f(N)) per operation.\n(b) Individual operations in the sequence can still be expensive (e.g. Θ(N)); only the total over the sequence is bounded.\n(c) `push_back`: one call that triggers reallocation copies/moves all N elements (Θ(N)), but M calls cost O(M) in total because the capacity grows geometrically (doubling), so push_back is amortized O(1).",
+      "rubric": [
+        "(a) Total cost of ANY sequence of M operations is O(M f(N)) so each is O(f(N)) amortized",
+        "(b) States that individual operations may be expensive",
+        "(c) Names push_back (or equivalent) with reallocation as the expensive case and amortized O(1)"
+      ]
+    },
+    {
+      "id": "splay_btree-004",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "bst",
+        "avl",
+        "splay",
+        "complexity",
+        "amortized",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "Copy and fill in the table (use tight Big-O in terms of N, the number of nodes; for the BST \"average\" means keys inserted in random order). Each cell is for `find`/`insert`/`remove`.\n\n| Structure | Worst case, one operation | Worst-case amortized | Average case |\n|---|---|---|---|\n| Plain BST | ? | ? | ? |\n| AVL tree | ? | ? | ? |\n| Splay tree | ? | ? | ? |",
+      "answer": "| Structure | Worst case, one operation | Worst-case amortized | Average case |\n|---|---|---|---|\n| Plain BST | O(N) | O(N) (M operations can cost Θ(M·N), e.g. sorted inserts) | O(log N) (random input only) |\n| AVL tree | O(log N) | O(log N) | O(log N) |\n| Splay tree | O(N) | O(log N) | O(log N) |\n\nReasoning: the AVL height is always O(log N), so every single operation is O(log N) (hence also amortized). The splay tree has no height bound (a chain is possible), so one operation can be Θ(N), but any M operations from an empty tree total O(M log N). A plain BST has neither guarantee; only its average over random input is logarithmic.",
+      "rubric": [
+        "BST: O(N) worst, O(N) amortized, O(log N) average",
+        "AVL: O(log N) in all three columns",
+        "Splay: O(N) worst single op, O(log N) amortized, O(log N) average",
+        "Gives a brief justification (AVL height bound; splay can be deep; BST degenerates)"
+      ]
+    },
+    {
+      "id": "splay_btree-005",
+      "type": "proof",
+      "difficulty": 3,
+      "source": "slides",
+      "tags": [
+        "splay",
+        "rotation",
+        "amortized",
+        "proof",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "A *simple* self-adjusting tree does the following after every access: rotate the accessed node with its parent, bottom-up, **single rotations only**, until it is the root.\n\nStart with an empty tree and insert 1, 2, 3, ..., N in this order, rotating each new node to the root. Each new key is larger than everything in the tree, so the result is a chain of left children: N is the root and 1 is the deepest node. Then access the keys 1, 2, 3, ..., N in order. (After the single rotations that follow each access, accessing 1 costs N, accessing 2 costs N, accessing 3 costs N−1, ..., accessing N costs 2, where the cost counts one unit per node on the access path.)\n\n(a) How much does building the tree cost in total? (b) Show that the total cost of accessing 1, 2, ..., N is Θ(N²). (c) What does this say about the amortized cost per operation, and why is it not good enough for a splay tree?",
+      "answer": "(a) Each insertion places the new key at the root (it is larger than everything, so it becomes the new root with the old tree as its left child): O(1) each, so **O(N)** in total. The result is a chain of left children (N at the root, 1 deepest).\n\n(b) Total = N (access 1) + (N + (N−1) + ... + 2) (accesses 2..N) = N + Σ_{i=2}^{N} i = N + N(N+1)/2 − 1 = N²/2 + 3N/2 − 1 ∈ **Θ(N²)**. (Check N = 5: 5 + 5 + 4 + 3 + 2 = 19 = 5 + 15 − 1.) After all these accesses the single rotations leave the tree back in its original shape, so the sequence can be repeated: M operations cost Θ(M·N).\n\n(c) The N accesses cost Θ(N²), i.e. Θ(N) per access amortized, not O(log N). Single rotations push other nodes on the path almost as deep as the accessed node used to be, so the tree is never improved. Real splaying (zig-zig/zig-zag) roughly halves the depth of the nodes on the path, which gives O(log N) amortized.",
+      "rubric": [
+        "(a) Insertion total is O(N) (each insert is O(1) because the new key goes to the root)",
+        "(b) Sums the access costs as N + Σ_{i=2}^{N} i (or equivalent) and gets N(N+1)/2 + N − 1",
+        "(b) Concludes Θ(N²), not just O(N²)",
+        "(c) States the amortized cost per access is Θ(N) (M·N for M operations)",
+        "(c) Explains why: the nodes on the path are not moved closer to the root / the tree reverts to its original shape so the bad sequence repeats"
+      ]
+    },
+    {
+      "id": "splay_btree-006",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "textbook-4.5",
+      "tags": [
+        "splay",
+        "amortized",
+        "argument",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "A search tree is allowed to take Θ(N) for a *single* operation in the worst case, but we want its amortized cost to be O(log N). Prove that such a tree must **move the accessed node (restructure the tree) on access** (at least when the accessed node is deep).",
+      "answer": "Suppose a search tree has some node x at depth Θ(N) (this is allowed, since a single operation may cost Θ(N)) and an access to x **does not change the tree**. Then the same access can be repeated M times, each costing Θ(N), so M operations cost Θ(M·N). That contradicts an amortized bound of O(M log N). Therefore after a deep node is accessed the tree must change so that the node (and ideally the other deep nodes on its path) become cheaper to reach. The splay tree does this by rotating the accessed node to the root; this restructuring also tends to balance the tree, which makes later accesses cheaper.",
+      "rubric": [
+        "Assumes a deep node (depth Θ(N)) exists / a single operation may cost Θ(N)",
+        "Shows that repeating an access to an unmoved node M times costs Θ(M·N)",
+        "Concludes this contradicts amortized O(log N), so the node must be moved on access",
+        "Mentions that the accessed node is moved toward the root (splaying)"
+      ]
+    },
+    {
+      "id": "splay_btree-007",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "splay",
+        "zig-zig",
+        "zig-zag",
+        "rotation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Let X be the node just accessed in a splay tree, P its parent and G its grandparent. For each case, say when it applies and what rotation(s) are performed: (a) zig, (b) zig-zag, (c) zig-zig. (d) What is the combined effect of the splaying steps on the depth of the nodes on the access path?",
+      "answer": "(a) **Zig:** P is the root. Perform one single rotation of X with P (X becomes the root). This is the last step.\n(b) **Zig-zag:** X is a right child and P is a left child (or X is a left child and P is a right child). Perform a **double rotation**, exactly like an AVL double rotation: X is rotated with P and then with G, so X takes G's place.\n(c) **Zig-zig:** X and P are both left children (or both right children). Rotate **G with P first** (the upper pair), and then P with X. This is *not* the same as two bottom-up single rotations (X with P, then X with G).\n(d) Splaying moves X to the root, and it roughly **halves the depth of most nodes on the access path** (some shallow nodes are pushed down by at most two levels). That is why a long access path leaves the tree much more balanced for the future.",
+      "rubric": [
+        "Zig: P is the root, single rotation, last step",
+        "Zig-zag: X and P are opposite-side children, double rotation (like AVL double)",
+        "Zig-zig: X and P are same-side children, rotate grandparent with parent first, then parent with X",
+        "States that the access path's depth is roughly halved and X ends at the root"
+      ]
+    },
+    {
+      "id": "splay_btree-008",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-4.5",
+      "tags": [
+        "splay",
+        "zig-zig",
+        "rotation",
+        "exam1"
+      ],
+      "points": 5,
+      "prompt": "Why does a splay tree use a special zig-zig step instead of simply rotating X with its parent and then with its grandparent (two ordinary single rotations)? What goes wrong with the simple version?",
+      "answer": "Two ordinary bottom-up single rotations bring X to the top, but they push the former parent/other nodes of the path just as deep as X used to be (the book: it pushes k3 \"almost as deep as k1 used to be\"), so the nodes on the access path are not really improved. There is a sequence of M operations (e.g. inserting 1..N and then accessing 1..N) taking Θ(M·N) time, i.e. Θ(N) amortized. The zig-zig step rotates the grandparent with the parent first, which roughly halves the depth of the nodes on the path and gives O(log N) amortized.",
+      "rubric": [
+        "States that simple single rotations leave other path nodes about as deep as before",
+        "States the consequence: a sequence needing Θ(N) amortized (Θ(M·N) for M operations)",
+        "States that zig-zig rotates the grandparent/parent pair first and halves the path depth"
+      ]
+    },
+    {
+      "id": "splay_btree-009",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "splay",
+        "amortized",
+        "true-false",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "True or False? Give a one-sentence justification for each.\n(a) A single `find` on a splay tree with N nodes always takes O(log N) time.\n(b) Any M consecutive operations on a splay tree that starts empty take O(M log N) total time.\n(c) A splay tree stores a height (or balance) value in each node.\n(d) If every single operation of a data structure is O(log N) in the worst case, then its worst-case amortized cost is also O(log N).\n(e) The O(log N) average-case cost of a plain BST holds even if the keys are inserted in sorted order.\n(f) After `find(x)` on a splay tree where x is present, x is at the root.",
+      "answer": "(a) **False.** The worst case of a single operation is Θ(N) (a splay tree can be a long chain); only the amortized cost is O(log N).\n(b) **True.** This is the worst-case amortized O(log N) guarantee.\n(c) **False.** Splay trees store no height/balance information (one of their advantages over AVL).\n(d) **True.** A bound on every operation implies the same bound on any total: M operations cost at most M·O(log N).\n(e) **False.** The average case assumes random input; sorted insertions give a chain and Θ(N) per operation.\n(f) **True.** Splaying moves the accessed node to the root.",
+      "rubric": [
+        "(a) False with reason: a single op can be Θ(N)",
+        "(b) True: worst-case amortized O(log N)",
+        "(c) False: no balance info stored",
+        "(d) True: M operations cost at most M times the per-op worst case",
+        "(e) False: average-case assumes random data, sorted input degenerates",
+        "(f) True: the accessed node is splayed to the root"
+      ]
+    },
+    {
+      "id": "splay_btree-010",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "splay",
+        "deletion",
+        "exam1"
+      ],
+      "points": 5,
+      "prompt": "Describe, step by step in words (no drawings), how a node x is deleted from a splay tree.",
+      "answer": "1. Access x (a find) so that splaying brings x to the root.\n2. Delete x: this leaves two subtrees, the left subtree T_L (keys < x) and the right subtree T_R (keys > x).\n3. Access the **largest element of T_L** (find the maximum by following right children) and splay it to the root of T_L. It now has no right child.\n4. Attach T_R as the right child of this new root of T_L.\n(If T_L is empty, T_R is simply the new tree.) Like all splay operations this costs O(log N) amortized.",
+      "rubric": [
+        "Splays x to the root first",
+        "Removes x, leaving left and right subtrees",
+        "Splays the maximum of the left subtree to its root (so it has no right child)",
+        "Attaches the right subtree as the right child"
+      ]
+    },
+    {
+      "id": "splay_btree-011",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "splay",
+        "amortized",
+        "analysis",
+        "exam1"
+      ],
+      "points": 9,
+      "prompt": "Starting from an empty splay tree, you insert the keys 1, 2, 3, ..., N in increasing order (each insert splays the new node to the root, so each insert costs O(1) and the tree ends up as a chain with N at the root and 1 as the deepest node). Then you call `find(1)` a total of M times in a row.\n(a) What is the cost of the first `find(1)`, and of each of the later ones? What is the total cost of the whole sequence of N + M operations? (b) A colleague says: \"The first find costs Θ(N), which is not O(log N), so splay trees are not amortized O(log N).\" Explain why this is wrong. (c) What would the total cost of the M finds be in a plain BST (no restructuring) in which the searched key is the deepest node of an N-node chain?",
+      "answer": "(a) The first `find(1)` walks the whole chain: Θ(N). After splaying, 1 is at the root, so each of the remaining M − 1 finds costs O(1). Total of the whole sequence: N·O(1) for the inserts + Θ(N) + (M − 1)·O(1) = **Θ(N + M)**.\n(b) Amortized cost is about the *total* of a sequence, not each operation. The total Θ(N + M) for N + M operations is far below the bound O((N + M)·log N), so there is no contradiction; the expensive find is paid for by the cheap inserts before it and the cheap finds after it (the book: \"we are always on schedule, even though there are occasionally bad operations\").\n(c) The tree never changes, so every one of the M finds costs Θ(N): total **Θ(M·N)**.",
+      "rubric": [
+        "(a) First find Θ(N), later finds O(1), total Θ(N + M)",
+        "(b) Explains amortized bounds apply to the total of the sequence; individual expensive operations are allowed",
+        "(b) Notes Θ(N + M) is within O((N + M) log N)",
+        "(c) Θ(M·N) for the non-restructuring BST"
+      ]
+    },
+    {
+      "id": "splay_btree-012",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-4.8",
+      "tags": [
+        "splay",
+        "set",
+        "red-black",
+        "implementation",
+        "exam1"
+      ],
+      "points": 7,
+      "prompt": "The C++ standard requires `std::set` and `std::map` to support `insert`, `erase` and `find` in logarithmic **worst-case** time, and `find` can be called on a `const` set. Give two reasons why a splay tree would be a poor choice to implement them. Which kind of tree do implementations typically use?",
+      "answer": "1. A splay tree only guarantees O(log N) **amortized**; a single operation can take Θ(N), which violates a worst-case logarithmic requirement.\n2. A splay tree's `find` **restructures the tree** (splays the node to the root), so it is not a read-only operation; this conflicts with `const` lookups/iterators (and with sharing a set among readers).\nImplementations typically use a balanced BST, **red-black trees** (slides: \"typically self-balancing BSTs, more specifically typically red-black trees\"), which give worst-case O(log N) per operation.",
+      "rubric": [
+        "Reason 1: splay only has amortized O(log N); a single op may be O(N), but the standard requires worst-case logarithmic",
+        "Reason 2: find modifies the tree so it cannot be a const/read-only operation",
+        "Names red-black (or another balanced BST such as AVL) as what is used"
+      ]
+    },
+    {
+      "id": "splay_btree-013",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "scenario",
+        "avl",
+        "splay",
+        "b-tree",
+        "vector",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "For each scenario choose the BEST data structure from {sorted `std::vector` with binary search, `std::list`, AVL tree, splay tree, B-tree, `std::set`} and justify your choice in 1-2 sentences.\n(a) A database index over 500 million records stored on a hard disk; each lookup must touch very few disk blocks.\n(b) An in-memory cache keyed by integer, where a small set of keys is accessed over and over (heavy temporal locality), and you want simple code and no per-node balance information.\n(c) A real-time controller where *every single* insert/find/delete must be O(log N) in the worst case; data is in memory.",
+      "answer": "(a) **B-tree** (B+ tree). The data is on disk, so the cost is the number of disk accesses; one node = one disk block, and with a very large branching factor M the height is about log_{M/2} N, i.e. a few disk accesses.\n(b) **Splay tree.** Recently accessed keys are moved to the root so repeated accesses are fast, it needs no height/balance information and is simpler to code than AVL, and the amortized cost is O(log N).\n(c) **AVL tree** (or any balanced BST with worst-case guarantees). It guarantees O(log N) for every single operation, whereas a splay tree only guarantees O(log N) amortized (a single operation can cost Θ(N)).",
+      "rubric": [
+        "(a) B-tree, justified by disk access cost / one node per block / small height",
+        "(b) Splay tree, justified by the recency property and/or no balance info and simplicity",
+        "(c) AVL tree, justified by worst-case O(log N) per operation (splay is only amortized)"
+      ]
+    },
+    {
+      "id": "splay_btree-014",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "scenario",
+        "vector",
+        "list",
+        "set",
+        "binary-search",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "Again choose the best structure from {sorted `std::vector` + binary search, `std::list`, AVL tree, splay tree, B-tree, `std::set`} and justify briefly.\n(a) 2 million fixed product IDs are loaded once at startup, never changed, and then looked up millions of times.\n(b) You need to store a changing collection of unique integers, and repeatedly ask \"what is the smallest stored value that is >= x?\" and iterate over all values in a range [a, b] in sorted order.\n(c) A queue-like sequence of tasks in which you repeatedly remove or insert an element *at a position you already hold an iterator to*, and you never search by value.",
+      "answer": "(a) **Sorted vector + binary search**: there are no insertions, so the O(N) insertion cost does not matter; binary search is O(log N), with excellent memory locality and no per-node overhead.\n(b) **std::set**: a balanced BST, insert/erase O(log N), `lower_bound(x)` gives the smallest value >= x in O(log N), and iterating from `lower_bound(a)` to `upper_bound(b)` visits the range in sorted order. (An AVL tree would also work but std::set is ready-made.)\n(c) **std::list**: insert/erase at a known iterator position are O(1) and do not invalidate other iterators; the O(N) search cost of a list is irrelevant because you never search.",
+      "rubric": [
+        "(a) Sorted vector with binary search, justified by static data / no insertions / O(log N) lookups",
+        "(b) std::set (or a balanced BST), justified by lower_bound/range iteration in O(log N) and sorted order",
+        "(c) std::list, justified by O(1) insert/erase at an iterator"
+      ]
+    },
+    {
+      "id": "splay_btree-015",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "b-tree",
+        "disk",
+        "motivation",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Why are B-trees used instead of AVL trees when the data set is too large to fit in main memory? Explain in terms of height, branching factor, and disk accesses.",
+      "answer": "When the data lives on disk, running time is dominated by the **number of disk accesses**, not instructions: a disk access is mechanical and costs about as much as millions of instructions (slides: ~4M instructions), so we are willing to do a lot of CPU work to save one access. An AVL tree is already close to the optimal binary height (≤ 1.44 log₂ N worst case, about log₂ N typically), and a binary tree can never be shallower than log₂ N, so searching 10 million records would take about 25 disk accesses. An **M-ary** tree has height about log_M N; with M in the hundreds the height is only 3-4. In a B-tree each node is sized to fill one disk block (M and L are chosen from the block size), so each level costs exactly one disk access, and the half-full rule keeps the tree balanced and shallow.",
+      "rubric": [
+        "States that disk accesses dominate running time / disk is far slower than CPU instructions",
+        "States that binary trees (even AVL) have height ≥ log2 N, i.e. too many disk accesses",
+        "States that an M-ary tree has height log_M N (much smaller)",
+        "States that each B-tree node is sized to one disk block so one node = one access"
+      ]
+    },
+    {
+      "id": "splay_btree-016",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "b-tree",
+        "definition",
+        "children",
+        "keys",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "A B-tree of **order M = 7** with leaf capacity **L = 10** (definition from the slides: data only at the leaves) is given. Answer:\n(a) the minimum and maximum number of children of a non-root internal node, and the number of keys such a node stores;\n(b) the minimum and maximum number of children of the root (when it is not a leaf);\n(c) the minimum and maximum number of data items in a leaf;\n(d) where the data items are stored, and what the keys in an internal node represent;\n(e) what is true about the depth of all leaves?",
+      "answer": "(a) Between ⌈7/2⌉ = **4** and **7** children; a node with c children stores c − 1 keys, i.e. between **3** and **6** keys.\n(b) Between **2** and **7** children (the root is either a leaf or has 2..M children).\n(c) Between ⌈10/2⌉ = **5** and **10** data items.\n(d) All data items are stored at the **leaves**; the internal nodes store up to M − 1 keys that guide the search, where key i is the smallest key in subtree i + 1.\n(e) **All leaves are at the same depth.**",
+      "rubric": [
+        "(a) 4 to 7 children, 3 to 6 keys",
+        "(b) 2 to 7 children for the root",
+        "(c) 5 to 10 items per leaf",
+        "(d) Data at the leaves only; key i = smallest key in subtree i+1",
+        "(e) All leaves at the same depth"
+      ]
+    },
+    {
+      "id": "splay_btree-017",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "b-tree",
+        "M",
+        "L",
+        "block-size",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "A database stores 2,000,000 records on disk using a B-tree (data at the leaves). A disk block is **4,096 bytes**, a key is **16 bytes**, a branch (block pointer) is **8 bytes**, and a data record is **100 bytes**. (a) Find the largest order M. (b) Find L. (c) What are the minimum numbers of items in a leaf and of children in a non-root internal node? (d) In the worst case, at which level are the leaves (count the root as level 1)? Show the reasoning.",
+      "answer": "(a) An internal node holds M − 1 keys and M branches: 16(M − 1) + 8M = **24M − 16** bytes. Need 24M − 16 ≤ 4096 ⇒ M ≤ 171.33 ⇒ **M = 171** (24·171 − 16 = 4,088 ≤ 4,096; M = 172 gives 4,112 > 4,096).\n(b) ⌊4096 / 100⌋ = **L = 40** records per block.\n(c) Leaves hold ⌈40/2⌉ = **20 to 40** records; non-root internal nodes have at least ⌈171/2⌉ = **86** children.\n(d) At most 2,000,000 / 20 = 100,000 leaves; at least 2,000,000 / 40 = 50,000 leaves. With minimum branching the number of nodes at level k is at least 2·86^(k−2): level 3 ≥ 172, level 4 ≥ 2·86² = 14,792, level 5 ≥ 2·86³ = 1,272,112 > 100,000 leaves, so leaves cannot be at level 5. With maximum branching, level 3 has at most 171² = 29,241 nodes < 50,000 leaves, so leaves cannot be at level 3 either. Hence the leaves are at **level 4** (about 4 disk accesses, fewer if the top levels are cached).",
+      "rubric": [
+        "Sets up 16(M-1) + 8M <= 4096 (i.e. 24M - 16)",
+        "M = 171 (floor, not ceiling)",
+        "L = floor(4096/100) = 40",
+        "Leaves hold 20 to 40 items; internal nodes have at least 86 children",
+        "Worst-case leaf level = 4 with a justification using the leaf count and minimum branching"
+      ]
+    },
+    {
+      "id": "splay_btree-018",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "b-tree",
+        "M",
+        "L",
+        "block-size",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "A B-tree stores N = 50,000,000 records. A disk block is **16,384 bytes**, a key is **64 bytes**, a branch is **4 bytes**, and a record is **512 bytes**. Compute: (a) M; (b) L; (c) the minimum and maximum number of records in a leaf; (d) the maximum possible number of leaves; (e) the level (root = level 1) at which the leaves must lie.",
+      "answer": "(a) 64(M − 1) + 4M = 68M − 64 ≤ 16,384 ⇒ M ≤ 241.9 ⇒ **M = 241** (68·241 − 64 = 16,324; M = 242 gives 16,392 > 16,384).\n(b) ⌊16384 / 512⌋ = **L = 32**.\n(c) **16 to 32** records per leaf.\n(d) At most N / 16 = **3,125,000** leaves (at least 50,000,000 / 32 = 1,562,500).\n(e) Minimum branching is ⌈241/2⌉ = 121. Minimum nodes per level: level 2 ≥ 2, level 3 ≥ 2·121 = 242, level 4 ≥ 2·121² = 29,282, level 5 ≥ 2·121³ = 3,543,122 > 3,125,000, so leaves cannot be at level 5. Level 3 holds at most 241² = 58,081 nodes < 1,562,500 leaves, so they cannot be at level 3. The leaves are at **level 4** (4 disk accesses worst case; the book's rule of thumb is about log_{M/2} N = log₁₂₁ 5·10⁷ ≈ 3.7).",
+      "rubric": [
+        "M = 241 with the inequality 68M - 64 <= 16384",
+        "L = 32",
+        "Leaf occupancy 16 to 32",
+        "Max leaves = N / 16 = 3,125,000",
+        "Level 4 for the leaves, justified with minimum branching 121"
+      ]
+    },
+    {
+      "id": "splay_btree-019",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "b-tree",
+        "M",
+        "L",
+        "depth",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "A B-tree stores N = 1,000,000,000 records on disk with block size **8,192 bytes**, key size **8 bytes**, branch size **8 bytes**, and record size **1,024 bytes**. (a) Find M and L. (b) What are the smallest and largest possible numbers of leaves? (c) Can the leaves be on level 4? On level 5? On level 6? (Root = level 1; a non-root internal node has at least ⌈M/2⌉ and at most M children, the root has at least 2.) What does this say about the number of disk accesses?",
+      "answer": "(a) 8(M − 1) + 8M = 16M − 8 ≤ 8192 ⇒ M ≤ 512.5 ⇒ **M = 512** (16·512 − 8 = 8,184). L = ⌊8192/1024⌋ = **8**.\n(b) Leaves hold 4 to 8 records: between 10⁹/8 = **125,000,000** and 10⁹/4 = **250,000,000** leaves.\n(c) Minimum nodes at level k: 2·256^(k−2) (⌈512/2⌉ = 256); maximum nodes at level k: 512^(k−1).\n- Level 4: max 512³ = 134,217,728 ≥ 125,000,000, and min 2·256² = 131,072 ≤ 250,000,000, so it is **possible** (a nearly full tree).\n- Level 5: min 2·256³ = 33,554,432 ≤ 250,000,000, and the maximum 512⁴ is huge, so it is **possible** (a sparser tree).\n- Level 3 (for completeness): max 512² = 262,144 < 125,000,000, so it is impossible.\n- Level 6: min 2·256⁴ = 8,589,934,592 > 250,000,000, so it is **impossible**.\nSo the leaves are at level 4 or 5: only **4 or 5 disk accesses** per search for a billion records (fewer with the top levels cached).",
+      "rubric": [
+        "M = 512 and L = 8",
+        "Leaf count range 125,000,000 to 250,000,000",
+        "Uses minimum branching 256 and maximum branching 512 per level to test feasibility",
+        "Level 4 and 5 possible, level 6 impossible",
+        "Concludes about 4-5 disk accesses"
+      ]
+    },
+    {
+      "id": "splay_btree-020",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "b-tree",
+        "insertion",
+        "height",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(a) Describe in words what happens when a record is inserted into a B-tree leaf that is already full (L items), whose parent already has M children, and whose parent is the root. (b) In what single situation does the height of a B-tree increase? (c) In what single situation does it decrease?",
+      "answer": "(a) The leaf now has L + 1 items, so it is **split** into two leaves (each with at least ⌈L/2⌉ items) and the parent gains a child. The parent then has M + 1 children, which is too many, so the parent is **split** into two nodes; since the split node is the root, a **new root** is created whose two children are the two halves. Splitting proceeds *upward* from the leaf as long as nodes overflow.\n(b) The height grows **only when the root is split** (a new root is created above the two halves). This is why the root is allowed to have as few as 2 children. All leaves stay at the same depth because every leaf's depth increases by one at once.\n(c) The height shrinks **only when deletions/merges leave the root with a single child**: the root is removed and its child becomes the new root.",
+      "rubric": [
+        "Leaf is split in two and the parent gains a child",
+        "Splitting continues upward recursively while nodes overflow; a root split creates a new root",
+        "Height increases only when the root splits",
+        "Height decreases only when the root is left with one child (merge propagated to the root)"
+      ]
+    },
+    {
+      "id": "splay_btree-021",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "b-tree",
+        "deletion",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "Describe in words how deletion works in a B-tree when removing an item makes a leaf have fewer than ⌈L/2⌉ items. What do you do if the neighbouring leaf has spare items? What if it does not? How can this affect the parent?",
+      "answer": "Remove the item from its leaf. If the leaf is now below its minimum, try to **adopt** an item from a neighbouring leaf that is above its minimum (the parent's keys are updated). If the neighbour is also at its minimum, **merge** the two leaves into one (the parent loses a child). If the parent now has fewer than ⌈M/2⌉ children it repeats the same adopt/merge strategy, and this can continue **upward** to the root. If the root ends up with a single child, the root is deleted and that child becomes the new root (the only way a B-tree loses height).",
+      "rubric": [
+        "Adopt from a neighbour that has spare items",
+        "Merge with the neighbour if it is at its minimum; the parent loses a child",
+        "Parent repeats adopt/merge recursively upward",
+        "Root with one child is removed (height decreases)"
+      ]
+    },
+    {
+      "id": "splay_btree-022",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "b-tree",
+        "complexity",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "For a B-tree of order M with N records, give: (a) the height; (b) the number of disk accesses for a search/insert/delete; (c) the CPU work done in one node when the keys are scanned linearly, and the resulting CPU cost per operation; (d) which cost dominates and why.",
+      "answer": "(a) Height O(log_{M/2} N) = O(log_M N) up to a constant factor (logarithmic in N).\n(b) O(log_M N) disk accesses (worst case about log_{M/2} N); a split or merge adds only a constant number of extra block writes per affected level, and these are rare.\n(c) O(M) per node with a linear scan (O(log M) with binary search), so O(M · log_M N) CPU per operation (O(log N) with binary search inside nodes).\n(d) The disk accesses dominate: one access costs millions of instructions, so the CPU work is almost free; halving the number of accesses halves the running time.",
+      "rubric": [
+        "Height O(log_M N) (logarithmic; base M/2 in the worst case)",
+        "Disk accesses O(log_M N)",
+        "CPU O(M) per node, O(M log_M N) per operation",
+        "Says disk accesses dominate because they are far slower than instructions"
+      ]
+    },
+    {
+      "id": "splay_btree-023",
+      "type": "proof",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "b-tree",
+        "proof",
+        "height",
+        "exam1"
+      ],
+      "points": 12,
+      "prompt": "Let T be a B-tree of order M and leaf capacity L (definition from the slides) that stores N data items and has its leaves at level ℓ ≥ 2 (root = level 1). Prove that T has at least 2·⌈M/2⌉^(ℓ−2) leaves, and deduce that ℓ ≤ 2 + log_{⌈M/2⌉}( N / (2⌈L/2⌉) ).",
+      "answer": "Let h = ⌈M/2⌉. **Claim:** for 2 ≤ k ≤ ℓ, level k has at least 2·h^(k−2) nodes.\n*Base (k = 2):* the root is not a leaf (ℓ ≥ 2), so it has at least 2 children: level 2 has ≥ 2 = 2·h⁰ nodes.\n*Step:* every node on levels 2..ℓ−1 is a non-root internal node and has at least h children, so level k+1 has at least h times as many nodes as level k: ≥ h · 2·h^(k−2) = 2·h^(k−1). ∎ (claim)\nLeaves are all at level ℓ, so the number of leaves n ≥ 2·h^(ℓ−2).\nEach leaf holds at least ⌈L/2⌉ items, so N ≥ n·⌈L/2⌉ ≥ 2·h^(ℓ−2)·⌈L/2⌉, giving h^(ℓ−2) ≤ N/(2⌈L/2⌉) and, taking log base h, **ℓ ≤ 2 + log_{⌈M/2⌉}( N / (2⌈L/2⌉) )**.\nExample (M = 228, L = 32, N = 10⁷): ℓ ≤ 2 + log₁₁₄(10⁷/32) = 2 + log₁₁₄(312,500) ≈ 2 + 2.67 = 4.67, so ℓ ≤ 4. This agrees with the book (leaves at level 4 in the worst case).",
+      "rubric": [
+        "Uses that the root has at least 2 children and every other internal node has at least ⌈M/2⌉ children",
+        "Proves by induction/counting that level k has ≥ 2·⌈M/2⌉^(k-2) nodes",
+        "Notes all leaves are at level ℓ so leaves ≥ 2⌈M/2⌉^(ℓ-2)",
+        "Uses ≥ ⌈L/2⌉ items per leaf to bound N from below by (number of leaves)·⌈L/2⌉",
+        "Derives ℓ ≤ 2 + log_{⌈M/2⌉}(N/(2⌈L/2⌉))"
+      ]
+    },
+    {
+      "id": "splay_btree-024",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-4.7",
+      "tags": [
+        "b-tree",
+        "avl",
+        "disk",
+        "comparison",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Assume each tree node visited costs one disk access. For N = 10,000,000 records: (a) roughly how many disk accesses can one search take in a worst-case AVL tree, using height ≤ 1.44 log₂(N + 2) − 1.328, and at least how many even in a perfectly balanced binary tree? (b) How many in the B-tree with M = 228, L = 32 from the slides? (c) Explain why the B-tree can have far fewer accesses even though it does *more* CPU work per node.",
+      "answer": "(a) log₂(10⁷) ≈ 23.25. Worst-case AVL height ≤ 1.44·log₂(10,000,002) − 1.328 ≈ 33.5 − 1.3 ≈ **32** (a path of about 33 nodes); even the best case needs a height of ⌊log₂ N⌋ = **23** (about 24 nodes). The book quotes about 25 accesses for a typical AVL tree.\n(b) The leaves are at level 4 in the worst case: about **4 disk accesses** (fewer if the top levels are cached).\n(c) A B-tree node is a whole disk block with up to 227 keys (M = 228) and a search among them costs O(M) CPU with a linear scan, but a disk access costs millions of instructions, so the extra CPU is negligible; the large branching factor reduces the height from log₂ N ≈ 24 to log_M N ≈ 3-4.",
+      "rubric": [
+        "(a) AVL: roughly 23-32 accesses (about 25 typical); mentions the bound 1.44 log2 N",
+        "(b) B-tree: 4 levels / about 4 accesses",
+        "(c) Disk access cost dominates CPU cost; larger branching factor means smaller height"
+      ]
+    },
+    {
+      "id": "splay_btree-025",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "set",
+        "insert",
+        "erase",
+        "lower_bound",
+        "upper_bound",
+        "trace",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "What does this program print? Explain what each `insert`/`erase` returns.\n\n```cpp\n#include <iostream>\n#include <set>\n\nint main() {\n    std::set<int> s{5, 3, 9};\n    auto r1 = s.insert(3);\n    auto r2 = s.insert(7);\n    std::cout << r1.second << ' ' << *r1.first << ' ' << r2.second << ' ' << *r2.first << '\\n';\n\n    std::size_t a = s.erase(4);\n    std::size_t b = s.erase(5);\n    std::cout << a << ' ' << b << ' ' << s.size() << '\\n';\n\n    auto lb = s.lower_bound(7);\n    auto ub = s.upper_bound(7);\n    std::cout << *lb << ' ' << *ub << '\\n';\n    for (auto it = s.begin(); it != s.end(); ++it) std::cout << *it << ' ';\n    std::cout << '\\n';\n}\n```",
+      "answer": "Output:\n```\n0 3 1 7\n0 1 3\n7 9\n3 7 9\n```\n- `s` starts as {3, 5, 9}. `insert(3)` returns `pair<iterator,bool>`: 3 is already present, so `.second` is `0` (false) and `.first` points at the **existing** 3. `insert(7)` succeeds: `.second` is `1`, `.first` points at 7; s = {3, 5, 7, 9}. Line 1: `0 3 1 7`.\n- `erase(4)` removes nothing and returns 0; `erase(5)` removes 5 and returns 1 (erase by key returns the number removed, 0 or 1 for a set); s = {3, 7, 9}, size 3. Line 2: `0 1 3`.\n- `lower_bound(7)` = first element **not less than** 7 = 7; `upper_bound(7)` = first element **greater than** 7 = 9. Line 3: `7 9`.\n- Iteration is in sorted order: `3 7 9`.",
+      "rubric": [
+        "Explains that insert returns pair<iterator,bool>; a duplicate gives false and an iterator to the existing element; line 1 = `0 3 1 7`",
+        "erase(key) returns the count removed (0 or 1); line 2 = `0 1 3`",
+        "lower_bound(7) is the first element >= 7 and upper_bound(7) the first > 7; line 3 = `7 9`",
+        "Iteration prints the elements in sorted order `3 7 9`"
+      ]
+    },
+    {
+      "id": "splay_btree-026",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-4.8",
+      "tags": [
+        "map",
+        "operator[]",
+        "insert",
+        "find",
+        "at",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "```cpp\nstd::map<std::string, int> stock;\nstock[\"apple\"] = 3;\nstock.insert({\"apple\", 10});\nstock.insert({\"pear\", 4});\nif (stock[\"kiwi\"] == 0) std::cout << \"no kiwi\\n\";\nstd::cout << stock.size() << ' ' << stock[\"apple\"] << ' ' << stock.count(\"fig\") << '\\n';\n```\n(a) What is printed? (b) What is the bug/surprise in the `if` line? (c) Rewrite the check so that it does not modify the map. (d) Why can't `operator[]` be used on a `const std::map&`, and what can you use instead?",
+      "answer": "(a) Prints\n```\nno kiwi\n3 3 0\n```\n`stock[\"apple\"] = 3` inserts apple with value 3. `insert({\"apple\", 10})` does **not** overwrite an existing key (it returns a pair with `.second == false`), so apple stays 3. pear is inserted. `stock[\"kiwi\"]` **inserts kiwi with the default value 0**, so the condition is true and the size is now 3 (apple, kiwi, pear). `stock[\"apple\"]` is 3 and `count(\"fig\")` is 0.\n(b) `operator[]` is not a pure lookup: when the key is absent it **inserts** the key with a default-constructed value (0 for int), so the \"test\" changed the map (its size grew) and it also cannot tell \"absent\" from \"present with value 0\".\n(c) `auto it = stock.find(\"kiwi\"); if (it == stock.end()) std::cout << \"no kiwi\\n\";` (or `stock.count(\"kiwi\") == 0`), which is O(log N) and does not insert.\n(d) `operator[]` may need to insert, so it is a non-const member and has no const version; on a const map use `find` (then `it->second`) or `at(key)`, which throws `std::out_of_range` if the key is absent.",
+      "rubric": [
+        "(a) Prints `no kiwi` then `3 3 0`",
+        "Explains that insert does not overwrite an existing key",
+        "(b) operator[] inserts a default value for a missing key (size changes)",
+        "(c) Uses find(...) == end() or count to test without inserting",
+        "(d) operator[] cannot be used on a const map because it may insert; use find or at"
+      ]
+    },
+    {
+      "id": "splay_btree-027",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "multiset",
+        "multimap",
+        "erase",
+        "count",
+        "exam1"
+      ],
+      "points": 7,
+      "prompt": "```cpp\nstd::multiset<int> a{4, 4, 7, 4};\nstd::multiset<int> b{4, 4, 7, 4};\nstd::size_t removed = a.erase(4);\nb.erase(b.find(4));\nstd::cout << removed << ' ' << a.size() << ' ' << b.size() << ' ' << b.count(4) << '\\n';\n```\n(a) What is printed? (b) Why does `multimap` have no `operator[]`? (c) What does `insert` of a duplicate do in a `set` versus a `multiset`?",
+      "answer": "(a) `a.erase(4)` removes **all** copies of 4 and returns 3, leaving {7}, so `a.size()` is 1. `b.erase(b.find(4))` removes only the single element the iterator points at, leaving {4, 4, 7}: `b.size()` is 3 and `b.count(4)` is 2. Prints `3 1 3 2`.\n(b) Because one key can have several values, `m[key]` would not know which value to return (slide: \"for obvious reasons\"). Use `find`, `equal_range`, or `insert`.\n(c) In a `set` the duplicate is **rejected** (insert returns `pair<iterator,bool>` with `.second == false`); in a `multiset` the insert **always succeeds** (it returns just an iterator to the new element).",
+      "rubric": [
+        "(a) Prints `3 1 3 2`, explaining that erase(key) removes all copies and erase(iterator) removes one",
+        "(b) Multimap allows many values per key so [] is ambiguous",
+        "(c) set rejects duplicates (bool false); multiset accepts them"
+      ]
+    },
+    {
+      "id": "splay_btree-028",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "set",
+        "map",
+        "complexity",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Give the complexity (in terms of N = number of elements) of each `std::set` / `std::map` operation: (a) `insert`, (b) `find`, (c) `erase(key)`, (d) `lower_bound`, (e) `begin()`, (f) `size()`, (g) iterating through the whole container with a range-based for loop, (h) `std::find(s.begin(), s.end(), x)` applied to a set, (i) `m[key]` on a map. Also name the underlying data structure and the kind of iterator.",
+      "answer": "(a) insert: **O(log N)**. (b) find: **O(log N)**. (c) erase(key): **O(log N)** (erase(iterator) is amortized O(1)). (d) lower_bound: **O(log N)**. (e) begin(): **O(1)**. (f) size(): **O(1)**. (g) full iteration: **O(N)** (in sorted order). (h) `std::find` on a set: **O(N)**, because it scans linearly with iterators and ignores the tree structure; use `s.find(x)` for O(log N). (i) `m[key]`: **O(log N)** (inserts a default value if absent).\nUnderlying structure: a **balanced binary search tree**, typically a **red-black tree**, so these are worst-case logarithmic. Iterators are **bidirectional** (in-order; no `it + n`).",
+      "rubric": [
+        "insert, find, erase(key), lower_bound, m[key] are O(log N)",
+        "begin() and size() are O(1)",
+        "Full iteration is O(N)",
+        "std::find on a set is O(N) (member find is O(log N))",
+        "Names balanced BST / red-black tree and bidirectional iterators"
+      ]
+    },
+    {
+      "id": "splay_btree-029",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "set",
+        "lower_bound",
+        "upper_bound",
+        "iterator",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "Write a function\n\n`bool largestAtMost(const std::set<int>& s, int x, int& out);`\n\nthat stores in `out` the **largest element of `s` that is less than or equal to `x`** and returns `true`, or returns `false` if there is no such element. It must run in O(log N) where N = `s.size()`. You may use only public `std::set` operations and iterators.",
+      "answer": "```cpp\nbool largestAtMost(const std::set<int>& s, int x, int& out) {\n    auto it = s.upper_bound(x);          // first element > x      O(log N)\n    if (it == s.begin())                 // every element is > x (or s is empty)\n        return false;\n    --it;                                // bidirectional iterator: step back to the last element <= x\n    out = *it;\n    return true;\n}\n```\n`upper_bound(x)` returns the first element strictly greater than x (or `end()`), so the element just before it, if any, is the largest element <= x. The call is O(log N) and `--it` is O(1) (amortized), so the function is **O(log N)**. A linear loop or `std::find` would be O(N).",
+      "rubric": [
+        "Uses upper_bound(x) (or lower_bound with an equality check) to locate the position in O(log N)",
+        "Handles the case where no element is <= x (it == begin() returns false)",
+        "Steps back one position with --it (bidirectional iterator) and assigns *it to out",
+        "States O(log N) and does not scan linearly"
+      ]
+    },
+    {
+      "id": "splay_btree-030",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "original",
+      "tags": [
+        "set",
+        "analysis",
+        "complexity",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "```cpp\nbool hasPair(const std::vector<int>& v, int target) {\n    std::set<int> seen;\n    for (auto it = v.begin(); it != v.end(); ++it) {\n        if (seen.find(target - *it) != seen.end())\n            return true;\n        seen.insert(*it);\n    }\n    return false;\n}\n```\n(a) What does the function compute? (b) What is its worst-case running time in terms of n = `v.size()`? Justify. (c) What is the running time of the obvious nested-loop solution, and what would it be if `seen` were a hash set (`unordered_set`)?",
+      "answer": "(a) It returns true iff there are two elements at different positions of `v` whose sum is `target` (before inserting the current element it checks whether an earlier element equals `target - *it`).\n(b) The loop runs n times. Each iteration does one `find` and one `insert` on a set of size at most n, each O(log n), plus O(1) work: n · O(log n) = **O(n log n)** (space O(n)).\n(c) Nested loops over all pairs: **O(n²)**. With an `unordered_set` the find/insert are O(1) on average, giving **O(n)** average (O(n²) worst case; hashing is not on Exam 1, but know the complexities).",
+      "rubric": [
+        "(a) Detects two elements (at different indices) summing to target",
+        "(b) n iterations times O(log n) set find/insert = O(n log n)",
+        "(c) Nested loops O(n²); hash set O(n) average"
+      ]
+    },
+    {
+      "id": "splay_btree-031",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-4.8",
+      "tags": [
+        "set",
+        "iterator",
+        "bidirectional",
+        "implementation",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "(a) Why can't you write `s.begin() + 2` for a `std::set<int> s`? How do you obtain the third smallest element, and what does that cost? (b) At a high level, how can a set's iterator find the *next* element in sorted order when the set is stored as a binary search tree? Name at least two of the implementation strategies from the textbook.",
+      "answer": "(a) Set iterators are **bidirectional** (`++` and `--`), not random access, so `+` and `[]` are not defined (the elements are tree nodes, not contiguous). Use `*std::next(s.begin(), 2)` (or `++` twice). `std::next` on a bidirectional iterator takes **linear time in the offset** (k steps for the k-th element, O(N) in general), not O(1) as it would for a vector.\n(b) The iterator points to the current tree node; the successor is either the **minimum of the node's right subtree** (go right once, then left as far as possible) or, if there is no right child, the **nearest ancestor whose left subtree contains the current node**. Strategies (book §4.8.3): the iterator keeps a **stack** of the path from the root; each node stores a **parent pointer**; each node keeps links to the next smaller/larger node; or a **threaded tree**, where null child links are reused as pointers to the predecessor/successor with Boolean flags (used in many STL implementations). (Storing an array of all items in the iterator does not work, because insert/erase must return iterators.)",
+      "rubric": [
+        "(a) Bidirectional iterators have no + or [] (not random access); use std::next / ++, which costs linear in the offset",
+        "(b) Successor = leftmost node of the right subtree, else the nearest ancestor reached from a left child",
+        "(b) Names at least two strategies: path stack, parent pointers, next/previous links, threaded tree"
+      ]
+    },
+    {
+      "id": "splay_btree-032",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "original",
+      "tags": [
+        "traversal",
+        "height",
+        "analysis",
+        "postorder",
+        "exam1"
+      ],
+      "points": 10,
+      "prompt": "```cpp\nstruct Node { int key; Node *left, *right; };\n\nint height(Node* t) { return t == nullptr ? -1 : 1 + std::max(height(t->left), height(t->right)); }\n\nbool isBalanced(Node* t) {                 // AVL balance condition at every node\n    if (t == nullptr) return true;\n    int d = height(t->left) - height(t->right);\n    if (d > 1 || d < -1) return false;\n    return isBalanced(t->left) && isBalanced(t->right);\n}\n```\n(a) What is the running time of `height` on a tree with N nodes? (b) What is the running time of `isBalanced` on a **perfect** binary tree with N nodes? Give the recurrence. (c) Describe how to make it O(N) with a single postorder traversal.",
+      "answer": "(a) `height` visits every node once with constant work per node (a postorder traversal): **Θ(N)**.\n(b) On a perfect tree each call of `isBalanced` computes two heights costing Θ(N) in total at the root (both subtrees are fully traversed), then recurses on both halves: T(N) = 2·T(N/2) + Θ(N), which solves to **Θ(N log N)** (equivalently: each node is visited by `height` once per ancestor, i.e. about log N times).\n(c) Make the recursive function return the height of the subtree **or a sentinel (e.g. −2) if the subtree is not balanced**: compute the heights of the left and right subtrees first (postorder), propagate the sentinel upward if either child reports unbalanced or if the heights differ by more than 1, and otherwise return 1 + max(hl, hr). Each node is processed once with O(1) extra work: **O(N)**.",
+      "rubric": [
+        "(a) height is Θ(N) (each node visited once, constant work)",
+        "(b) Recurrence T(N) = 2T(N/2) + Θ(N) and result Θ(N log N)",
+        "(c) Single postorder pass returning the height (or an error sentinel) so each node is visited once: O(N)"
+      ]
+    },
+    {
+      "id": "splay_btree-033",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-4.6",
+      "tags": [
+        "traversal",
+        "level-order",
+        "height",
+        "complexity",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "(a) What is the running time of an inorder traversal of a binary tree with N nodes, and why? (b) Which traversal order naturally computes the height of a tree, and why? (c) Which traversal prints the keys of a BST in sorted order? (d) What data structure does a level-order traversal use instead of recursion?",
+      "answer": "(a) **O(N)**: each node is visited exactly once and a constant amount of work (a nullptr test, two recursive calls, one output) is done at each node.\n(b) **Postorder**: the height of a node is 1 + max(height of left subtree, height of right subtree), so both subtrees must be processed before the node (height(nullptr) = −1, a leaf has height 0).\n(c) **Inorder** (left, node, right).\n(d) A **queue**: enqueue the root; repeatedly dequeue a node, process it, and enqueue its children, so all nodes at depth d are processed before depth d + 1.",
+      "rubric": [
+        "(a) O(N) with constant work per node",
+        "(b) Postorder, since the children's heights are needed first",
+        "(c) Inorder gives sorted order",
+        "(d) Queue for level-order"
+      ]
+    },
+    {
+      "id": "splay_btree-034",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "splay",
+        "avl",
+        "comparison",
+        "trade-offs",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Give two advantages and one disadvantage of a splay tree compared with an AVL tree.",
+      "answer": "Advantages (any two): (1) **no height/balance information** is stored in the nodes (saves space); (2) **simpler to program**, with fewer cases than AVL rotations and rebalancing; (3) **recently accessed items are near the root**, so repeated accesses to the same items are fast (locality); (4) amortized O(log N) like AVL.\nDisadvantage: the O(log N) bound is only **amortized**: a single operation can take Θ(N) (AVL guarantees O(log N) for every single operation); also, even a `find` modifies the tree (it splays), so it cannot be a read-only operation.",
+      "rubric": [
+        "Two correct advantages (e.g. no balance info, simpler code, locality of recent accesses)",
+        "Correct disadvantage: only amortized (a single op may be Θ(N)) or find restructures the tree"
+      ]
+    },
+    {
+      "id": "splay_btree-035",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-4.8",
+      "tags": [
+        "set",
+        "vector",
+        "list",
+        "search",
+        "complexity",
+        "exam1"
+      ],
+      "points": 5,
+      "prompt": "Why does the STL provide `set` and `map` in addition to `vector` and `list`? Give the complexity of finding a value in each of: an unsorted `vector`, a sorted `vector` (using binary search), a `list`, and a `set`.",
+      "answer": "`vector` and `list` are inefficient for searching, so the STL adds `set` and `map`, which guarantee logarithmic cost for insertion, deletion and searching (they are balanced BSTs, typically red-black trees).\nFinding a value: unsorted vector **O(N)** (linear scan); sorted vector with binary search **O(log N)** (but insertion into a sorted vector is O(N)); list **O(N)** (no random access, so not even binary search helps); set **O(log N)**.",
+      "rubric": [
+        "Says vector/list are inefficient to search; set/map give O(log N) insert/erase/find",
+        "Unsorted vector O(N), sorted vector with binary search O(log N), list O(N), set O(log N)"
+      ]
+    }
+  ]
+}

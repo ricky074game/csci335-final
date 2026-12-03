@@ -1,0 +1,394 @@
+{
+  "topic": "npc",
+  "title": "NP-completeness and vertex cover (9.7, Vertex Cover slides)",
+  "questions": [
+    {
+      "id": "npc-001",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "decision",
+        "optimization",
+        "vertex-cover",
+        "final"
+      ],
+      "points": 4,
+      "prompt": "What is the difference between a **decision problem** and an **optimization problem**? Give both versions of the vertex cover problem, and explain why NP-completeness theory is stated for decision problems.",
+      "answer": "A **decision problem** has a yes/no answer; an **optimization problem** asks for the best (smallest / largest / cheapest) solution.\n\n- Optimization (the slides' *minimum vertex cover problem*): given an undirected graph G = (V, E), **find a smallest** set of vertices that includes at least one endpoint of every edge.\n- Decision (textbook Exercise 9.54): given G and an integer K, **is there** a vertex cover V' with |V'| <= K?\n\nThe theory of P and NP (nondeterministic machines, 'yes' instances that can be checked) is defined for yes/no questions. Nothing is lost: the two versions are equally hard up to a polynomial factor. An optimal cover answers the decision question immediately (compare its size with K), and a decision solver finds the optimum size by trying K = 0, 1, 2, ..., |V| (at most |V| + 1 calls, or binary search). That is why the textbook states TSP with a bound K ('is there a tour of cost <= K?') and calls it NP-complete, while the slides speak of the optimization problems (vertex cover, TSP) as NP-hard.",
+      "rubric": [
+        "Correct definitions: decision = yes/no; optimization = find the best solution",
+        "Decision version of VC with the bound K (<= K vertices covering every edge)",
+        "Optimization version: find a minimum (smallest) vertex cover",
+        "Reason: NP is defined for yes/no problems; the versions are polynomially equivalent (try K = 0, 1, ... / an optimum answers the decision)"
+      ]
+    },
+    {
+      "id": "npc-002",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-9.7",
+      "tags": [
+        "P",
+        "NP",
+        "NP-complete",
+        "NP-hard",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "Define **P**, **NP**, **NP-complete** and **NP-hard**. How are they related? What would follow if somebody found an O(N^3) algorithm for the (decision) vertex cover problem? Would the halting problem become solvable?",
+      "answer": "- **P**: decision problems solvable by a deterministic algorithm in **polynomial time** (O(N^c) in the input size).\n- **NP** (*nondeterministic polynomial time*): decision problems that a nondeterministic machine (one that always guesses the right next step) solves in polynomial time; equivalently, **every 'yes' instance has a certificate that can be checked in polynomial time** (e.g. a Hamiltonian cycle is checked by walking it).\n- **NP-complete**: a problem that is **in NP** and to which **every problem in NP polynomially reduces**: the hardest problems in NP (SAT, Hamiltonian cycle, TSP with bound K, vertex cover with bound K, clique, knapsack, ...).\n- **NP-hard**: at least as hard as every problem in NP (every NP problem reduces to it), but it does **not** have to be in NP: optimization versions (minimum vertex cover, shortest TSP tour) and even undecidable problems (halting) are NP-hard.\n\nRelations: P is a subset of NP (a polynomial solver is its own check); NP-complete = NP intersected with NP-hard. Whether P = NP is **open** (experts believe P != NP; no exponential lower bound has been proved for any problem in NP).\n\n**O(N^3) vertex cover:** vertex cover (decision) is NP-complete, so every problem in NP reduces to it in polynomial time; composing the reduction with the O(N^3) algorithm solves every NP problem in polynomial time: **P = NP** (Hamiltonian cycle, TSP, SAT, ... all polynomial). The **halting problem** would still be unsolvable: it is **undecidable** (no algorithm at all, not just no fast one), and undecidable problems remain undecidable even with nondeterminism.",
+      "rubric": [
+        "P defined as polynomial-time solvable (decision problems)",
+        "NP defined via polynomial-time verification of yes-instances (or nondeterministic polynomial time)",
+        "NP-complete = in NP + every NP problem reduces to it",
+        "NP-hard = at least as hard, need not be in NP (example: optimization version or halting)",
+        "P subset of NP; P vs NP open",
+        "Poly VC algorithm => P = NP; halting stays undecidable"
+      ]
+    },
+    {
+      "id": "npc-003",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-9.7",
+      "tags": [
+        "NP",
+        "certificate",
+        "vertex-cover",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "Show that the decision version of vertex cover (\"given G = (V, E) and K, is there a vertex cover of size <= K?\") is in **NP**. Describe the certificate and the checking algorithm, and give the tight running time of the check (adjacency list or edge list).",
+      "answer": "Phrase as yes/no (done). For a **yes** instance the certificate is the set S itself (a list of at most K vertices).\n\n**Check:**\n1. If |S| > K, reject: O(|S|) = O(V).\n2. Make a boolean array `inS` of size |V| (all false): O(V); set `inS[v] = true` for each v in S: O(V).\n3. For every edge (u, v) (scan the edge list, or every adjacency list once): if neither `inS[u]` nor `inS[v]`, reject. O(1) per edge, O(E) total (with adjacency lists each edge is seen twice, still O(E)).\n4. Accept.\n\nTotal **O(V + E)**, polynomial in the input size, so the problem is in NP. (Membership in NP only requires that 'yes' answers can be **verified** quickly; we never have to find S. 'No' instances need no certificate.) Together with a reduction from a known NP-complete problem (e.g. clique, Exercise 9.54) this makes vertex cover NP-complete.",
+      "rubric": [
+        "Certificate = the proposed set S of vertices",
+        "Checks |S| <= K",
+        "Checks every edge has an endpoint in S using O(1) membership (boolean array / hash set)",
+        "Running time O(V + E) with justification (array init + one pass over edges)",
+        "States that polynomial-time verification of yes-instances is what NP requires"
+      ]
+    },
+    {
+      "id": "npc-004",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-9.7",
+      "tags": [
+        "reduction",
+        "NP-complete",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "A student wants to prove that a new problem X is NP-complete. They write: \"I showed X is in NP, and I gave a polynomial-time transformation that turns every instance of X into an instance of SAT with the same answer. SAT is NP-complete, so X is NP-complete.\" What is wrong? What should the proof do instead, and why does that direction work?",
+      "answer": "The reduction goes in the **wrong direction**. Transforming X into SAT (X <=p SAT) shows only that X is **no harder** than SAT, which is true of every problem in NP (Cook: everything in NP reduces to SAT), even easy ones like sorting-related decision problems. It says nothing about X being hard.\n\n**Correct recipe (textbook 9.7.3):** (1) show X is in NP; (2) take a problem K **known** to be NP-complete and give a polynomial-time transformation of **every instance of K into an instance of X** with the same yes/no answer (K <=p X).\n\n**Why it works:** every problem in NP reduces to K (K is NP-complete), and K reduces to X; composing two polynomial transformations is polynomial (closure of polynomials), so every problem in NP reduces to X, and X is NP-complete. Intuitively: if X had a fast algorithm, we could solve K fast (transform, then run X's algorithm), so X is **at least as hard as** K. Mnemonic: reduce **from** the known hard problem **to** the new one. (Example: Hamiltonian cycle -> TSP in the textbook.)",
+      "rubric": [
+        "Identifies the wrong direction: X -> SAT only shows X is no harder than SAT",
+        "Correct direction: known NP-complete problem -> X, in polynomial time, same answers",
+        "Also need X in NP",
+        "Justifies with transitivity / composition of polynomial reductions (or 'fast X would give fast K')"
+      ]
+    },
+    {
+      "id": "npc-005",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-9.7",
+      "tags": [
+        "reduction",
+        "hamiltonian-cycle",
+        "TSP",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "(Textbook 9.7.3) Assume the Hamiltonian cycle problem is NP-complete. TSP (decision version): given a complete graph with edge costs and an integer K, is there a simple cycle visiting all vertices with total cost <= K? Prove that TSP is NP-complete: give the transformation, show it preserves the answer, and give its running time.",
+      "answer": "**1. TSP is in NP.** Certificate: the tour (an ordering of the vertices). Check that each vertex appears exactly once and add up the |V| edge costs, compare with K: O(|V|), polynomial.\n\n**2. Reduce Hamiltonian cycle -> TSP.** Given an instance G = (V, E) of Hamiltonian cycle, build G' on the **same vertices**, **complete**: for every pair (v, w), cost 1 if (v, w) is an edge of G, cost 2 otherwise. Set **K = |V|**. (Textbook Fig 9.80.)\n\n**3. Same answer.** A tour in G' has exactly |V| edges, each of cost >= 1, so its cost is >= |V|, with equality iff **every** edge has cost 1, i.e. every edge of the tour is an edge of G. So: G has a Hamiltonian cycle => that cycle is a tour of G' of cost |V| <= K; conversely a tour of cost <= |V| uses only cost-1 edges, which form a Hamiltonian cycle of G.\n\n**4. Polynomial.** G' has |V|(|V|-1)/2 edges; each cost is decided by one adjacency check (O(1) with an adjacency matrix, or build a matrix from the lists first in O(V^2 + E)): **O(|V|^2)** total.\n\nSince Hamiltonian cycle is NP-complete and reduces to TSP, and TSP is in NP, **TSP is NP-complete**.",
+      "rubric": [
+        "TSP in NP: tour as certificate, polynomial check",
+        "Construction: same vertices, complete graph, weight 1 for edges of G, 2 otherwise, K = |V|",
+        "Both directions of correctness (Ham cycle <=> tour of cost |V|)",
+        "Transformation time O(V^2) (polynomial)",
+        "Conclusion uses the correct direction (Ham cycle -> TSP)"
+      ]
+    },
+    {
+      "id": "npc-006",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "textbook-9.7",
+      "tags": [
+        "undecidable",
+        "halting-problem",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "(Textbook 9.7.1) What is an **undecidable** problem? Explain, using the textbook's LOOP program, why the halting problem (\"detect all infinite loops\") is undecidable. Is the halting problem in NP?",
+      "answer": "An **undecidable** problem is one that **no algorithm can solve** for every input (not merely a slow one: impossible).\n\n**Halting problem / LOOP argument (proof by contradiction):** suppose a program could decide whether any program P halts on any input. Build **LOOP(P)**: use the checker on 'P run on itself'. If P(P) **loops**, LOOP prints YES and **halts**; if P(P) **terminates**, LOOP **goes into an infinite loop**.\nNow run **LOOP(LOOP)**:\n- If LOOP(LOOP) terminates, then (by its definition with P = LOOP) it must go into an infinite loop. Contradiction.\n- If LOOP(LOOP) loops forever, then by definition it must terminate (print YES). Contradiction.\nBoth cases are impossible ('This sentence is a lie'), so LOOP cannot exist, so the loop checker cannot exist: the problem is undecidable ('recursively undecidable': the program would have to check itself).\n\n**Not in NP:** problems in NP are decidable (a nondeterministic polynomial-time machine solves them, and it can be simulated deterministically in exponential time); undecidable problems stay undecidable even with nondeterminism. (It is NP-hard, though.)",
+      "rubric": [
+        "Definition: no algorithm solves it for all inputs",
+        "Constructs LOOP: halts if P(P) loops, loops if P(P) halts",
+        "Derives the contradiction for LOOP(LOOP) in both cases",
+        "Not in NP: undecidable even with nondeterminism"
+      ]
+    },
+    {
+      "id": "npc-007",
+      "type": "knowledge",
+      "difficulty": 3,
+      "source": "textbook-9.7",
+      "tags": [
+        "NP",
+        "certificate",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "For each problem, say whether it is **known to be in NP** and justify in one or two sentences (name the certificate and how to check it, or why there is no known short proof):\n\na) Given G and K, does G have a vertex cover with at most K vertices?\nb) Given G, does G have **no** Hamiltonian cycle?\nc) Given a weighted graph, vertices s, t and a number K, is there a path from s to t of weight <= K (non-negative weights)?\nd) Given a C++ program, does it halt on every input?\ne) Given G and K, is there a simple path with more than K edges?",
+      "answer": "a) **Yes.** Certificate: the set S; check |S| <= K and every edge has an endpoint in S, O(V + E). (It is NP-complete.)\n\nb) **Not known.** To prove a graph has *no* Hamiltonian cycle there is no known short certificate; it seems we must enumerate and reject every cycle (textbook 9.7.2: the non-Hamiltonian cycle problem is not known to be in NP).\n\nc) **Yes, and even in P.** Dijkstra answers it in O(E log V); every problem in P is in NP (the solution provides the check; or the path itself is a certificate checked in O(V)).\n\nd) **No.** This is (a version of) the halting problem: undecidable, so not in NP (NP problems are decidable).\n\ne) **Yes.** Certificate: the path; check the vertices are distinct, consecutive vertices are adjacent and there are > K edges: O(V) with an adjacency matrix (O(V + E) with lists). (Longest simple path is NP-complete.)",
+      "rubric": [
+        "a) yes with set certificate and O(V+E) check",
+        "b) not known in NP: no short proof that no cycle exists",
+        "c) yes (in P, P subset of NP)",
+        "d) no: undecidable",
+        "e) yes: the path is checkable in polynomial time"
+      ]
+    },
+    {
+      "id": "npc-008",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "vertex-cover",
+        "minimum",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "Find a **minimum vertex cover** of the graph below and **prove** that no smaller vertex cover exists.\n\n```\n   A ---- B ---- D ---- F\n    \\    /       |      |\n     \\  /        |      |\n      C -------- E ---- G\n```\nEdges: A-B, A-C, B-C, B-D, C-E, D-E, D-F, E-G, F-G (9 edges, 7 vertices).",
+      "answer": "**Answer: size 4**, e.g. **{A, B, E, F}** (other minimum covers: {A, C, D, G}, {B, C, D, G}, {B, C, E, F}).\n\nCheck {A, B, E, F}: A-B (A), A-C (A), B-C (B), B-D (B), C-E (E), D-E (E), D-F (F), E-G (E), F-G (F). Every edge covered.\n\n**Lower bound (no cover of size 3):**\n- A, B, C form a **triangle**: one vertex leaves the opposite edge uncovered, so any cover contains **at least 2 of {A, B, C}**.\n- D-E, E-G, G-F, F-D form a **4-cycle** D-E-G-F-D: one vertex covers only its 2 cycle edges, leaving the opposite 2 uncovered, so any cover contains **at least 2 of {D, E, F, G}**.\n- These vertex sets are disjoint, so every cover has at least 2 + 2 = **4** vertices. A cover of size 4 exists, so 4 is the minimum.\n\n(Verified by brute force over all 2^7 subsets.)",
+      "rubric": [
+        "Gives a valid cover of size 4 (checks every edge)",
+        "Lower-bound argument: triangle ABC needs 2",
+        "Lower-bound argument: 4-cycle D-E-G-F needs 2 (or another valid argument such as disjoint edges + triangle)",
+        "Concludes minimum = 4 (bound matches the cover)"
+      ]
+    },
+    {
+      "id": "npc-009",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "vertex-cover",
+        "2-approximation",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "Run the **2-approximation** algorithm for vertex cover from the slides (pick an edge, add **both** endpoints to the cover, remove all edges touching them; repeat until no edges remain) on the graph below. Consider the edges in this order:\n\n**D-E, A-C, F-G, B-D, A-B, B-C, C-E, D-F, E-G**\n\n```\n   A ---- B ---- D ---- F\n    \\    /       |      |\n     \\  /        |      |\n      C -------- E ---- G\n```\nEdges: A-B, A-C, B-C, B-D, C-E, D-E, D-F, E-G, F-G (9 edges, 7 vertices).\n\nShow the cover after each picked edge, give the final cover and its size, and compare with the guarantee (the minimum cover of this graph has size 4).",
+      "answer": "An edge is still in the graph iff **neither** endpoint is in the cover yet.\n\n| Edge considered | Still in graph? | Action | Cover |\n|---|---|---|---|\n| D-E | yes | pick: add D, E (removes B-D, C-E, D-E, D-F, E-G) | {D, E} |\n| A-C | yes | pick: add A, C (removes A-B, A-C, B-C) | {A, C, D, E} |\n| F-G | yes | pick: add F, G | {A, C, D, E, F, G} |\n| B-D, A-B, B-C, C-E, D-F, E-G | no (already covered) | skip | |\n\n**Final cover {A, C, D, E, F, G}, size 6.** The picked edges D-E, A-C, F-G share no vertices (a matching of size 3), so OPT >= 3, and the algorithm returns 2 x 3 = 6 <= 2 x OPT = 8. It is a valid cover but not minimum (OPT = 4, e.g. {A, B, E, F}); note B was never needed. (With the edges in alphabetical order the algorithm picks A-B, C-E, D-F and also returns 6 vertices.)",
+      "rubric": [
+        "Correctly skips edges already covered",
+        "Picks D-E, A-C, F-G in that order",
+        "Final cover {A, C, D, E, F, G}, size 6",
+        "Compares with the guarantee: 6 <= 2 x 4 (and/or notes the picked edges form a matching)"
+      ]
+    },
+    {
+      "id": "npc-010",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "vertex-cover",
+        "greedy",
+        "heuristic",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "Run the **greedy \"most uncovered edges\" heuristic** from the slides on the graph below: repeatedly add the vertex with the most (remaining) edges to the cover, then remove it and all its edges. **Break ties alphabetically** (smallest letter). Show the remaining degrees before each pick, the vertex picked and the final cover. Is the result optimal here? Is the heuristic optimal in general?\n\n```\n   A ---- B ---- D ---- F\n    \\    /       |      |\n     \\  /        |      |\n      C -------- E ---- G\n```\nEdges: A-B, A-C, B-C, B-D, C-E, D-E, D-F, E-G, F-G (9 edges, 7 vertices).",
+      "answer": "| Step | Remaining degrees | Pick | Edges removed |\n|---|---|---|---|\n| 1 | A2 B3 C3 D3 E3 F2 G2 | **B** (3; tie with C, D, E) | A-B, B-C, B-D |\n| 2 | A1 C2 D2 E3 F2 G2 | **E** (3) | C-E, D-E, E-G |\n| 3 | A1 C1 D1 F2 G1 | **F** (2) | D-F, F-G |\n| 4 | A1 C1 | **A** (1; tie with C) | A-C |\n\nNo edges remain. **Cover {B, E, F, A}, size 4.** This is optimal for this graph (triangle A-B-C needs 2, 4-cycle D-E-G-F needs 2, so OPT = 4); here every tie-break gives 4.\n\n**Not optimal in general:** it is only a heuristic. Example: the 'spider' X-A, X-B, X-C, A-D, B-E, C-F: greedy takes X (degree 3) and then needs A or D, B or E, C or F: 4 vertices, but {A, B, C} (3) is a cover. It is not even a 2-approximation (with adversarial tie-breaking it can return more than twice the optimum).",
+      "rubric": [
+        "Correct degree bookkeeping after each removal",
+        "Picks B, E, F, A in that order (with the alphabetical tie rule)",
+        "Final cover of size 4, states it is optimal here with a reason",
+        "States the heuristic is not optimal in general (counterexample or 'heuristic, no guarantee')"
+      ]
+    },
+    {
+      "id": "npc-011",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "vertex-cover",
+        "greedy",
+        "trees",
+        "counterexample",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "Show that the greedy \"most uncovered edges\" heuristic does **not** always find a minimum vertex cover by running it on the tree below (no ties occur at the first step). Then give a rule that does find a minimum vertex cover on any tree, and apply it.\n\n```\n        D       E       F\n        |       |       |\n        A       B       C\n         \\      |      /\n          \\     |     /\n             X\n```\nEdges: X-A, X-B, X-C, A-D, B-E, C-F.",
+      "answer": "**Greedy:** degrees X3, A2, B2, C2, D1, E1, F1. X has the unique maximum, so greedy takes **X** and removes X-A, X-B, X-C. The remaining edges A-D, B-E, C-F are disjoint, so each needs its own vertex: greedy takes 3 more (e.g. A, B, C). **Greedy cover: 4 vertices.**\n\n**Optimal: {A, B, C}, size 3** (X-A, A-D covered by A; X-B, B-E by B; X-C, C-F by C). The edges A-D, B-E, C-F are disjoint, so any cover needs >= 3: OPT = 3 < 4. Taking the highest-degree vertex looked best locally but was a wasted pick.\n\n**Tree rule (leaf rule):** a leaf's only edge must be covered, by the leaf or by its parent; the parent covers that edge **and** more, so taking the parent is never worse. Repeatedly: take the parent of some leaf, delete the parent, the leaf and their edges. Here leaves D, E, F force A, B, C; afterward no edges remain: {A, B, C}, optimal. O(V) with a post-order traversal. (Equivalently a DP: in[v] = 1 + sum min(in[c], out[c]), out[v] = sum in[c]; for X: in = 4, out = 3.)",
+      "rubric": [
+        "Greedy picks X first (degree 3) and ends with 4 vertices",
+        "Gives a cover of size 3 ({A, B, C}) and argues it is minimum",
+        "States the leaf-parent rule (or the tree DP) with the reason it is safe",
+        "Applies it to get {A, B, C}"
+      ]
+    },
+    {
+      "id": "npc-012",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "vertex-cover",
+        "2-approximation",
+        "matching",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "(Slides) The 2-approximation algorithm for vertex cover: pick any remaining edge, add both of its endpoints to the cover, remove those two vertices and all edges touching them; repeat until no edges remain. **Prove** that (a) the result is a vertex cover and (b) its size is at most twice the size of a minimum vertex cover. (c) Show the factor 2 can actually happen.",
+      "answer": "Let M be the set of edges the algorithm picks; the output C has |C| = 2|M|.\n\n**(a) Valid cover.** The algorithm stops only when no edges remain, and an edge is removed only when one of its endpoints is added to C. So every edge has an endpoint in C.\n\n**(b) |C| <= 2 OPT.** When edge (u, v) is picked, all edges touching u or v are removed, so no edge picked later shares an endpoint with (u, v): the edges of M are **pairwise vertex-disjoint** (M is a matching). Let C* be a minimum vertex cover. C* must cover every edge of M, so it contains at least one endpoint of each; since the edges of M share no endpoints, these are |M| **different** vertices: |C*| >= |M|. Therefore |C| = 2|M| <= 2|C*|.\n\n**(c) Tight.** A single edge u-v: the algorithm returns {u, v} (2) but {u} is a cover (1). Or a star with center A: picking A-B gives {A, B} while OPT = {A}. Ratio exactly 2.",
+      "rubric": [
+        "(a) argues every edge is covered when the loop ends",
+        "(b) picked edges are pairwise disjoint (matching), with the reason (endpoints' edges removed)",
+        "(b) any cover (in particular the optimal) needs a distinct vertex per picked edge: OPT >= |M|",
+        "(b) concludes |C| = 2|M| <= 2 OPT",
+        "(c) example where the ratio is exactly 2"
+      ]
+    },
+    {
+      "id": "npc-013",
+      "type": "proof",
+      "difficulty": 3,
+      "source": "slides",
+      "tags": [
+        "vertex-cover",
+        "greedy",
+        "heuristic",
+        "counterexample",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "(Slides: \"How can we prove that the greedy heuristic algorithm we looked at previously is not a 2-approximation?\") The greedy heuristic repeatedly takes a vertex with the most remaining edges (ties: any tied vertex may be chosen). Explain what must be shown, and describe a family of graphs on which greedy returns **more than twice** the minimum.",
+      "answer": "A c-approximation must satisfy |greedy| <= c x OPT on **every** graph (and for every allowed tie choice). To disprove 'greedy is a 2-approximation' it suffices to give **one graph** where greedy (following its rule) returns more than 2 x OPT. (Showing it is merely not optimal, e.g. the spider 4 vs 3, is not enough.)\n\n**Construction.** Left side L = {l1, ..., lk}. For each i = 1, 2, ..., k, split L into floor(k/i) disjoint blocks of i vertices (leftover vertices are unused) and add one new right vertex adjacent to every vertex of a block (degree i). Every edge has an endpoint in L, so **OPT <= k**.\n\n**Greedy's run:** a left vertex lies in at most one block per group, so after the groups k, k-1, ..., i+1 have been removed, each left vertex has at most i remaining edges (one per remaining group), while each right vertex of group i still has exactly i. So a group-i right vertex always has the maximum degree (tied at worst), and greedy may take it; removing it lowers only its own block's degrees, so the other group-i vertices stay maximal. Greedy takes **all right vertices**: floor(k/1) + floor(k/2) + ... + floor(k/k).\n\n**Numbers:** k = 6: OPT = 6 (the six degree-1 right vertices of group 1 force one vertex per pendant edge), greedy = 6 + 3 + 2 + 1 + 1 + 1 = **14 > 12 = 2 x OPT**. Without group 1 and k = 20 there are not even ties (each left vertex has strictly fewer edges than the current group): greedy takes 46 > 2 x 20 vertices. In general the ratio grows like ln k (a harmonic sum), so **no constant** c works: greedy is a heuristic, not an approximation algorithm.",
+      "rubric": [
+        "States that one counterexample with greedy > 2 x OPT suffices (not just non-optimality)",
+        "Describes the block construction (or another valid counterexample family)",
+        "Argues greedy may/must pick the right-side vertices (degree comparison, ties allowed by the slides)",
+        "Gives concrete numbers exceeding 2 x OPT (e.g. 14 vs 6) and/or the ln k growth"
+      ]
+    },
+    {
+      "id": "npc-014",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "vertex-cover",
+        "complexity",
+        "brute-force",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "Give tight running times (in terms of V and E, adjacency lists) with justification for: (a) brute-force minimum vertex cover (try every subset); (b) the 2-approximation implemented with one pass over the edge list and a boolean array; (c) the greedy \"most uncovered edges\" heuristic implemented with a degree array, scanning all vertices for the maximum in each round; (d) the greedy heuristic with a max-heap.",
+      "answer": "**(a) Brute force: O(2^V (V + E)).** There are 2^V subsets; checking one: fill a boolean array O(V), scan every edge O(E). Keep the smallest valid one. For a graph without isolated vertices E >= V/2, so this is O(2^V E). Exponential: hopeless beyond ~30-40 vertices. (Trying sizes k = 0, 1, 2, ... in order stops earlier but is still exponential in the worst case.)\n\n**(b) 2-approximation: O(V + E).** Initialize `inCover` (O(V)); for each edge, two O(1) lookups and possibly two O(1) insertions: O(E).\n\n**(c) Greedy with a scan: O(V^2 + E).** Each round: find the maximum remaining degree by scanning all V vertices, O(V); remove the chosen vertex and decrement each un-removed neighbor's degree, O(deg). At most V rounds (each removes a vertex): O(V^2) for the scans; the decrements total O(E) because each edge is removed once. Sum: O(V^2 + E) = O(V^2) (E <= V^2).\n\n**(d) Greedy with a max-heap (lazy updates, like Dijkstra with a heap):** push (degree, v) for all vertices, O(V); when a degree drops, push the new entry (stale entries are skipped when popped). At most V + 2E pushes and pops at O(log(V + E)) = O(log V) each: **O((V + E) log V)**, better for sparse graphs.",
+      "rubric": [
+        "(a) 2^V subsets x O(V+E) check, with justification",
+        "(b) O(V+E): one pass, O(1) per edge",
+        "(c) O(V^2 + E): V rounds x O(V) scan + total O(E) decrements",
+        "(d) O((V+E) log V) with lazy heap updates (or equivalent bucket argument)"
+      ]
+    },
+    {
+      "id": "npc-015",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "vertex-cover",
+        "2-approximation",
+        "coding",
+        "final"
+      ],
+      "points": 10,
+      "prompt": "Implement the 2-approximation algorithm for vertex cover. Vertices are numbered 0..n-1; `edges` lists each undirected edge once. Process the edges in the given order: if an edge is not yet covered, add **both** endpoints to the cover. Return the cover. State the running time.\n\n```cpp\nvector<int> approxVertexCover( int n, const vector<pair<int,int>> & edges )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\n#include <utility>\nusing namespace std;\n\n// 2-approximation for vertex cover: take an uncovered edge, add BOTH endpoints.\n// Vertices are 0..n-1; edges is the list of undirected edges.\nvector<int> approxVertexCover( int n, const vector<pair<int,int>> & edges )\n{\n    vector<bool> inCover( n, false );\n    vector<int> cover;\n    for( const auto & e : edges )\n    {\n        int u = e.first, v = e.second;\n        if( !inCover[ u ] && !inCover[ v ] )          // edge not covered yet: \"pick\" it\n        {\n            inCover[ u ] = inCover[ v ] = true;        // take both endpoints; every edge touching\n            cover.push_back( u );                      // u or v is now covered (\"removed\")\n            cover.push_back( v );\n        }\n    }\n    return cover;\n}\n```\n\nAdding u and v to the cover 'removes' every edge touching them: such edges are skipped later because one endpoint is already in the cover.\n\n**Running time O(V + E):** `vector<bool> inCover(n)` is O(V); the loop visits each edge once with O(1) work (two array lookups, possibly two assignments and two amortized O(1) `push_back`s). Space O(V). The result has at most 2 x OPT vertices because the picked edges form a matching.",
+      "rubric": [
+        "Uses O(1) membership (vector<bool> / array) for 'in cover'",
+        "Edge picked only if neither endpoint is covered",
+        "Adds both endpoints",
+        "Returns the cover; compiles (correct types, pair access)",
+        "O(V + E) with justification"
+      ]
+    },
+    {
+      "id": "npc-016",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "slides",
+      "tags": [
+        "vertex-cover",
+        "greedy",
+        "heuristic",
+        "coding",
+        "final"
+      ],
+      "points": 12,
+      "prompt": "Implement the greedy \"most uncovered edges\" vertex cover heuristic (the project's algorithm): repeatedly add a vertex with the most remaining edges to the cover, then remove it and all its edges. `adj` is an undirected adjacency list (each edge appears in both lists; no self-loops or duplicate edges). Break ties by the lowest vertex number. Return the cover in the order the vertices were chosen, and give the tight running time.\n\n```cpp\nvector<int> greedyVertexCover( const vector<vector<int>> & adj )\n{\n    // write code here\n}\n```",
+      "answer": "```cpp\n#include <vector>\nusing namespace std;\n\n// Greedy \"most uncovered edges\" heuristic. adj is an undirected adjacency list\n// (each edge appears in both lists, no self-loops or duplicate edges). Ties -> lowest index.\nvector<int> greedyVertexCover( const vector<vector<int>> & adj )\n{\n    int n = adj.size( );\n    vector<int> deg( n );                 // number of still-uncovered edges at each vertex\n    int edgesLeft = 0;\n    for( int v = 0; v < n; ++v )\n    {\n        deg[ v ] = adj[ v ].size( );\n        edgesLeft += deg[ v ];\n    }\n    edgesLeft /= 2;                       // every edge was counted twice\n    vector<bool> removed( n, false );\n    vector<int> cover;\n    while( edgesLeft > 0 )\n    {\n        int best = -1;                    // find the vertex with the most uncovered edges: O(V)\n        for( int v = 0; v < n; ++v )\n            if( !removed[ v ] && ( best == -1 || deg[ v ] > deg[ best ] ) )\n                best = v;\n        cover.push_back( best );\n        removed[ best ] = true;           // remove it and all its edges from the graph\n        for( int u : adj[ best ] )\n            if( !removed[ u ] )\n            {\n                --deg[ u ];\n                --edgesLeft;\n            }\n        deg[ best ] = 0;\n    }\n    return cover;\n}\n```\n\nRather than physically deleting edges, keep `deg[v]` = number of remaining edges at v and a `removed` flag: removing vertex b decrements the degree of each neighbor that is still present (each such decrement removes one edge).\n\n**Running time O(V^2 + E):** initialization O(V) (`size()` is O(1)); each round scans all V vertices for the maximum, O(V), and walks `adj[best]`, O(deg(best)); there are at most V rounds (a vertex is removed each round) and each adjacency list is walked once overall, so O(V^2 + E) = O(V^2). With a max-heap and lazy updates it would be O((V + E) log V).",
+      "rubric": [
+        "Maintains remaining degrees (or equivalent) correctly",
+        "Each round picks a maximum-degree non-removed vertex (lowest index on ties)",
+        "Removing a vertex decrements only non-removed neighbors and updates the edge count / stop condition",
+        "Stops when no edges remain; returns the cover in pick order",
+        "Compiles; complexity O(V^2 + E) justified"
+      ]
+    },
+    {
+      "id": "npc-017",
+      "type": "analysis",
+      "difficulty": 3,
+      "source": "textbook-9.7",
+      "tags": [
+        "reduction",
+        "clique",
+        "independent-set",
+        "vertex-cover",
+        "9.54",
+        "final"
+      ],
+      "points": 8,
+      "prompt": "(Textbook Exercise 9.54) Clique: given an undirected graph G = (V, E) and K, does G contain a complete subgraph with at least K vertices? Show that clique is polynomially reducible to vertex cover. (Hint: independent sets and the complement graph.)",
+      "answer": "**Two facts.**\n1. S is a vertex cover of a graph H  <=>  V - S is an **independent set** of H (no edge has both ends outside S, i.e. no edge inside V - S).\n2. S is a **clique** in G  <=>  S is an independent set in the **complement** G' (same vertices; (u, v) is an edge of G' iff it is NOT an edge of G).\n\n**Transformation.** Given (G, K), output (G', |V| - K) as a vertex cover instance.\n\n**Same answer.** G has a clique S with |S| >= K  <=>  S is independent in G'  <=>  V - S is a vertex cover of G' with |V - S| = |V| - |S| <= |V| - K. (Conversely, a cover C of G' with |C| <= |V| - K gives the independent set V - C of size >= K in G', which is a clique of G.)\n\n**Polynomial.** Building G' examines every pair of vertices: O(V^2) (with an adjacency matrix, or after building one from lists in O(V^2 + E)).\n\nHence clique <=p vertex cover. Since clique is NP-complete and vertex cover is in NP, this also proves vertex cover is NP-complete (correct direction: known problem -> new problem).",
+      "rubric": [
+        "Cover <=> complement-set independent",
+        "Clique in G <=> independent set in the complement graph",
+        "Transformation (G, K) -> (G', |V| - K) with both directions of correctness",
+        "O(V^2) transformation time",
+        "Correct conclusion/direction"
+      ]
+    },
+    {
+      "id": "npc-018",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "heuristic",
+        "approximation",
+        "TSP",
+        "final"
+      ],
+      "points": 6,
+      "prompt": "(Graph Algorithms 2 slides) (a) How many distinct tours does brute-force TSP examine on n cities (undirected, complete graph), and why? (b) What is the difference between a **heuristic** and an **approximation algorithm**? Give an example of each for TSP and for vertex cover.",
+      "answer": "**(a)** Fix the start city (a tour is a cycle, so the start doesn't matter). The 2nd city can be any of n-1, the 3rd any of n-2, ...: **(n-1)!** orderings; each tour is counted twice (forwards and backwards have the same weight in an undirected graph): **(n-1)!/2** distinct tours. Each costs O(n) to evaluate: factorial time, infeasible except for very small n. TSP is NP-hard; known exact algorithms are exponential (better than factorial, still infeasible for large n), so in practice we use near-optimal methods.\n\n**(b)** Both aim at near-optimal answers much faster than an exact algorithm. An **approximation algorithm** has a proven **worst-case guarantee**: its answer is never more than a constant factor times the optimum, even on inputs designed to fool it. A **heuristic** has no such guarantee (it is usually good in practice but can be bad).\n- TSP: **Christofides** is a 1.5-approximation (with the triangle inequality); **Nearest Neighbor** is a heuristic (without the triangle inequality it can even find the worst tour).\n- Vertex cover: **pick an edge, take both endpoints** is a 2-approximation; **most uncovered edges** (greedy highest degree) is a heuristic (not optimal, not even a 2-approximation).",
+      "rubric": [
+        "(n-1)!/2 with the reasoning (fixed start, reverse tours equal)",
+        "Approximation = proven worst-case factor; heuristic = no guarantee",
+        "TSP examples: Christofides (1.5), Nearest Neighbor",
+        "VC examples: edge-pick 2-approx vs greedy degree heuristic"
+      ]
+    }
+  ]
+}

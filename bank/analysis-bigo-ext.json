@@ -1,0 +1,242 @@
+{
+  "topic": "analysis",
+  "title": "Big-O and Asymptotic Notation - External Resources and Slide Images (from Exam 1)",
+  "questions": [
+    {
+      "id": "bigo-e001",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "external:wikipedia",
+      "tags": [
+        "notation",
+        "set-membership",
+        "one-way-equality",
+        "bachmann-landau",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "In class we write `f(n) ∈ O(g(n))` rather than `f(n) = O(g(n))`. Using the \"Matters of notation\" discussion on\nthe Wikipedia Big-O page, explain **why**. Include the standard example showing that the equals sign is\nmisleading, and say what `O(g(n))` denotes when written with `∈`.",
+      "answer": "The `=` suggests a symmetry the statement does not have; it is an abuse of notation. De Bruijn's example:\n`O(x) = O(x^2)` is true, but `O(x^2) = O(x)` is false. Knuth calls such statements **\"one-way equalities\"**\n(reading them backwards would let us \"deduce ridiculous things\" such as `n = n^2`; mathematicians use \"=\" like\nthe English \"is\": \"Aristotle is a man\", but a man is not necessarily Aristotle).\n\nWriting `f(n) ∈ O(g(n))` (\"f is an element of O(g)\") treats `O(g(n))` as the **class (set) of all functions\n`h` with `h = O(g)`**, so the statement is plainly a membership claim and no false symmetry arises; \"O(x) ⊆\nO(x^2)\" is then a true subset statement, not an equality. (The `=` stays customary because it chains\nconveniently, e.g. `f = g + O(h) = O(k)`.)",
+      "rubric": [
+        "says = is misleading because it implies symmetry / equality",
+        "gives O(x) = O(x^2) true but reverse false (or n = n^2 absurdity)",
+        "mentions one-way equality (Knuth)",
+        "O(g) is the set/class of functions bounded by a constant multiple of g",
+        "∈ expresses membership in that set"
+      ]
+    },
+    {
+      "id": "bigo-e002",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "o",
+        "omega",
+        "theta",
+        "informal-definitions",
+        "addendum",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "The Asymptotic Complexity Addendum gives informal definitions of O, o, Θ, Ω, ω. For each pair `(f, g)` say\nwhich of `f ∈ o(g)`, `f ∈ Θ(g)`, `f ∈ ω(g)` holds, and whether `f ∈ O(g)` and `f ∈ Ω(g)`:\n\n1. `5n + 3` vs `n`   2. `n log n` vs `n^2`   3. `2^n` vs `n^10`   4. `log n` vs `sqrt(n)`\n5. `n^2` vs `n^2 + n`   6. `n^3` vs `n^2 log n`   7. `log(n^2)` vs `log n`   8. `n!` vs `2^n`",
+      "answer": "Recall: o = strictly slower-growing; ω = strictly faster-growing; Θ = same growth rate; O = upper bound\n(grows no faster than g); Ω = lower bound (grows no slower than g).\n\n| # | relation | O | Ω |\n|---|---|---|---|\n| 1 | `5n+3 ∈ Θ(n)` | yes | yes |\n| 2 | `n log n ∈ o(n^2)` | yes | no |\n| 3 | `2^n ∈ ω(n^10)` | no | yes |\n| 4 | `log n ∈ o(sqrt n)` | yes | no |\n| 5 | `n^2 ∈ Θ(n^2 + n)` | yes | yes |\n| 6 | `n^3 ∈ ω(n^2 log n)` (ratio n / log n -> infinity) | no | yes |\n| 7 | `log(n^2) = 2 log n ∈ Θ(log n)` | yes | yes |\n| 8 | `n! ∈ ω(2^n)` | no | yes |\n\nFor logarithmic, polynomial and exponential functions (and combinations) the hierarchy is strict, so every pair\nis related by exactly one of o, ω, Θ; there is no \"big theta\"/\"little theta\" - only theta.",
+      "rubric": [
+        "1 Θ",
+        "2 o",
+        "3 ω",
+        "4 o",
+        "5 Θ",
+        "6 ω",
+        "7 Θ",
+        "8 ω",
+        "O/Ω consistent with each relation (o -> O not Ω, ω -> Ω not O, Θ -> both)"
+      ]
+    },
+    {
+      "id": "bigo-e003",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "proof",
+        "theta",
+        "definition-2.1",
+        "definition-2.3",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Using Definitions 2.1-2.3 from the \"Other Formal Definitions\" slide (`T(N) = O(f(N))` if there are positive\nconstants `c` and `n0` with `T(N) <= c f(N)` for `N >= n0`; `Ω` with `>=`; `Θ` iff both), prove\n`T(N) = 3N^2 + 5N ∈ Θ(N^2)` by giving explicit constants. Then use Definition 2.4 (`o`: for **all** positive c\nthere is an n0 with `T(N) < c p(N)` for `N > n0`) to show `T(N) ∉ o(N^2)`.",
+      "answer": "**O:** for `N >= 1`, `5N <= 5N^2`, so `3N^2 + 5N <= 8N^2`. Take `c = 8`, `n0 = 1`: `T(N) <= 8 N^2` for all\n`N >= 1`, so `T(N) ∈ O(N^2)` (Def 2.1).\n\n**Ω:** `3N^2 + 5N >= 3N^2` for all `N >= 0`. Take `c = 3`, `n0 = 1`: `T(N) >= 3 N^2`, so `T(N) ∈ Ω(N^2)` (Def 2.2).\n\n**Θ:** `T ∈ O(N^2)` and `T ∈ Ω(N^2)`, so `T ∈ Θ(N^2)` by Def 2.3.\n\n**Not o:** Def 2.4 requires the inequality for *every* positive c. Take `c = 1`: we would need\n`3N^2 + 5N < N^2` for all large N, i.e. `2N^2 + 5N < 0`, which is false for every N >= 0. So no `n0` works and\n`T(N) ∉ o(N^2)` (consistent with `T ∈ Θ(N^2)`: Θ and o are mutually exclusive).",
+      "rubric": [
+        "O: valid c and n0 (e.g. c=8, n0=1) with the inequality justified",
+        "Ω: valid c and n0 (e.g. c=3, n0=1)",
+        "concludes Θ via Def 2.3 (both O and Ω)",
+        "not-o: picks a specific c (e.g. c=1) for which no n0 exists",
+        "uses the correct quantifier structure for o (for all c, there exists n0)"
+      ]
+    },
+    {
+      "id": "bigo-e004",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "proof",
+        "little-o",
+        "definition-2.4",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Using Definition 2.4 (`T(N) = o(p(N))` if for **all** positive constants `c` there exists `n0` such that\n`T(N) < c p(N)` for all `N > n0`):\n(a) Prove `N ∈ o(N^2)`.\n(b) Prove `2N ∉ o(N)`.\n(c) The slide also says \"less formally, `T = o(p)` if `T = O(p)` and `T ≠ Θ(p)`\". Use this informal form to\nre-confirm (a) and (b).",
+      "answer": "(a) Let `c > 0` be arbitrary. `N < c N^2` is equivalent (for `N > 0`) to `1 < c N`, i.e. `N > 1/c`. Choose\n`n0 = 1/c`; then for all `N > n0` we have `N < c N^2`. Since `c` was arbitrary, `N ∈ o(N^2)`.\n\n(b) Take the single value `c = 1`. We would need `2N < 1*N` for all large `N`, i.e. `N < 0`, which is false for\nevery `N >= 0`; so no `n0` exists for `c = 1` and `2N ∉ o(N)`.\n\n(c) (a) `N ∈ O(N^2)` (c = 1) and `N ∉ Θ(N^2)` (it is not Ω(N^2), since `N < c N^2` eventually for every c), so `N ∈\no(N^2)`. (b) `2N ∈ Θ(N)` (take c = 2 for O and c = 1 for Ω), so it is Θ and therefore **not** o.",
+      "rubric": [
+        "(a) takes arbitrary c and gives n0 = 1/c (or equivalent)",
+        "(a) shows N < cN^2 for N > n0",
+        "(b) picks c = 1 and shows 2N < N is impossible",
+        "(c) uses O and not-Θ for (a)",
+        "(c) 2N is Θ(N) hence not o"
+      ]
+    },
+    {
+      "id": "bigo-e005",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "growth-chart",
+        "estimation",
+        "table",
+        "2^n",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "The \"Complexity Class Growth\" slide (all logs base 2) lists, for `n = 10^6`: `log n = 19.93`,\n`n log n = 19,931,569`, `n^2 = 10^12`, `n^3 = 10^18`; for `n = 10^9`: `n log n = 29,897,352,854`, `n^2 = 10^18`;\nand `#NUM!` for `2^n` at `n = 10^6`, `10^9`, ....\n(a) On a machine doing `10^9` basic operations per second, estimate the running time of algorithms with\n`n`, `n log n`, `n^2`, `n^3` operations for `n = 10^6`.\n(b) Estimate `n log n` and `n^2` at `n = 10^9`.\n(c) Why does the spreadsheet show `#NUM!` for `2^n`, while `2^1000` is shown as `1.07E+301`?",
+      "answer": "(a) `n = 10^6`: `n` = 10^6 ops = **1 ms**; `n log n` ≈ 2·10^7 ops = **≈ 0.02 s**; `n^2` = 10^12 ops = 1000 s ≈\n**16.7 minutes**; `n^3` = 10^18 ops = 10^9 s ≈ **31.7 years**.\n(b) `n = 10^9`: `n log n` ≈ 3·10^10 ops ≈ **30 s**; `n^2` = 10^18 ops ≈ **31.7 years**.\n(c) `2^n` grows so fast that it overflows the spreadsheet's double-precision floating-point range (max about\n1.8·10^308 ≈ 2^1024): `2^1000 ≈ 1.07·10^301` still fits, but `2^(10^6)` does not, so the cell shows `#NUM!`.\nExponential algorithms are infeasible except for tiny `n`.",
+      "rubric": [
+        "n log n at 10^6 is about 0.02 s",
+        "n^2 at 10^6 is about 1000 s (~17 min)",
+        "n^3 at 10^6 is about 31.7 years",
+        "(b) n log n at 10^9 is about 30 s, n^2 about 31.7 years",
+        "(c) overflow beyond the floating-point maximum; exponential infeasible"
+      ]
+    },
+    {
+      "id": "bigo-e006",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "external:wikipedia",
+      "tags": [
+        "time-complexity-table",
+        "ordering",
+        "classes",
+        "polynomial",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "Using the table of common complexity classes (Wikipedia \"Time complexity\", linked from the addendum):\n(a) Order these functions from slowest-growing to fastest-growing:\n`n log n`, `sqrt(n)`, `n^2 log n`, `2^n`, `n!`, `log^2 n`, `n^(2/3)`, `log n`, `n`, `n^3`.\n(b) Give the class name for each (constant, logarithmic, polylogarithmic, fractional power, linear, linearithmic,\npolynomial, exponential, factorial).\n(c) Which of them are polynomial-time (bounded by `n^k` for a constant `k`)? Is the base of a logarithm relevant?",
+      "answer": "(a) `log n < log^2 n < sqrt(n) < n^(2/3) < n < n log n < n^2 log n < n^3 < 2^n < n!`.\n(b) `log n`: logarithmic; `log^2 n` = (log n)^2: polylogarithmic; `sqrt(n)`, `n^(2/3)`: fractional power\n(`n^c`, 0 < c < 1); `n`: linear; `n log n`: linearithmic (quasilinear with k = 1); `n^2 log n`, `n^3`: polynomial\n(`n^2 log n` is between quadratic and cubic); `2^n`: exponential; `n!`: factorial (superpolynomial, grows faster\nthan any exponential `c^n`).\n(c) Polynomial-time (bounded by some `n^k`): `log n`, `log^2 n`, `sqrt(n)`, `n^(2/3)`, `n`, `n log n`,\n`n^2 log n`, `n^3` - everything except `2^n` and `n!` (superpolynomial). The base of a logarithm is irrelevant\nfor big-O (different bases differ by a constant factor).",
+      "rubric": [
+        "correct ordering (a)",
+        "names polylogarithmic and fractional power correctly",
+        "n^2 log n and n^3 polynomial; 2^n exponential; n! factorial",
+        "(c) all but 2^n and n! are polynomial-time",
+        "log base irrelevant (constant factor)"
+      ]
+    },
+    {
+      "id": "bigo-e007",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "problem-complexity",
+        "upper-bound",
+        "lower-bound",
+        "sorting",
+        "addendum",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "From the addendum's \"Example Usage of Bounds\":\n(a) Selection sort is O(n^2). What does that tell you about the complexity of the *problem* of comparison-based\nsorting?\n(b) Weiss §7.8 proves that comparison-based sorting cannot be guaranteed in less than n log n. State what bound this is.\nWhat range now contains the optimal algorithm?\n(c) Merge sort is O(n log n). What is now known about the problem, in Θ terms?\n(d) Is the statement \"merge sort is O(n^2)\" correct? Would it earn credit in this course? Why?",
+      "answer": "(a) The complexity of a problem equals the complexity of the **most efficient** solution, so selection sort gives an\n**upper bound** O(n^2) for the problem - tight for selection sort, but not necessarily tight for the problem.\n(b) It is a **lower bound** Ω(n log n) for the problem. The optimal algorithm lies between Ω(n log n) and O(n^2).\n(c) The problem is both O(n log n) (merge sort) and Ω(n log n), so it is **Θ(n log n)** - \"O(n log n) with a tight\nbound\", usually just said as O(n log n).\n(d) Technically correct (big-O is only an upper bound) but misleading: when stating a big-O complexity the tightest\nbound you know is implied, so a loose bound like O(n^2) for merge sort (or O(n^3) for a single pass) earns no\ncredit unless you are in the middle of a proof establishing a bound.",
+      "rubric": [
+        "(a) upper bound O(n^2); problem complexity = best solution",
+        "(b) lower bound Ω(n log n); optimum between n log n and n^2",
+        "(c) Θ(n log n)",
+        "(d) technically correct but not credit-worthy; tight bound implied"
+      ]
+    },
+    {
+      "id": "bigo-e008",
+      "type": "knowledge",
+      "difficulty": 3,
+      "source": "external:wikipedia",
+      "tags": [
+        "bachmann-landau",
+        "definitions",
+        "omega",
+        "hardy-littlewood",
+        "little-o",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "From the \"Family of Bachmann-Landau notations\" table on Wikipedia:\n(a) Write the formal definitions of `f = o(g)`, `f = ω(g)` and `f = Θ(g)` with quantifiers, and the equivalent limit\nstatements for o and ω (assume `g > 0` and the limit exists).\n(b) In Weiss and in this course `Ω` means a lower bound (\"f is bounded below by a constant multiple of g\").\nHardy and Littlewood's `Ω` means something different. What?",
+      "answer": "(a) `f = o(g)`: for every `k > 0` there is `n0` such that `|f(n)| <= k g(n)` for all `n > n0`; equivalently\n`lim f/g = 0`.\n`f = ω(g)`: for every `k > 0` there is `n0` such that `f(n) > k g(n)` for all `n > n0`; equivalently\n`lim f/g = ∞`.\n`f = Θ(g)`: there are `k1, k2 > 0` such that `k1 g(n) <= f(n) <= k2 g(n)` for large `n` (equivalently `f = O(g)` and\n`g = O(f)`; or Weiss Def 2.3: `f = O(g)` and `f = Ω(g)`).\n(b) Hardy-Littlewood's `Ω` is the **negation of o**: `f = Ω(g)` iff `f` is not asymptotically dominated by `g`,\ni.e. there exist `k > 0` such that for every `n0` there is some `n > n0` with `|f(n)| >= k g(n)` (the lower bound\nonly needs to hold **infinitely often**). Knuth's/Weiss's Ω requires `f(n) >= k g(n)` for **all** large `n` (so it\nis stronger and equals `g = O(f)`).",
+      "rubric": [
+        "o: ∀k ∃n0 ∀n>n0 with limit 0",
+        "ω: ∀k ∃n0 with f > k g, limit ∞",
+        "Θ: constants k1, k2 on both sides (= O and Ω)",
+        "(b) Hardy-Littlewood Ω = negation of o / holds infinitely often",
+        "(b) Weiss/Knuth Ω = for all large n"
+      ]
+    },
+    {
+      "id": "bigo-e009",
+      "type": "proof",
+      "difficulty": 3,
+      "source": "slides",
+      "tags": [
+        "periodic",
+        "hierarchy",
+        "theta",
+        "counterexample",
+        "addendum",
+        "exam1"
+      ],
+      "points": 8,
+      "prompt": "The addendum says that for logarithmic, polynomial and exponential functions every pair of complexity classes is\nrelated by exactly one of o, ω, Θ, and that tight Big-O equals Θ - but \"this is not true when we consider other\ntypes of functions, such as periodic, piecewise, etc.\"\n\nLet `f(n) = n` if `n` is even and `f(n) = 1` if `n` is odd, and let `g(n) = n`. Show that `f ∈ O(g)`, but that\n`f ∉ Θ(g)`, `f ∉ o(g)` and `f ∉ ω(g)`. Which of the addendum's two claims fails for this `f` and `g`: (1) every pair is related by\nexactly one of o, ω, Θ; (2) Big-O with a tight bound is the same as Θ?",
+      "answer": "`f ∈ O(g)`: `f(n) <= n` for all `n >= 1` (c = 1, n0 = 1).\n\n`f ∉ Ω(g)` (hence `∉ Θ(g)`): suppose `f(n) >= c n` for all `n >= n0`. For odd `n > max(n0, 1/c)` we get\n`f(n) = 1 < c n`, a contradiction. So `f ∉ Θ(g)`.\n\n`f ∉ o(g)`: take `c = 1/2`; for every even `n`, `f(n) = n` which is not `< n/2`; infinitely many even `n` exceed any\n`n0`, so no `n0` works.\n\n`f ∉ ω(g)`: take `c = 1`; `f(n) > n` fails for every `n` (f(n) <= n), so f does not dominate g.\n\nTherefore `f` is related to `g` by O only: it is neither o, ω nor Θ of `g`, so claim (1) (exactly one of o, ω, Θ) fails, and claim (2) fails too because `f` is O(n) but not Θ(n). The \"every pair is o, ω or Θ of each other\"\ntrichotomy holds for the log/polynomial/exponential hierarchy but fails for periodic functions, and big-O (an upper\nbound) is not the same as Θ there - which is why we say big-O with a tight bound is Θ only for the well-behaved\nfunctions.",
+      "rubric": [
+        "f ∈ O(n) with constants",
+        "shows f ∉ Ω(n) using odd n",
+        "shows f ∉ o(n) using even n and a specific c",
+        "shows f ∉ ω(n)",
+        "concludes the trichotomy o/ω/Θ fails for periodic functions"
+      ]
+    },
+    {
+      "id": "bigo-e010",
+      "type": "proof",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "logarithms",
+        "log-base",
+        "notation",
+        "polylog",
+        "exam1"
+      ],
+      "points": 6,
+      "prompt": "The Complexity Class Growth slide notes: (1) `log n^2 = 2 log n = O(log n)`; (2) `log^2 n` is another way to write\n`(log n)^2`; (3) all logs are base 2.\n(a) Show `log2(n^2) ∈ Θ(log n)` and, using the change-of-base rule, that `log10 n ∈ Θ(log2 n)`.\n(b) Show `(log n)^2 ∈ ω(log n)`, so `log^2 n` and `log n^2` are **not** the same growth rate.\n(c) Which of `log^2 n` and `sqrt(n)` grows faster? (State the class of each.)",
+      "answer": "(a) Power rule: `log2(n^2) = 2 log2 n`, so `2 log n <= log(n^2) <= 2 log n` (c = 2 works for both the O and the Ω half, n0 = 2): `Θ(log n)`.\nChange of base: `log10 n = log2 n / log2 10`, a constant multiple (1/3.32) of `log2 n`; constant factors do not\nchange the order, so `log10 n ∈ Θ(log2 n)` - the base of a logarithm is irrelevant in big-O.\n(b) `(log n)^2 / log n = log n -> ∞`, so for every `c > 0` we have `(log n)^2 > c log n` once `log n > c`\n(`n > 2^c`): `(log n)^2 ∈ ω(log n)`. So `log^2 n` (polylogarithmic) is strictly faster-growing than `log n^2 =\n2 log n` (logarithmic).\n(c) `sqrt(n)` (fractional power) grows faster: every power `n^c` with `c > 0` eventually exceeds every polylogarithmic\nfunction, so `log^2 n ∈ o(sqrt(n))`.",
+      "rubric": [
+        "(a) log(n^2) = 2 log n so Θ(log n)",
+        "(a) change of base differs by a constant factor",
+        "(b) ratio (log n)^2 / log n = log n -> infinity",
+        "(b) concludes log^2 n and log n^2 differ (ω)",
+        "(c) sqrt(n) grows faster; polylog is o of any positive power"
+      ]
+    }
+  ]
+}

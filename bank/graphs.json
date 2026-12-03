@@ -1,0 +1,518 @@
+{
+  "topic": "graphs",
+  "title": "Graphs: definitions, representation, topological sort, BFS/DFS (9.1-9.2)",
+  "questions": [
+    {
+      "id": "graphs-001",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "textbook-9.2",
+      "tags": [
+        "topological-sort",
+        "indegree-table",
+        "fig-9.6"
+      ],
+      "points": 10,
+      "prompt": "(Textbook Fig 9.4 / 9.6) Directed graph with 7 vertices v1..v7 and these 12 edges:\n\n`v1>v2, v1>v3, v1>v4, v2>v4, v2>v5, v3>v6, v4>v3, v4>v6, v4>v7, v5>v4, v5>v7, v7>v6`\n\n(v1 points to v2, v3, v4; v2 to v4, v5; v3 to v6; v4 to v3, v6, v7; v5 to v4, v7; v7 to v6.)\n\nApply the **queue-based topological sort** of the textbook (Fig 9.7). Show the table of **indegrees before each dequeue**, with an *Enqueue* row and a *Dequeue* row (the format of Fig 9.6), and give the resulting topological ordering. Conventions: adjacency lists are stored in alphabetical (numeric) order, and the initial queue is filled by scanning the vertices in that order.",
+      "answer": "Indegrees are computed first (v1: 0, v2: 1, v3: 2, v4: 3, v5: 1, v6: 3, v7: 2). Every vertex of indegree 0 is enqueued; then repeatedly dequeue v, and decrement the indegree of every w adjacent to v, enqueuing w the moment its indegree reaches 0.\n\n```\n         Indegree before dequeue #\nVertex   1       2       3       4       5       6       7\nv1       0       0       0       0       0       0       0\nv2       1       0       0       0       0       0       0\nv3       2       1       1       1       0       0       0\nv4       3       2       1       0       0       0       0\nv5       1       1       0       0       0       0       0\nv6       3       3       3       3       2       1       0\nv7       2       2       2       1       0       0       0\nEnqueue  v1      v2      v5      v4      v3, v7          v6\nDequeue  v1      v2      v5      v4      v3      v7      v6\n```\n\nColumn k shows the indegrees just **before** the k-th dequeue; the Enqueue entry in column k is what was put on the queue before that dequeue (column 1: the initial indegree-0 vertices; column k > 1: the vertices whose indegree dropped to 0 while processing the previous dequeue). In column 5, dequeuing v4 dropped both v3 and v7 to 0, so both are enqueued (v3 first, adjacency order); column 6 enqueues nothing because dequeuing v3 only lowers v6 from 2 to 1.\n\n**Topological order (= dequeue order): v1, v2, v5, v4, v3, v7, v6.** This is exactly Fig 9.6. (v1, v2, v5, v4, v7, v3, v6 is also a valid topological order, which the book mentions; it is what a different tie order would give.)",
+      "rubric": [
+        "Correct initial indegrees (v1 0, v2 1, v3 2, v4 3, v5 1, v6 3, v7 2)",
+        "Each column shows indegrees BEFORE the dequeue and decrements only the dequeued vertex's neighbors",
+        "Enqueue row: a vertex is enqueued exactly when its indegree reaches 0 (v3, v7 together in column 5)",
+        "Dequeue row and final order v1, v2, v5, v4, v3, v7, v6",
+        "Uses the queue algorithm (not repeated scanning / DFS finishing order)"
+      ]
+    },
+    {
+      "id": "graphs-002",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "topological-sort",
+        "indegree-table"
+      ],
+      "points": 10,
+      "prompt": "A project has 8 tasks A..H. An edge X->Y means \"X must finish before Y starts\":\n\n`D>A, D>F, A>C, F>C, F>B, C>E, B>E, B>G, E>H, G>H`\n\n(D points to A and F; A to C; F to C and B; C to E; B to E and G; E to H; G to H.)\n\nRun the textbook's queue-based topological sort (Fig 9.7). Show the indegree table before each dequeue with Enqueue/Dequeue rows (Fig 9.6 format) and give the final order. Conventions: adjacency lists are stored in alphabetical (numeric) order, and the initial queue is filled by scanning the vertices in that order.",
+      "answer": "Initial indegrees: A 1, B 1, C 2, D 0, E 2, F 1, G 1, H 2. Only D has indegree 0.\n\n```\n         Indegree before dequeue #\nVertex   1     2     3     4     5     6     7     8\nA        1     0     0     0     0     0     0     0\nB        1     1     1     0     0     0     0     0\nC        2     2     1     0     0     0     0     0\nD        0     0     0     0     0     0     0     0\nE        2     2     2     2     1     0     0     0\nF        1     0     0     0     0     0     0     0\nG        1     1     1     1     0     0     0     0\nH        2     2     2     2     2     2     1     0\nEnqueue  D     A, F        B, C  G     E           H\nDequeue  D     A     F     B     C     G     E     H\n```\n\n- Dequeue D: A and F drop to 0 -> enqueue A, F.\n- Dequeue A: C drops 2 -> 1 (nothing enqueued).\n- Dequeue F: C -> 0, B -> 0 -> enqueue (adjacency order of F is B, C) **B, C**.\n- Dequeue B: E 2 -> 1, G -> 0 -> enqueue G. Dequeue C: E -> 0 -> enqueue E.\n- Dequeue G: H 2 -> 1. Dequeue E: H -> 0 -> enqueue H. Dequeue H.\n\n**Topological order: D, A, F, B, C, G, E, H.** Check: every edge goes left to right in this order (e.g. F before C and B, B before E and G, E and G before H).",
+      "rubric": [
+        "Correct initial indegrees with only D at 0",
+        "Decrements the right vertices each round; indegrees never go up",
+        "Enqueue row correct (A,F | - | B,C | G | E | - | H)",
+        "Final order D, A, F, B, C, G, E, H",
+        "Order is a valid topological order (every edge points forward)"
+      ]
+    },
+    {
+      "id": "graphs-003",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "textbook-9.2",
+      "tags": [
+        "topological-sort",
+        "naive",
+        "fig-9.5"
+      ],
+      "points": 10,
+      "prompt": "Directed acyclic graph on A..G:\n\n`B>A, B>E, C>A, C>D, A>F, D>F, E>F, D>G, F>G`\n\n(B points to A and E; C to A and D; A to F; D to F and G; E to F; F to G.)\n\n(a) Run the **simple** topological sort of Fig 9.5: in each of the |V| rounds, `findNewVertexOfIndegreeZero` scans the vertices **in alphabetical order** and returns the first not-yet-numbered vertex with indegree 0; that vertex gets the next topNum and its neighbors' indegrees are decremented. Give the order produced.\n\n(b) Run the **queue** version (Fig 9.7) and give the indegree table and the order.\n\n(c) Are the two answers both correct? What is the running time of each?",
+      "answer": "**(a) Simple version (Fig 9.5).** Initial indegrees: A 2, B 0, C 0, D 1, E 1, F 3, G 2.\n\n| Round | indegree-0, unnumbered (scan A..G) | chosen | indegrees decremented |\n|---|---|---|---|\n| 1 | B, C | B | A 2->1, E 1->0 |\n| 2 | C, E | C | A 1->0, D 1->0 |\n| 3 | A, D, E | A | F 3->2 |\n| 4 | D, E | D | F 2->1, G 2->1 |\n| 5 | E | E | F 1->0 |\n| 6 | F | F | G 1->0 |\n| 7 | G | G | - |\n\nOrder: **B, C, A, D, E, F, G**.\n\n**(b) Queue version (Fig 9.7).**\n\n```\n         Indegree before dequeue #\nVertex   1     2     3     4     5     6     7\nA        2     1     0     0     0     0     0\nB        0     0     0     0     0     0     0\nC        0     0     0     0     0     0     0\nD        1     1     0     0     0     0     0\nE        1     0     0     0     0     0     0\nF        3     3     3     2     1     0     0\nG        2     2     2     2     2     1     0\nEnqueue  B, C  E     A, D              F     G\nDequeue  B     C     E     A     D     F     G\n```\n\nOrder: **B, C, E, A, D, F, G** (E was enqueued as soon as B was dequeued, before A and D became free).\n\n**(c)** Both are valid topological orders (check: B and C before A; A, D, E before F; D and F before G). Topological orders are not unique, and the two algorithms choose among free vertices differently: the scan always takes the alphabetically first free vertex, the queue takes free vertices in the order they became free. Running time: simple version **O(|V|^2)** (|V| calls to a scan of all |V| vertices; the decrements add O(|E|) total, and |E| = O(|V|^2)); queue version **O(|E| + |V|)** with adjacency lists (each vertex enqueued/dequeued once, each edge decrements once).",
+      "rubric": [
+        "(a) Each round picks the alphabetically first unnumbered indegree-0 vertex: B, C, A, D, E, F, G",
+        "(b) Indegree table and queue order B, C, E, A, D, F, G",
+        "(c) Both are valid; explains that topological orders are not unique",
+        "(c) O(|V|^2) for the scan version vs O(|E|+|V|) for the queue version, with a reason"
+      ]
+    },
+    {
+      "id": "graphs-004",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "topological-sort",
+        "cycle-detection"
+      ],
+      "points": 8,
+      "prompt": "Directed graph on A..F:\n\n`A>B, A>E, B>C, C>D, D>B, E>F, F>D`\n\n(A points to B and E; B to C; C to D; D to B; E to F; F to D.)\n\nRun the queue-based topological sort (Fig 9.7), showing the indegree table before each dequeue with Enqueue/Dequeue rows. What does the algorithm report, how does it know, and which vertices are involved?",
+      "answer": "Initial indegrees: A 0, B 2 (from A and D), C 1, D 2 (from C and F), E 1, F 1.\n\n```\n         Indegree before dequeue #\nVertex   1     2     3\nA        0     0     0\nB        2     1     1\nC        1     1     1\nD        2     2     2\nE        1     0     0\nF        1     1     0\nEnqueue  A     E     F\nDequeue  A     E     F\n```\n\nAfter F is dequeued (D drops 2 -> 1), the **queue is empty** but only 3 of the 6 vertices were numbered (counter = 3 != NUM_VERTICES = 6), so the algorithm throws `CycleFoundException`: **the graph has a cycle and no topological order exists**.\n\nThe vertices left with indegree > 0 are B (1), C (1), D (1): they are on (or reachable only through) the cycle **B -> C -> D -> B**. None of them can ever reach indegree 0, because each waits for its predecessor on the cycle.",
+      "rubric": [
+        "Correct initial indegrees (B 2, D 2)",
+        "Table stops after A, E, F are dequeued (queue empties)",
+        "Concludes there is a cycle because counter (3) != number of vertices (6)",
+        "Identifies the cycle B -> C -> D -> B / vertices B, C, D left with indegree > 0"
+      ]
+    },
+    {
+      "id": "graphs-005",
+      "type": "trace",
+      "difficulty": 2,
+      "source": "textbook-9.2",
+      "tags": [
+        "topological-sort",
+        "stack-vs-queue",
+        "exercise-9.2"
+      ],
+      "points": 8,
+      "prompt": "(Textbook Exercise 9.2) Use the task graph\n\n`D>A, D>F, A>C, F>C, F>B, C>E, B>E, B>G, E>H, G>H`\n\n(D points to A and F; A to C; F to C and B; C to E; B to E and G; E to H; G to H.)\n\n(a) Run the topological sort with a **stack** instead of a queue (initial indegree-0 vertices pushed in alphabetical order; when a vertex's indegree drops to 0 it is pushed immediately; adjacency lists in alphabetical order). Give the order in which vertices are popped.\n(b) Compare with the queue order D, A, F, B, C, G, E, H. Does a different ordering result? Why might one data structure give a \"better\" answer?",
+      "answer": "**(a)** Stack (top on the right):\n\n| pop | stack after the pop and the pushes | decrements |\n|---|---|---|\n| (start) | [D] | |\n| D | [A, F] | A->0, F->0 (pushed A then F) |\n| F | [A, B] | B->0 pushed; C 2->1 |\n| B | [A, G] | E 2->1; G->0 pushed |\n| G | [A] | H 2->1 |\n| A | [C] | C->0 pushed |\n| C | [E] | E->0 pushed |\n| E | [H] | H->0 pushed |\n| H | [] | |\n\nStack order: **D, F, B, G, A, C, E, H** (valid: every edge points forward).\n\n**(b)** Yes, the order is generally different: both are correct topological orders because the \"box\" can be any container; the algorithm only needs *some* vertex of indegree 0. The running time is the same, O(|E| + |V|). Which is \"better\" depends on the application: the **queue** releases vertices in waves (everything available now before anything that just became available), so it lists tasks level by level (good for \"what can be done this semester\"); the **stack** immediately continues with a task that was just unlocked, finishing one chain of dependent tasks (D, F, B, G) before returning to others (depth-first flavour, good for locality: work on related tasks consecutively).",
+      "rubric": [
+        "(a) Correct stack order D, F, B, G, A, C, E, H",
+        "(a) Pushes happen exactly when indegree hits 0; pops from the top",
+        "(b) Yes, different order; both valid; same O(|E|+|V|) time",
+        "(b) Sensible reason for preferring one (queue = level by level / stack = finish a chain first)"
+      ]
+    },
+    {
+      "id": "graphs-006",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "adjacency-matrix",
+        "adjacency-list",
+        "representation"
+      ],
+      "points": 8,
+      "prompt": "A directed weighted graph has vertices A, B, C, D and edges\n\n`A>B:3, A>C:1, B>D:2, C>B:5, C>D:8, D>A:4`\n\n(A->B cost 3, A->C cost 1, B->D cost 2, C->B cost 5, C->D cost 8, D->A cost 4.)\n\n(a) Draw the **adjacency matrix** (use ∞ for a missing edge).\n(b) Draw the **adjacency list**.\n(c) How much space does each use for a graph with |V| vertices and |E| edges, and how long does it take to answer \"is there an edge u->v?\" and \"list all neighbors of u\" in each?",
+      "answer": "**(a)** Row = from, column = to:\n\n```\n      A   B   C   D\nA     ∞   3   1   ∞\nB     ∞   ∞   ∞   2\nC     ∞   5   ∞   8\nD     4   ∞   ∞   ∞\n```\n(The diagonal can also be written 0 / ∞; any sentinel for \"no edge\" is fine as long as it is stated. With an unweighted graph you would store true/false or 1/0.)\n\n**(b)**\n```\nA: B(3), C(1)\nB: D(2)\nC: B(5), D(8)\nD: A(4)\n```\n\n**(c)**\n\n| | Adjacency matrix | Adjacency list |\n|---|---|---|\n| Space | Θ(|V|^2) (here 16 cells for 6 edges) | O(|V| + |E|) |\n| Edge u->v? | O(1): read A[u][v] | O(outdegree(u)): scan u's list |\n| All neighbors of u | Θ(|V|): scan the whole row | O(outdegree(u)) |\n| Visit every edge | Θ(|V|^2) | O(|V| + |E|) |\n\nThe list is the standard choice because most real graphs are sparse; the matrix only makes sense for dense graphs, |E| = Θ(|V|^2).",
+      "rubric": [
+        "Matrix entries correct with a stated no-edge sentinel, rows = source",
+        "Adjacency list correct including weights",
+        "Space Θ(V^2) vs O(V+E)",
+        "Edge test O(1) vs O(outdegree); neighbor scan Θ(V) vs O(outdegree)"
+      ]
+    },
+    {
+      "id": "graphs-007",
+      "type": "trace",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "bfs",
+        "dfs",
+        "traversal"
+      ],
+      "points": 8,
+      "prompt": "Undirected graph on A..G with edges\n\n`A-B, A-C, B-D, C-D, C-E, D-F, E-F, F-G`\n\n(A is joined to B and C; B to D; C to D and E; D to F; E to F; F to G.)\n\nStarting at A, with adjacency lists in alphabetical order:\n(a) give the order in which **breadth-first search** (queue; a vertex is marked when it is enqueued) visits the vertices, and each vertex's parent;\n(b) give the order in which a recursive **depth-first search** (`dfs(v)`: mark v, then for each unmarked neighbor w, `dfs(w)`) visits them, and each vertex's parent.",
+      "answer": "**(a) BFS** (queue shown front-to-back):\n\n| dequeue | enqueue (parent) | queue afterwards |\n|---|---|---|\n| A | B (A), C (A) | B, C |\n| B | D (B) | C, D |\n| C | E (C) (D is already marked) | D, E |\n| D | F (D) | E, F |\n| E | - (F already marked) | F |\n| F | G (F) | G |\n| G | - | empty |\n\nBFS order: **A, B, C, D, E, F, G**; parents B<-A, C<-A, D<-B, E<-C, F<-D, G<-F. The BFS tree gives fewest-edge paths from A (e.g. G is 4 edges away: A-B-D-F-G).\n\n**(b) DFS:** dfs(A) -> B -> D (B's first unmarked neighbor) -> C (D's first unmarked neighbor) -> E -> F -> G; then everything unwinds because every other neighbor is already marked.\n\nDFS order: **A, B, D, C, E, F, G**; parents B<-A, D<-B, C<-D, E<-C, F<-E, G<-F.\n\nBoth take O(|V| + |E|) with adjacency lists (each vertex is marked once, each list scanned once) and O(|V|^2) with an adjacency matrix.",
+      "rubric": [
+        "BFS order A, B, C, D, E, F, G",
+        "BFS parents correct (marks on enqueue, so D's parent is B, F's is D)",
+        "DFS order A, B, D, C, E, F, G",
+        "DFS parents correct (C's parent is D, F's is E)"
+      ]
+    },
+    {
+      "id": "graphs-008",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-9.1",
+      "tags": [
+        "definitions",
+        "path",
+        "cycle",
+        "dag"
+      ],
+      "points": 6,
+      "prompt": "Directed graph: `v1>v2, v2>v3, v3>v1, v3>v4, v4>v5`.\n\n(a) What is the **length** of the path v1, v2, v3, v4, v5? Of the path consisting of just v1?\n(b) Is v1, v2, v3, v1 a **simple path**? Is it a **cycle**?\n(c) Is this graph a **DAG**? Why?\n(d) In an *undirected* graph with edge {u, v}, is u, v, u a cycle? Why does the textbook make a different rule for directed graphs?",
+      "answer": "(a) Length = number of **edges** on the path = N - 1 for N vertices: v1..v5 has length **4**. The one-vertex path v1 has length **0** (a path from a vertex to itself with no edges is allowed).\n\n(b) A simple path has all vertices distinct, **except that the first and last may be the same**, so v1, v2, v3, v1 **is simple**. It has length >= 1 and starts and ends at v1, so it **is a (simple) cycle**.\n\n(c) **No.** A DAG (directed acyclic graph) has no cycles, and v1 -> v2 -> v3 -> v1 is a cycle. (So it has no topological ordering.)\n\n(d) **No.** In undirected graphs the edges of a cycle must be **distinct**; u, v, u uses the same edge {u, v} twice. In a directed graph (u, v) and (v, u) are two different edges, so u -> v -> u is a genuine cycle of length 2.",
+      "rubric": [
+        "(a) 4 and 0 (length counts edges)",
+        "(b) Simple (first = last allowed) and a cycle",
+        "(c) Not a DAG because of the cycle",
+        "(d) Undirected cycles need distinct edges; directed u->v->u is a cycle"
+      ]
+    },
+    {
+      "id": "graphs-009",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-9.1",
+      "tags": [
+        "definitions",
+        "connectivity",
+        "complete-graph"
+      ],
+      "points": 6,
+      "prompt": "Classify each graph as **connected / not connected** (undirected) or **strongly connected / weakly connected / neither** (directed):\n\n(a) undirected: `A-B, B-C, D-E`\n(b) directed: `A>B, B>C, C>A`\n(c) directed: `A>B, C>B`\n(d) directed: `A>B, B>C, C>A, D>A`\n\n(e) How many edges does a **complete** graph on |V| vertices have (undirected? directed?)",
+      "answer": "(a) **Not connected**: there is no path from {A, B, C} to {D, E}.\n(b) **Strongly connected**: every vertex reaches every other one along the cycle A->B->C->A.\n(c) **Weakly connected**: not strongly connected (nothing leaves B, and A cannot reach C), but the underlying undirected graph A-B-C is connected.\n(d) **Weakly connected**: D reaches everything, but nothing reaches D (no edge into D), so not strongly connected; ignoring directions the graph is connected.\n\n(e) Complete = an edge between every pair of vertices: **|V|(|V|-1)/2** undirected edges; **|V|(|V|-1)** directed edges (both directions). Either way |E| = Θ(|V|^2), the densest possible graph.",
+      "rubric": [
+        "(a) not connected",
+        "(b) strongly connected",
+        "(c) and (d) weakly connected with the reason",
+        "(e) V(V-1)/2 undirected and V(V-1) directed"
+      ]
+    },
+    {
+      "id": "graphs-010",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-9.1",
+      "tags": [
+        "dense",
+        "sparse",
+        "representation"
+      ],
+      "points": 5,
+      "prompt": "(a) What do *dense* and *sparse* mean for a graph? (b) The textbook models a Manhattan-style street map with 3,000 intersections, each on about four two-way streets. Estimate |E| and compare the storage of an adjacency matrix with an adjacency list. (c) Which representation does the textbook call standard, and why?",
+      "answer": "(a) **Dense**: |E| = Θ(|V|^2) (close to the maximum number of edges). **Sparse**: |E| is much smaller, typically |E| = O(|V|) (each vertex has a few neighbors).\n\n(b) Each intersection has about 4 outgoing directed edges, so |E| ≈ 4|V| = **12,000**. An adjacency matrix needs |V|^2 = **9,000,000** cells, almost all empty (\"we want our data structures to represent the data that are actually there\"). An adjacency list stores |V| + |E| ≈ 15,000 entries.\n\n(c) The **adjacency list** is the standard representation, because most graphs in applications are sparse: space O(|E| + |V|) (linear in the size of the graph), and finding all vertices adjacent to v takes time proportional to their number. A matrix is appropriate only when the graph is dense.",
+      "rubric": [
+        "Dense |E| = Θ(V^2), sparse |E| = O(V) or much less than V^2",
+        "|E| ≈ 12,000 and matrix 9,000,000 cells",
+        "Adjacency list O(V+E) is the standard; reason: graphs are usually sparse"
+      ]
+    },
+    {
+      "id": "graphs-011",
+      "type": "knowledge",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "adjacency-matrix",
+        "adjacency-list",
+        "complexity"
+      ],
+      "points": 8,
+      "prompt": "Fill in the cost of each operation for a graph with |V| vertices and |E| edges stored as (i) an adjacency **matrix** and (ii) an adjacency **list** (`vector<vector<int>>`):\n\n1. space; 2. initialize an empty graph; 3. add an edge; 4. test whether edge (u, v) exists; 5. iterate over the neighbors of u; 6. iterate over all edges (e.g. inside BFS/Dijkstra); 7. remove edge (u, v).",
+      "answer": "| Operation | Adjacency matrix | Adjacency list |\n|---|---|---|\n| 1. Space | Θ(|V|^2) | Θ(|V| + |E|) |\n| 2. Initialize | Θ(|V|^2) (every cell set to \"no edge\") | Θ(|V|) (|V| empty lists) |\n| 3. Add edge | O(1) | O(1) (`push_back`; amortized) |\n| 4. Edge (u, v)? | **O(1)** | O(outdegree(u)) - scan u's list (O(|V|) worst) |\n| 5. Neighbors of u | **Θ(|V|)** - the whole row, edge or not | O(outdegree(u)) |\n| 6. All edges | Θ(|V|^2) | Θ(|V| + |E|) |\n| 7. Remove (u, v) | O(1) | O(outdegree(u)) (find it, then erase/swap-pop) |\n\nThe key line for algorithm analysis is 6 (slides, \"Checking all neighbors of each node\"): every graph algorithm that looks at all neighbors of all vertices costs Θ(|V|^2) with a matrix regardless of |E|, but only O(|V| + |E|) with a list (the sum of all list lengths is |E| in a directed graph, 2|E| undirected).",
+      "rubric": [
+        "Space and initialization: V^2 vs V+E (and V)",
+        "Edge test O(1) vs O(degree)",
+        "Neighbors of u: Θ(V) vs O(degree); all edges Θ(V^2) vs Θ(V+E)",
+        "Add/remove edge costs reasonable (O(1) matrix; O(1)/O(degree) list)"
+      ]
+    },
+    {
+      "id": "graphs-012",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "textbook-9.2",
+      "tags": [
+        "topological-sort",
+        "dag",
+        "uniqueness"
+      ],
+      "points": 5,
+      "prompt": "(a) Define a topological ordering. (b) Why can a graph with a cycle not have one? (c) Is a topological ordering unique? When is it unique? (d) How does the textbook's algorithm detect that the graph is not a DAG?",
+      "answer": "(a) An ordering of the vertices of a directed graph such that whenever there is a path (edge) from vi to vj, vj appears **after** vi.\n\n(b) If v and w are on a cycle, there is a path v -> w and a path w -> v, so v must precede w and w must precede v: impossible. Hence topological sort is defined only for **DAGs** (and every DAG has at least one ordering).\n\n(c) **Not unique** in general (Fig 9.4 has v1, v2, v5, v4, v3, v7, v6 and v1, v2, v5, v4, v7, v3, v6). It is unique exactly when at every step only one vertex has indegree 0, i.e. when consecutive vertices of the order are joined by edges (the order is a Hamiltonian path).\n\n(d) Simple version: `findNewVertexOfIndegreeZero` returns NOT_A_VERTEX before all vertices are numbered. Queue version: the queue empties while `counter != NUM_VERTICES`; either way it throws `CycleFoundException`.",
+      "rubric": [
+        "Correct definition (u before v for every edge u->v)",
+        "Cycle argument (each must precede the other)",
+        "Not unique; unique iff only one indegree-0 choice at every step",
+        "Detection: counter != NUM_VERTICES / no indegree-0 vertex"
+      ]
+    },
+    {
+      "id": "graphs-013",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-9.2",
+      "tags": [
+        "topological-sort",
+        "complexity",
+        "proof"
+      ],
+      "points": 10,
+      "prompt": "Prove that the queue-based topological sort (Fig 9.7), **including** the computation of the indegrees, runs in O(|E| + |V|) time with adjacency lists, even though the indegree computation is a doubly nested loop. What would the running time be with an adjacency matrix?",
+      "answer": "Indegree computation:\n```\nfor each Vertex v: v.indegree = 0;               // O(|V|)\nfor each Vertex v\n    for each Vertex w adjacent to v: w.indegree++;\n```\nThe inner loop runs outdegree(v) times for vertex v, so the nested loop does Σ_v (1 + outdegree(v)) = |V| + |E| units of work: **O(|E| + |V|)**, not O(|V|^2) - the inner loop is not |V| long, it is the length of v's list, and the list lengths add up to |E|.\n\nMain loop: each vertex is **enqueued at most once** (only when its indegree drops to exactly 0, which happens once) and dequeued at most once: O(|V|) queue operations at O(1) each. When v is dequeued we scan its adjacency list once and do an O(1) decrement + test per edge: Σ outdegree(v) = **O(|E|)** in total. Initial enqueueing scan: O(|V|).\n\nTotal: O(|V|) + O(|E| + |V|) + O(|V|) + O(|E|) = **O(|E| + |V|)**, linear in the size of the graph.\n\nWith an **adjacency matrix**, \"for each w adjacent to v\" must scan a whole row of |V| cells, for every v, both when computing indegrees and in the main loop: Θ(|V|^2) regardless of |E|.",
+      "rubric": [
+        "Indegree loop: sums list lengths -> O(|V| + |E|), explicitly not V^2",
+        "Each vertex enqueued/dequeued at most once -> O(|V|)",
+        "Each edge's decrement done once -> O(|E|) total",
+        "Total O(|E|+|V|) with steps added",
+        "Matrix: Θ(V^2) because each row is scanned"
+      ]
+    },
+    {
+      "id": "graphs-014",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "textbook-9.2",
+      "tags": [
+        "topological-sort",
+        "complexity",
+        "naive"
+      ],
+      "points": 8,
+      "prompt": "(a) Why is the simple topological sort of Fig 9.5 O(|V|^2)? Is that bound tight for sparse graphs (e.g. a chain v1 -> v2 -> ... -> vN)?\n(b) What change gives O(|E| + |V|)? (c) For a dense graph, |E| = Θ(|V|^2), which version is faster asymptotically?",
+      "answer": "(a) The outer loop runs |V| times (one vertex numbered per iteration). `findNewVertexOfIndegreeZero` is a **sequential scan** of the vertex array: O(|V|) per call -> O(|V|^2). The decrements add O(|E|) in total, and |E| <= |V|^2, so the total is O(|V|^2). It is tight even for sparse graphs: on the chain v1 -> v2 -> ... -> vN there is only one indegree-0 vertex at a time, and the k-th scan starts again at the beginning of the array and must pass the k-1 already-numbered vertices to reach vk (or, with the array in reverse order, all the unnumbered ones), so the scans cost 1 + 2 + ... + |V| = Θ(|V|^2) even though |E| = |V| - 1.\n\n(b) Keep all unnumbered vertices of indegree 0 in a \"box\" (a **queue**, or stack): the next vertex is found in O(1), and a vertex is put in the box the moment its indegree drops to 0 during the decrements. Each vertex enters/leaves the box once and each edge is decremented once: O(|E| + |V|).\n\n(c) With |E| = Θ(|V|^2), O(|E| + |V|) = O(|V|^2): **both are Θ(|V|^2)**; the queue version is never asymptotically worse and is much better for sparse graphs (O(|V|) when |E| = O(|V|)).",
+      "rubric": [
+        "(a) |V| scans of O(|V|) each = O(V^2) plus O(E) decrements",
+        "(a) Tight example / argument even for sparse graphs",
+        "(b) Box/queue of indegree-0 vertices; enqueue when indegree reaches 0; O(E+V)",
+        "(c) Same Θ(V^2) for dense graphs"
+      ]
+    },
+    {
+      "id": "graphs-015",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "slides",
+      "tags": [
+        "bfs",
+        "complexity",
+        "adjacency-list",
+        "adjacency-matrix"
+      ],
+      "points": 8,
+      "prompt": "Analyze breadth-first search from a source s (queue-based, each vertex marked when enqueued) (a) with an adjacency list and (b) with an adjacency matrix. State and justify a tight bound for each, and say which is better for a sparse graph.",
+      "answer": "**(a) Adjacency list.** Initializing the marks/distances: O(|V|). Each vertex is enqueued at most once (it is marked when enqueued and never enqueued again) and dequeued at most once: O(|V|) queue operations, O(1) each. When v is dequeued we scan its adjacency list, doing O(1) work (test mark, maybe mark + enqueue) per entry. The lists have total length |E| (directed) or 2|E| (undirected), so all the scans together are O(|E|). Total **O(|V| + |E|)**.\n\n**(b) Adjacency matrix.** Everything is the same except \"neighbors of v\" means scanning the entire row of v: Θ(|V|) per dequeued vertex whether or not the edges exist, so up to |V| rows × |V| = **O(|V|^2)** (Θ(|V|^2) when everything is reachable).\n\nFor a **sparse** graph (|E| = O(|V|)) the list gives O(|V|) versus O(|V|^2) for the matrix, so the list is better. For a dense graph (|E| = Θ(|V|^2)) both are Θ(|V|^2).",
+      "rubric": [
+        "List: each vertex enqueued/dequeued once O(V)",
+        "List: total neighbor scans = sum of degrees = O(E); total O(V+E)",
+        "Matrix: each row scan Θ(V) -> O(V^2)",
+        "Sparse: list better, with the numbers"
+      ]
+    },
+    {
+      "id": "graphs-016",
+      "type": "proof",
+      "difficulty": 1,
+      "source": "slides",
+      "tags": [
+        "handshake",
+        "degree",
+        "proof"
+      ],
+      "points": 6,
+      "prompt": "Prove that in an undirected graph the sum of the degrees of all vertices is 2|E|, and that in a directed graph the sum of the outdegrees is |E|. Explain why this fact is what makes \"for each vertex v, for each w adjacent to v\" an O(|V| + |E|) loop with adjacency lists.",
+      "answer": "**Undirected:** each edge {u, v} contributes exactly 1 to deg(u) and 1 to deg(v), and nothing to any other vertex. Summing over all edges, Σ_v deg(v) = 2|E|. (Equivalently: an edge appears in exactly two adjacency lists, so the total list length is 2|E|.)\n\n**Directed:** edge (u, v) contributes exactly 1 to outdegree(u) only, so Σ_v outdeg(v) = |E| (each edge is in exactly one list).\n\n**Consequence:** the double loop does O(1) work per vertex (start the inner loop) plus O(1) per list entry: Σ_v (1 + deg(v)) = |V| + 2|E| (or |V| + |E|) = O(|V| + |E|). The naive bound \"|V| vertices × up to |V|-1 neighbors = |V|^2\" is correct but **not tight** for sparse graphs; with a matrix, though, the inner loop really is |V| long, so it is Θ(|V|^2) (slides, \"Checking all neighbors of each node\").",
+      "rubric": [
+        "Undirected: each edge counted twice -> 2|E|",
+        "Directed: each edge counted once in outdegrees -> |E|",
+        "Double loop = sum over vertices of (1 + degree) = O(V + E)",
+        "Notes the matrix version is Θ(V^2)"
+      ]
+    },
+    {
+      "id": "graphs-017",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "design",
+        "topological-sort",
+        "scheduling"
+      ],
+      "points": 12,
+      "prompt": "**Design.** A university has n courses and m prerequisite pairs \"course p must be taken before course c\". Course names are strings. Design an algorithm that (1) decides whether a student can complete all courses, and (2) if so prints an order in which to take them. Name the graph model, the data structures (with C++ STL types), the algorithm, and give its complexity with justification. (3) Extension: how would you compute the **minimum number of semesters** if any number of courses can be taken per semester?",
+      "answer": "**Model:** directed graph, one vertex per course, edge p -> c for each prerequisite. All courses can be completed **iff the graph is a DAG**; an order = a **topological ordering**.\n\n**Data structures:**\n- `unordered_map<string, vector<string>> adj` - adjacency list (course -> courses it unlocks). Building it: O(n + m) average (O(1) average per hash operation).\n- `unordered_map<string, int> indegree` - number of unmet prerequisites.\n- `queue<string>` - the box of courses whose prerequisites are all satisfied.\n\n**Algorithm (Fig 9.7):** compute indegrees; enqueue every course with indegree 0; repeatedly dequeue c, output it, and for each course d in adj[c] decrement indegree[d], enqueuing d when it reaches 0. If the number of output courses is less than n, the remaining courses are on a cycle (or depend on one): report \"impossible\".\n\n**Complexity:** building the maps O(n + m); indegree computation O(n + m) (each edge once); each course is enqueued/dequeued at most once O(n); each prerequisite edge causes one decrement O(m). Total **O(n + m)** average (hash maps; O(n + m) worst with vertices renamed to ints 0..n-1 and `vector`s). Space O(n + m).\n\n**(3) Minimum semesters:** process the queue **in layers** (like BFS by distance): semester 1 = all initial indegree-0 courses; semester k+1 = every course whose indegree dropped to 0 while processing semester k. The number of layers is the answer (= number of vertices on the longest path in the DAG). Still O(n + m).",
+      "rubric": [
+        "Model: courses = vertices, prerequisite = directed edge; feasible iff DAG",
+        "Topological sort with indegree map + queue (textbook algorithm)",
+        "Detects impossibility via output count < n",
+        "STL types named (unordered_map adjacency list, queue) with costs",
+        "Complexity O(n + m) with each part justified",
+        "(3) Layered processing / longest path gives the minimum semesters"
+      ]
+    },
+    {
+      "id": "graphs-018",
+      "type": "analysis",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "design",
+        "connected-components",
+        "bfs"
+      ],
+      "points": 10,
+      "prompt": "**Design.** A social network has n users (identified by username strings) and m friendships (friendship is mutual). A \"friend group\" is a maximal set of users who are connected through chains of friendships. Design an algorithm to count the friend groups and to answer \"are users x and y in the same group?\" queries in O(1) after preprocessing. Give data structures, algorithm, and complexity.",
+      "answer": "**Model:** undirected graph, users = vertices, friendships = edges. Friend groups = **connected components**.\n\n**Data structures:** `unordered_map<string, vector<string>> adj` (each friendship pushed into **both** users' lists), `unordered_map<string, int> group` (component number of each user, also serves as the visited mark), `queue<string>` for BFS.\n\n**Algorithm:** count = 0. For each user u: if u has no group yet, increment count and BFS from u, assigning `group[w] = count` to every user w reached (mark when enqueued). After all users are processed, count = number of friend groups. Query (x, y): `group[x] == group[y]` -> **O(1)** average (two hash lookups).\n\n**Complexity:** building the adjacency list O(n + m) average. Every user is enqueued/dequeued exactly once over **all** the BFS runs together (a visited user is never started again), and every adjacency list is scanned once: 2m entries. Total **O(n + m)** average, space O(n + m). (DFS works equally well; union-find with path compression is an alternative at nearly O(n + m).)",
+      "rubric": [
+        "Model: undirected graph, groups = connected components",
+        "Edges stored in both lists",
+        "BFS/DFS from each unvisited vertex, counting starts",
+        "Group-id map gives O(1) queries",
+        "O(n + m) total with the argument that each vertex/edge is processed once overall"
+      ]
+    },
+    {
+      "id": "graphs-019",
+      "type": "knowledge",
+      "difficulty": 3,
+      "source": "textbook-9.4",
+      "tags": [
+        "adjacency-matrix",
+        "initialization",
+        "exercise-9.4"
+      ],
+      "points": 6,
+      "prompt": "(Textbook Exercise 9.4) An adjacency matrix requires O(|V|^2) time merely to initialize using a standard double loop. Propose a method that stores a graph in an adjacency matrix (so that testing for the existence of an edge is O(1)) but avoids the quadratic running time.",
+      "answer": "Use the classic **lazy-initialization (\"uninitialized array\") trick**: allocate the |V|×|V| matrix `M` **without** initializing it (garbage is allowed), plus a vector `edges` of the edges inserted so far (initially empty).\n\n- **addEdge(u, v):** `M[u][v] = edges.size(); edges.push_back({u, v});` - O(1).\n- **hasEdge(u, v):** let `i = M[u][v]`; the edge exists **iff** `0 <= i < edges.size()` **and** `edges[i] == (u, v)`. Garbage in M can never pass both tests, because `edges[i]` only holds pairs that were really inserted and it points back to the cell that indexed it. - O(1).\n\nInitialization is O(1) (just allocation), so building a graph with |E| edges costs O(|E|) instead of O(|V|^2), and every edge test is still O(1). (A hash set of (u, v) pairs is a simpler alternative with O(1) *average* tests, but it is not a matrix and not worst-case O(1).)",
+      "rubric": [
+        "Allocate without initializing",
+        "Auxiliary list of inserted edges with back-pointers from the cells",
+        "Validity test: index in range AND the list entry matches (u, v)",
+        "Costs: O(1) init, O(1) insert/test, O(E) build"
+      ]
+    },
+    {
+      "id": "graphs-020",
+      "type": "knowledge",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "complexity",
+        "rapid-fire"
+      ],
+      "points": 8,
+      "prompt": "Complexity rapid-fire (|V| vertices, |E| edges; adjacency **lists** unless stated; give tight bounds):\n\n1. Space of an adjacency matrix. 2. Space of an adjacency list. 3. Computing all indegrees. 4. Topological sort, queue version. 5. Topological sort, Fig 9.5 scanning version. 6. BFS with an adjacency matrix. 7. Counting connected components with BFS. 8. Maximum |E| in a simple directed graph.",
+      "answer": "1. Θ(|V|^2). 2. Θ(|V| + |E|). 3. O(|V| + |E|) (each list scanned once). 4. O(|V| + |E|). 5. O(|V|^2) (|V| scans of |V| vertices). 6. Θ(|V|^2) (a full row per vertex). 7. O(|V| + |E|) (every vertex/edge handled once over all BFS runs). 8. |V|(|V| - 1) (|V|(|V| - 1)/2 undirected), i.e. Θ(|V|^2).",
+      "rubric": [
+        "1-2 correct (1 pt)",
+        "3-4 correct (2 pts)",
+        "5-6 correct (2 pts)",
+        "7-8 correct (2 pts)",
+        "All bounds tight, written in |V| and |E| (1 pt)"
+      ]
+    },
+    {
+      "id": "graphs-021",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-9.2",
+      "tags": [
+        "coding",
+        "topological-sort",
+        "queue"
+      ],
+      "points": 12,
+      "prompt": "Write a function that returns a topological ordering of a directed graph using the textbook's queue algorithm (Fig 9.7). Vertices are numbered 0..n-1 and `adj[v]` lists every w with an edge v -> w. If the graph has a cycle, return an **empty** vector. State the running time.\n\n```cpp\nvector<int> topoSort(const vector<vector<int>>& adj) {\n    // code here\n}\n```",
+      "answer": "```cpp\n// adj[v] lists every w with an edge v -> w. Vertices are 0 .. n-1.\n// Returns the vertices in topological order (Fig 9.7: the order they dequeue),\n// or an empty vector if the graph has a cycle.\nvector<int> topoSort(const vector<vector<int>>& adj) {\n    int n = adj.size();\n    vector<int> indegree(n, 0);\n    for (int v = 0; v < n; ++v)                 // O(|V| + |E|): each edge once\n        for (int w : adj[v])\n            ++indegree[w];\n\n    queue<int> q;\n    for (int v = 0; v < n; ++v)                 // all indegree-0 vertices start in the \"box\"\n        if (indegree[v] == 0)\n            q.push(v);\n\n    vector<int> order;\n    while (!q.empty()) {\n        int v = q.front();                      // queue::pop() returns void\n        q.pop();\n        order.push_back(v);                     // v.topNum = ++counter\n        for (int w : adj[v])\n            if (--indegree[w] == 0)             // enqueue as soon as indegree hits 0\n                q.push(w);\n    }\n\n    if ((int)order.size() != n)                 // counter != NUM_VERTICES -> cycle\n        return {};\n    return order;\n}\n```\n\n**Running time O(|V| + |E|):** the indegree loop touches each list entry once; every vertex is pushed/popped at most once; each edge causes one decrement. Space O(|V|).",
+      "rubric": [
+        "Computes indegrees from the adjacency lists (O(V+E))",
+        "Queue initialized with all indegree-0 vertices",
+        "Loop: front()+pop(), append to result, decrement neighbors, push when reaching 0",
+        "Cycle check: result size != n -> return empty",
+        "Compiles: correct STL use (queue::pop returns void), no out-of-range access",
+        "States O(V + E)"
+      ]
+    },
+    {
+      "id": "graphs-022",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "generated",
+      "tags": [
+        "coding",
+        "connected-components",
+        "bfs"
+      ],
+      "points": 10,
+      "prompt": "Count the connected components of an **undirected** graph with vertices 0..n-1, given as an edge list (each edge appears once). Use BFS. State the complexity.\n\n```cpp\nint countComponents(int n, const vector<pair<int,int>>& edges) {\n    // code here\n}\n```",
+      "answer": "```cpp\n// Undirected graph, vertices 0 .. n-1, each edge given once as {u, v}.\nint countComponents(int n, const vector<pair<int,int>>& edges) {\n    vector<vector<int>> adj(n);\n    for (const auto& e : edges) {               // undirected: put the edge in BOTH lists\n        adj[e.first].push_back(e.second);\n        adj[e.second].push_back(e.first);\n    }\n    vector<bool> visited(n, false);\n    int components = 0;\n    for (int s = 0; s < n; ++s) {\n        if (visited[s]) continue;\n        ++components;                           // s starts a new component: BFS from it\n        queue<int> q;\n        visited[s] = true;\n        q.push(s);\n        while (!q.empty()) {\n            int v = q.front();\n            q.pop();\n            for (int w : adj[v])\n                if (!visited[w]) {              // mark when ENQUEUED, so no vertex enters twice\n                    visited[w] = true;\n                    q.push(w);\n                }\n        }\n    }\n    return components;\n}\n```\n\n**O(n + m)** for m edges: building the lists is O(n + m); across all BFS runs each vertex is enqueued once and each list (total length 2m) is scanned once.",
+      "rubric": [
+        "Builds an adjacency list with each edge in both directions",
+        "Visited array; outer loop starts a BFS from each unvisited vertex and counts it",
+        "BFS marks vertices when enqueued (no duplicates in the queue)",
+        "Handles isolated vertices / n = 0 / self-loops correctly",
+        "O(n + m) stated"
+      ]
+    },
+    {
+      "id": "graphs-023",
+      "type": "coding",
+      "difficulty": 3,
+      "source": "generated",
+      "tags": [
+        "coding",
+        "topological-sort",
+        "unordered_map",
+        "cycle-detection"
+      ],
+      "points": 14,
+      "prompt": "Course planning with string names. `prereqs[c]` is the list of courses that must be taken **before** course c; every course appears as a key (possibly with an empty list). Return an order in which all courses can be taken, or an **empty** vector if it is impossible. Use the textbook's topological-sort algorithm. Give the complexity.\n\n```cpp\nvector<string> courseOrder(const unordered_map<string, vector<string>>& prereqs) {\n    // code here\n}\n```",
+      "answer": "```cpp\n// prereqs[c] = list of courses that must be taken BEFORE c.  Every course appears as a key\n// (possibly with an empty list).  Return an order in which all courses can be taken,\n// or an empty vector if that is impossible (the prerequisites contain a cycle).\nvector<string> courseOrder(const unordered_map<string, vector<string>>& prereqs) {\n    unordered_map<string, vector<string>> unlocks;   // edge p -> c  (\"p must come before c\")\n    unordered_map<string, int> indegree;             // number of prerequisites still missing\n    for (const auto& entry : prereqs) {\n        indegree[entry.first] += 0;                  // make sure every course has an entry\n        for (const string& p : entry.second) {\n            unlocks[p].push_back(entry.first);\n            ++indegree[entry.first];\n            indegree[p] += 0;\n        }\n    }\n    queue<string> q;\n    for (const auto& entry : indegree)\n        if (entry.second == 0)\n            q.push(entry.first);\n\n    vector<string> order;\n    while (!q.empty()) {\n        string c = q.front();\n        q.pop();\n        order.push_back(c);\n        auto it = unlocks.find(c);                   // find, not [], so we do not insert while reading\n        if (it == unlocks.end()) continue;\n        for (const string& next : it->second)\n            if (--indegree[next] == 0)\n                q.push(next);\n    }\n    if (order.size() != indegree.size())            // some course never reached indegree 0\n        return {};\n    return order;\n}\n```\n\n**Complexity:** with n courses and m prerequisite pairs: building `unlocks`/`indegree` O(n + m) average, the queue loop O(n + m) (each course once, each pair one decrement). Total **O(n + m)** average (hash maps). Returning empty when fewer than n courses were output is exactly the textbook's `counter != NUM_VERTICES` cycle test.",
+      "rubric": [
+        "Reverses the given lists into p -> c edges (or equivalent) and computes indegrees",
+        "Every course gets an indegree entry, including ones with no prerequisites",
+        "Queue of indegree-0 courses; decrement and enqueue at 0",
+        "Returns empty when a cycle prevents finishing",
+        "Uses find()/at() when reading a const map (operator[] does not compile on const)",
+        "O(n + m) average stated"
+      ]
+    },
+    {
+      "id": "graphs-024",
+      "type": "coding",
+      "difficulty": 2,
+      "source": "textbook-9.3.1",
+      "tags": [
+        "coding",
+        "bfs",
+        "unweighted"
+      ],
+      "points": 10,
+      "prompt": "Return every vertex whose unweighted shortest-path distance from s is **at most k** (including s), in the order BFS reaches them. `adj[v]` lists the w with an edge v -> w. Use the textbook's queue algorithm (Fig 9.18) and stop as early as possible.\n\n```cpp\nvector<int> withinK(const vector<vector<int>>& adj, int s, int k) {\n    // code here\n}\n```",
+      "answer": "```cpp\n// Return every vertex whose unweighted shortest-path distance from s is at most k\n// (s itself included), in the order BFS reaches them.\nvector<int> withinK(const vector<vector<int>>& adj, int s, int k) {\n    vector<int> dist(adj.size(), -1);           // -1 plays the role of INFINITY\n    vector<int> result;\n    queue<int> q;\n    dist[s] = 0;\n    q.push(s);\n    while (!q.empty()) {\n        int v = q.front();\n        q.pop();\n        if (dist[v] > k) break;                 // queue is in distance order: everything after is farther\n        result.push_back(v);\n        for (int w : adj[v])\n            if (dist[w] == -1) {                // Fig 9.18: only unvisited vertices are updated\n                dist[w] = dist[v] + 1;\n                q.push(w);\n            }\n    }\n    return result;\n}\n```\n\nBecause the queue holds vertices in nondecreasing distance order (only currDist and currDist+1 at any time), the first dequeued vertex with distance > k means every remaining vertex is also farther, so the loop stops early. Worst case O(|V| + |E|).",
+      "rubric": [
+        "dist initialized to 'infinity' (-1), dist[s] = 0, s enqueued",
+        "Only vertices with infinite distance are updated (dist = dist[v] + 1) and enqueued",
+        "Correct cutoff at distance k (stop or skip beyond k)",
+        "Result includes s and is in BFS order",
+        "O(V+E) stated / justified"
+      ]
+    },
+    {
+      "id": "graphs-025",
+      "type": "coding",
+      "difficulty": 1,
+      "source": "generated",
+      "tags": [
+        "coding",
+        "adjacency-matrix",
+        "adjacency-list"
+      ],
+      "points": 8,
+      "prompt": "(a) Convert an adjacency matrix (`m[u][v]` true iff edge u -> v) to an adjacency list. (b) Using the adjacency list, return the out-degree of every vertex. Give the running time of each.\n\n```cpp\nvector<vector<int>> toAdjacencyList(const vector<vector<bool>>& m);\nvector<int> outDegrees(const vector<vector<int>>& adj);\n```",
+      "answer": "```cpp\n// m[u][v] is true iff there is an edge u -> v.  Build the adjacency list.\nvector<vector<int>> toAdjacencyList(const vector<vector<bool>>& m) {\n    int n = m.size();\n    vector<vector<int>> adj(n);\n    for (int u = 0; u < n; ++u)                 // Theta(|V|^2): every cell must be looked at,\n        for (int v = 0; v < n; ++v)             // even if the graph has very few edges\n            if (m[u][v])\n                adj[u].push_back(v);\n    return adj;\n}\n\n// Out-degree of every vertex from the adjacency LIST: O(|V|) (size() is O(1)).\nvector<int> outDegrees(const vector<vector<int>>& adj) {\n    vector<int> deg;\n    for (const auto& list : adj)\n        deg.push_back(list.size());\n    return deg;\n}\n```\n\n(a) **Θ(|V|^2)** - all |V|^2 cells must be read even if there are few edges. (b) **O(|V|)** - `size()` is O(1) for a vector. (From the matrix, out-degrees would cost Θ(|V|^2); in-degrees from the list cost O(|V| + |E|).)",
+      "rubric": [
+        "(a) Double loop over all cells, push_back v into adj[u] when m[u][v]",
+        "(a) Result has n lists, including empty ones",
+        "(b) Uses size() of each list",
+        "Θ(V^2) and O(V) with reasons"
+      ]
+    }
+  ]
+}
